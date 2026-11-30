@@ -19506,6 +19506,10 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         currentLanguage = language;
         if (typeof updateAccountVerificationBadge === "function") updateAccountVerificationBadge(currentUser?.verificationStatus || "Unverified");
         localStorage.setItem(languageStorageKey, currentLanguage);
+        if (announce && previousLanguage !== currentLanguage &&
+            typeof window.fxPersistAccountCloudPreferences === "function") {
+          window.fxPersistAccountCloudPreferences();
+        }
         languageSelect.value = currentLanguage;
         applyStaticTranslations();
         closeLanguageMenu();
@@ -21133,18 +21137,11 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         }, 20000);
         const username = String(currentUser?.username || localStorage.getItem("username") || "").trim();
         if (username) {
-          const cloudLoad = pullAccountDataFromServer(username);
-          // The balance is needed immediately for the wallet screen. Do not
-          // make it wait for the larger account-history/cloud-backup response.
-          syncBalanceFromServer._lastPull = Date.now();
-          syncBalanceFromServer();
-          cloudLoad.then((loaded) => {
-            if (!loaded) {
-              syncBalanceFromServer._lastPull = 0;
-              showToast(currentLanguage === "ar"
-                ? "تعذر تحميل بيانات الحساب من السحابة. تحقق من الاتصال ثم اسحب للتحديث."
-                : "Could not load account data from the cloud. Check your connection and pull to refresh.");
-            }
+          refreshAppDataFromServer().catch((error) => {
+            console.warn("Full account restore failed:", error);
+            showToast(currentLanguage === "ar"
+              ? "لم تكتمل استعادة الحساب من السحابة. تحقق من الاتصال ثم اسحب للتحديث."
+              : "Account restore from the cloud was incomplete. Check the connection and pull to refresh.");
           });
         } else {
           syncBalanceFromServer();
@@ -21217,9 +21214,26 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         if (!remoteAccountData || typeof remoteAccountData !== "object" || Array.isArray(remoteAccountData)) {
           throw new Error("لم يُرجع الخادم بيانات الحساب بصيغة صالحة.");
         }
-        accountSyncApplyPayload(remoteAccountData);
+        accountCloudReadyFor = username.toLowerCase();
+        const localDataNeedsUpload = accountSyncApplyPayload(remoteAccountData);
         const serverSyncTimestamp = Number(accountData.ts || 0);
         if (serverSyncTimestamp > 0) accountSyncSetTs(serverSyncTimestamp);
+        const restoredLanguage = String(localStorage.getItem("fxmt-wallet-language") || "");
+        if (restoredLanguage && translations[restoredLanguage] && restoredLanguage !== currentLanguage) {
+          setCurrentLanguage(restoredLanguage, false);
+        }
+        window.dispatchEvent(new CustomEvent("fxmt-account-context-change", {
+          detail: { username, cloudRestored: true }
+        }));
+        accountBrowserBackupWrite(username);
+        if (localDataNeedsUpload || accountSyncHasLocalOnlyData(remoteAccountData)) {
+          pushAccountDataToServer();
+        }
+        if (typeof window.fxRestoreSyncLogFromServer !== "function") {
+          throw new Error("تعذر تهيئة استعادة سجل التزامن السحابي.");
+        }
+        await window.fxRestoreSyncLogFromServer(username);
+        if (!isSameAccountSession()) return;
 
         await syncHistoryFromServer(username, true);
         if (!isSameAccountSession()) return;
@@ -27629,7 +27643,8 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         try {
           for (let i = 0; i < localStorage.length; i++) {
             const key = localStorage.key(i);
-            if (key && key.indexOf("fxmt-sync-simulation-v2:") === 0) keys.push(key);
+            if (key && (key.indexOf("fxmt-sync-simulation-v2:") === 0 ||
+                key.indexOf("fxmtAssetsTheme:account:") === 0)) keys.push(key);
           }
         } catch (e) {}
         return [...new Set(keys)];
@@ -27649,6 +27664,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         ].map((value) => String(value || "").trim().toLowerCase()).filter(Boolean))];
         const keys = [...ACCOUNT_SYNC_KEYS, ACCOUNT_SYNC_TS_KEY, "fxmt-wallet-language"];
         aliases.forEach((alias) => {
+          keys.push(`fxmtAssetsTheme:account:${encodeURIComponent(alias)}`);
           keys.push(`fxmt-account-notification-events-v1:${encodeURIComponent(alias)}`);
           keys.push(`fxmt-sync-simulation-v2:${encodeURIComponent(alias)}`);
         });
@@ -28102,6 +28118,21 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
                 changed = true;
               }
               if (merged !== remoteRaw) localDataNeedsUpload = true;
+            } else if (key === "fxmt-wallet-language" && translations[String(remoteRaw)]) {
+              const remoteValue = String(remoteRaw);
+              if (localRaw !== remoteValue) {
+                localStorage.setItem(key, remoteValue);
+                changed = true;
+              }
+            } else if (
+              key.indexOf("fxmtAssetsTheme:account:") === 0 &&
+              (String(remoteRaw) === "light" || String(remoteRaw) === "dark")
+            ) {
+              const remoteValue = String(remoteRaw);
+              if (localRaw !== remoteValue) {
+                localStorage.setItem(key, remoteValue);
+                changed = true;
+              }
             } else {
               const remoteValue = String(remoteRaw);
               if (localRaw === null || localRaw === "") {
@@ -28150,6 +28181,15 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           } catch (e) {}
         }, 1500);
       }
+      window.fxPersistAccountCloudPreferences = function () {
+        const username = fxUser();
+        if (!username ||
+            username.toLowerCase() !== accountLocalOwnerName() ||
+            accountCloudReadyFor !== username.toLowerCase()) return false;
+        accountBrowserBackupWrite(username);
+        pushAccountDataToServer();
+        return true;
+      };
       // استرجاع كل بيانات الحساب من الجدول عند فتح الحساب على أي جهاز.
       async function pullAccountDataFromServer(username) {
         if (!username || accountPulling) return false;
@@ -29172,6 +29212,34 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
   function writeLog(entry){const log=readLog();if(log.some(r=>r.id===entry.id))return;log.unshift(entry);try{localStorage.setItem(LOG_KEY,JSON.stringify(log.slice(0,300)));}catch(e){}
     try{if(typeof pushAccountDataToServer==='function')pushAccountDataToServer();}catch(e){}
     try{if(typeof apiPost==='function')apiPost({action:'saveSyncLog',username:entry.username,record:entry});}catch(e){}}
+  globalThis.fxRestoreSyncLogFromServer=async function(username){
+    const normalized=String(username||'').trim().toLowerCase();
+    if(!normalized)throw new Error('تعذر تحديد الحساب لاستعادة سجل التزامن.');
+    const response=await apiGet({action:'getSyncLog',username:normalized},{timeoutMs:45000});
+    if(!response||response.ok===false||!responseAccountMatches(response,normalized)){
+      throw new Error(response?.message||'تعذر استعادة سجل التزامن من الخادم.');
+    }
+    const payload=responseData(response),serverRows=Array.isArray(payload.items)?payload.items:null;
+    if(!serverRows)throw new Error('لم يُرجع الخادم سجل التزامن بصيغة صالحة.');
+    const records=new Map();
+    readLog().forEach(row=>{
+      const id=String(row?.id||''),owner=String(row?.username||'').trim().toLowerCase();
+      if(id)records.set(owner+'|'+id,row);
+    });
+    serverRows.forEach(row=>{
+      const id=String(row?.id||''),owner=String(row?.username||normalized).trim().toLowerCase();
+      if(!id||owner!==normalized)return;
+      const key=owner+'|'+id,previous=records.get(key)||{};
+      records.set(key,{...previous,...row,username:normalized});
+    });
+    const merged=[...records.values()].sort((a,b)=>
+      Date.parse(b.createdAt||b.startedAt||0)-Date.parse(a.createdAt||a.startedAt||0)
+    ).slice(0,300);
+    localStorage.setItem(LOG_KEY,JSON.stringify(merged));
+    try{if(typeof pushAccountDataToServer==='function')pushAccountDataToServer();}catch(e){}
+    try{if(typeof logModal!=='undefined'&&!logModal.hidden)renderHistory();}catch(e){}
+    return true;
+  };
   function currentDay(now){return state.days.find(d=>d.day===E.localDay(now));}
   globalThis.fxGetTodaySyncProfitCents=()=>{read();const day=currentDay(Date.now());return day?day.trades.filter(t=>t.status==='completed').reduce((n,t)=>n+t.profitCents,0):0;};
   if(document.readyState==='loading'){
@@ -29263,7 +29331,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         const profit=t.profitCents/100,cuBefore=user()||u;
         let result=null;
         if(typeof window.fxAddProfit==='function'&&cuBefore.id){
-          result=await window.fxAddProfit(profit,{refId,day:d.day,tradeNo:t.index+1,pair:symbols[t.index],principal:+(t.principalCents/100).toFixed(2)});
+          result=await window.fxAddProfit(profit,{refId,sessionId:t.sessionId||'',day:d.day,tradeNo:t.index+1,pair:symbols[t.index],principal:+(t.principalCents/100).toFixed(2)});
         }
         const response=result&&result.response;
         const credited=responseData(response);
@@ -29309,8 +29377,8 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
   function renderHistory(){
     const balanceHidden=document.getElementById('balanceVisibilityButton')?.getAttribute('aria-pressed')==='true';
     const log=readLog(), u=user(), me=String(u?.username||'');
-    const rows=log.filter(r=>r.type==='sync_profit'&&r.status==='completed'&&(!me||r.username===me));
-    const html=rows.length?'<div class="sync-log-wrap"><table class="sync-log"><thead><tr><th>العملية</th><th>المرجع</th><th>الحساب</th><th>الصفقة</th><th>البداية / النهاية (UTC)</th><th>رأس المال</th><th>الدفعة</th><th>الربح</th><th>الرصيد قبل → بعد</th><th>وقت التسجيل</th></tr></thead><tbody>'+rows.map(r=>'<tr><td><span class="sync-log-tag done">مكتملة · أُضيف الربح</span></td><td class="ltr">'+esc(r.id)+'</td><td>'+esc(r.username)+'<small>ID '+esc(r.accountId)+(r.email?' · '+esc(r.email):'')+'</small></td><td class="ltr">'+esc(r.pair)+'<small>#'+esc(r.tradeNo)+' · '+esc(r.day)+'</small></td><td class="ltr">'+esc(r.startedAt)+'<small>'+esc(r.completedAt)+'</small></td><td class="ltr">'+flexible(r.capitalUSDT)+'</td><td class="ltr">'+flexible(r.principalUSDT)+' USDT</td><td class="ltr pos">'+(balanceHidden?'••••••':'+'+flexible(r.profitUSDT)+' USDT')+'</td><td class="ltr">'+balanceMoney(r.balanceBefore)+(r.balanceAfter!==''&&r.balanceAfter!=null?' → '+balanceMoney(r.balanceAfter):'')+'</td><td class="ltr"><small>'+esc(String(r.createdAt||'').replace('T',' ').slice(0,19))+'</small></td></tr>').join('')+'</tbody></table></div>':'<div class="sync-empty">لا توجد صفقات مكتملة مسجلة بعد.</div>';
+    const rows=log.filter(r=>(r.type==='sync_profit'||r.type==='sync_session_start')&&(!me||r.username===me));
+    const html=rows.length?'<div class="sync-log-wrap"><table class="sync-log"><thead><tr><th>العملية</th><th>المرجع</th><th>الحساب</th><th>الصفقة</th><th>البداية / النهاية (UTC)</th><th>رأس المال</th><th>الدفعة</th><th>الربح</th><th>الرصيد قبل → بعد</th><th>وقت التسجيل</th></tr></thead><tbody>'+rows.map(r=>{const isStart=r.type==='sync_session_start',completed=r.status==='completed';return '<tr><td><span class="sync-log-tag '+(isStart?'start':'done')+'">'+(isStart?(completed?'بدأت الجلسة واكتملت':'بدأت الجلسة · بانتظار الإكمال'):'مكتملة · أُضيف الربح')+'</span></td><td class="ltr">'+esc(r.id)+'</td><td>'+esc(r.username)+'<small>ID '+esc(r.accountId)+(r.email?' · '+esc(r.email):'')+'</small></td><td class="ltr">'+esc(r.pair||symbols[Math.max(0,Number(r.tradeNo)-1)]||'—')+'<small>#'+esc(r.tradeNo)+' · '+esc(r.day)+'</small></td><td class="ltr">'+esc(r.startedAt)+'<small>'+esc(r.completedAt||'—')+'</small></td><td class="ltr">'+flexible(r.capitalUSDT||0)+'</td><td class="ltr">'+(isStart?'—':flexible(r.principalUSDT)+' USDT')+'</td><td class="ltr '+(isStart?'':'pos')+'">'+(isStart?'—':balanceHidden?'••••••':'+'+flexible(r.profitUSDT)+' USDT')+'</td><td class="ltr">'+balanceMoney(r.balanceBefore||0)+(r.balanceAfter!==''&&r.balanceAfter!=null?' → '+balanceMoney(r.balanceAfter):'')+'</td><td class="ltr"><small>'+esc(String(r.createdAt||'').replace('T',' ').slice(0,19))+'</small></td></tr>';}).join('')+'</tbody></table></div>':'<div class="sync-empty">لا توجد جلسات مسجلة بعد.</div>';
     if(html!==renderedHistoryHtml){el('syncHistoryList').innerHTML=html;renderedHistoryHtml=html;}
   }
 
@@ -29389,6 +29457,10 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       showSyncRetryAlert(startResponse?.message||'تعذر التحقق من موعد الجلسة. حاول مرة أخرى.');
       lastTradeSignature=null;tick();return;
     }
+    if(!startResponse.sessionId||!startResponse.sessionLogId){
+      showSyncRetryAlert('الخادم لم يُرجع معرّف سجل الجلسة. حدّث سكربت Apps Script ثم أعد المحاولة.');
+      lastTradeSignature=null;tick();return;
+    }
     const startedAt=Date.parse(startResponse.startedAt||''),startedDay=String(startResponse.day||'');
     if(!Number.isFinite(startedAt)||startedDay!==E.localDay(startedAt)){
       showSyncRetryAlert('ردّ الخادم بوقت غير صالح؛ لم يبدأ التزامن. أعد المحاولة.');
@@ -29406,7 +29478,16 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       showSyncRetryAlert('لم يتم تحديث حالة الجلسة محلياً. أعد فتح الشاشة للتحقق من الخادم.');
       lastTradeSignature=null;tick();return;
     }
+    trade.sessionId=String(startResponse.sessionId);
+    trade.sessionLogId=String(startResponse.sessionLogId);
     state=next;save();lastTradeSignature=null;render(syncNow());
+    const accountAfterStart=user()||{};
+    writeLog({id:String(startResponse.sessionLogId),type:'sync_session_start',status:startResponse.completed?'completed':'started',
+      username:accountAfterStart.username||'',accountId:accountAfterStart.id||accountAfterStart.serverId||'',email:accountAfterStart.email||'',
+      fullName:accountAfterStart.fullName||accountAfterStart.name||'',pair:symbols[index],tradeNo:index+1,day:startedDay,
+      startedAt:utc(startedAt),completedAt:startResponse.completedAt?utc(Date.parse(startResponse.completedAt)):'',
+      sessionId:String(startResponse.sessionId),capitalUSDT:+(capital/100).toFixed(2),balanceBefore:+(capital/100).toFixed(2),
+      createdAt:new Date().toISOString(),timezone:'UTC'});
     if(startResponse.completed){creditCompleted();return;}
     const startedCard=el('syncTrades').querySelector('[data-trade-index="'+index+'"]');
     if(startedCard){startedCard.classList.add('sync-start-confirmed');setTimeout(()=>startedCard.classList.remove('sync-start-confirmed'),760);}
@@ -37711,6 +37792,9 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
     else write(PENDING_KEY,theme);
     remove(LEGACY_KEY);
     remove(SIGNED_OUT_KEY);
+    if(user&&user.username&&typeof window.fxPersistAccountCloudPreferences==="function"){
+      window.fxPersistAccountCloudPreferences();
+    }
   }
   function updateControls(theme){
     var light=theme==="light",label=light?"تفعيل الوضع الداكن":"تفعيل الوضع الفاتح";
