@@ -20647,6 +20647,8 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           handleInvalidSessionResponse(result, requestSessionToken);
           const error = new Error(result?.message || result?.error || `تعذر إكمال الطلب (${response.status}).`);
           error.code = result?.error || result?.code || "";
+          error.retryable = result?.retryable !== false;
+          error.response = result;
           throw error;
         }
         return result;
@@ -21082,6 +21084,17 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           if (options.returnResponse) return { user: currentUser, response: response };
           return currentUser;
         } catch (error) {
+          if (options.returnResponse && options.silentFailure) {
+            return {
+              user: currentUser,
+              response: error.response || null,
+              error: {
+                code: error.code || "",
+                message: error.message || "تعذر إكمال العملية.",
+                retryable: error.retryable !== false,
+              },
+            };
+          }
           showToast(error.message || "تعذر إكمال العملية.");
           return null;
         }
@@ -21090,7 +21103,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       window.fxAddProfit = (profit, meta = {}) => fxAdminAction(
         { action: "profit_code", profit: Number(profit), username: currentUser?.username || localStorage.getItem("username") || "", ...meta },
         "تمت إضافة الربح إلى الرصيد.",
-        { silentSuccess: true, returnResponse: true }
+        { silentSuccess: true, silentFailure: true, returnResponse: true }
       );
       window.fxStartSyncTrade = async (tradeNo) => {
         if (!currentUser?.id) return { ok: false, error: "invalid_session", message: "سجّل الدخول أولاً." };
@@ -29130,12 +29143,13 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
   const symbols=['BTC / USDT','ETH / USDT','SOL / USDT'], marks=[syncMarketIcon('bitcoin'),syncMarketIcon('ethereum'),syncMarketIcon('solana')], styles=['btc','eth','sol'];
   const labels={waiting:'جاهزة',running:'تتزامن الآن',completed:'مكتملة',skipped:'غير متاحة'};
   const LOG_KEY='fxmt-sync-log-v1';
-  let state=E.empty(), key='', memory={}, lastFocus=null, timer=null, clockRefreshTimer=null, clockRefreshInFlight=false, serverClockOffsetMs=0, inertNodes=[], oldOverflow='', lastNotice='', lastTradeSignature=null, crediting=false, profitLedgerCheckUser='', profitLedgerCheckedAt=0;
+  let state=E.empty(), key='', memory={}, lastFocus=null, timer=null, clockRefreshTimer=null, clockRefreshInFlight=false, serverClockOffsetMs=0, inertNodes=[], oldOverflow='', lastNotice='', lastTradeSignature=null, crediting=false, profitLedgerCheckUser='', profitLedgerCheckedAt=0, profitLedgerCheckSucceeded=false;
+  const blockedCreditRefs=new Map(), creditRetryAt=new Map();
   const user=()=>typeof currentUser!=='undefined'?currentUser:null;
   const balanceCents=()=>{if(!balanceIsAuthoritative)return 0;const b=Number(user()?.balance);return Number.isFinite(b)&&b>0?Math.round(b*100):0;};
   const utc=ts=>new Date(ts).toISOString().replace('T',' ').slice(0,19)+' UTC';
   function accountKey(){const u=user();return 'fxmt-sync-simulation-v2:'+encodeURIComponent(String(u?.id||u?.username||'guest'));}
-  function read(){const nextKey=accountKey();if(nextKey!==key){key=nextKey;state=E.empty();}try{const raw=localStorage.getItem(key);if(raw){const saved=JSON.parse(raw);if(E.valid(saved))state=saved;else state=E.empty();}}catch(err){state=memory[key]||state;}}
+  function read(){const nextKey=accountKey();if(nextKey!==key){key=nextKey;state=E.empty();blockedCreditRefs.clear();creditRetryAt.clear();profitLedgerCheckUser='';profitLedgerCheckedAt=0;profitLedgerCheckSucceeded=false;}try{const raw=localStorage.getItem(key);if(raw){const saved=JSON.parse(raw);if(E.valid(saved))state=saved;else state=E.empty();}}catch(err){state=memory[key]||state;}}
   function save(){
     memory[key]=state;
     try{
@@ -29186,8 +29200,8 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
     const username=String(account?.username||'').trim();
     if(!username||!account?.id)return false;
     const now=Date.now();
-    if(profitLedgerCheckUser===username&&now-profitLedgerCheckedAt<30000)return true;
-    profitLedgerCheckUser=username;profitLedgerCheckedAt=now;
+    if(profitLedgerCheckUser===username&&now-profitLedgerCheckedAt<30000)return profitLedgerCheckSucceeded;
+    profitLedgerCheckUser=username;profitLedgerCheckedAt=now;profitLedgerCheckSucceeded=false;
     try{
       const response=await apiGet({action:'getProfits',username},{timeoutMs:45000});
       if(!response||response.ok===false||!responseAccountMatches(response,username)){
@@ -29207,10 +29221,12 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           const recordedProfit=Number(record.profit);
           if(!Number.isFinite(recordedProfit)||Math.abs(recordedProfit-trade.profitCents/100)>0.005){
             if(!trade.credited){trade.credited=true;changed=true;}
+            blockedCreditRefs.delete(refId);creditRetryAt.delete(refId);
             if(!trade.creditConflict){trade.creditConflict=true;changed=true;}
             conflict=true;
           }else{
             if(!trade.credited){trade.credited=true;changed=true;}
+            blockedCreditRefs.delete(refId);creditRetryAt.delete(refId);
             if(!trade.creditedAt){trade.creditedAt=Date.now();changed=true;}
             if(trade.creditConflict){delete trade.creditConflict;changed=true;}
           }
@@ -29223,7 +29239,8 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       }));
       if(changed)save();
       const error=el('syncError');
-      if(error)error.textContent=conflict?'وجد الخادم ربحًا مسجلاً بقيمة مختلفة عن قيمة الصفقة؛ أوقفت إعادة الإضافة لتجنب التكرار.':'';
+      if(error)error.textContent=conflict?'وجد الخادم ربحًا مسجلاً بقيمة مختلفة عن قيمة الصفقة؛ أوقفت إعادة الإضافة لتجنب التكرار.':(blockedCreditRefs.size?Array.from(blockedCreditRefs.values())[0]:'');
+      profitLedgerCheckSucceeded=true;
       return true;
     }catch(error){
       const notice=el('syncError');
@@ -29237,11 +29254,13 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
     if(crediting)return;const u=user();if(!u)return;crediting=true;
     try{
       if(!await reconcileProfitLedger(u))return;
-      const pending=[];state.days.forEach(d=>d.trades.forEach(t=>{if(t.status==='completed'&&!t.credited)pending.push({d,t});}));
+      const now=Date.now(),pending=[];state.days.forEach(d=>d.trades.forEach(t=>{
+        const refId='SYNC-'+d.day+'-'+(t.index+1)+'-'+String(u.id||u.username||'guest');
+        if(t.status==='completed'&&!t.credited&&!blockedCreditRefs.has(refId)&&(creditRetryAt.get(refId)||0)<=now)pending.push({d,t,refId});
+      }));
       if(!pending.length)return;
-      for(const {d,t} of pending){
+      for(const {d,t,refId} of pending){
         const profit=t.profitCents/100,cuBefore=user()||u;
-        const refId='SYNC-'+d.day+'-'+(t.index+1)+'-'+String(cuBefore.id||cuBefore.username||'guest');
         let result=null;
         if(typeof window.fxAddProfit==='function'&&cuBefore.id){
           result=await window.fxAddProfit(profit,{refId,day:d.day,tradeNo:t.index+1,pair:symbols[t.index],principal:+(t.principalCents/100).toFixed(2)});
@@ -29256,13 +29275,25 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           Number.isFinite(balanceBefore)&&Number.isFinite(balanceAfter)&&
           Math.abs(balanceAfter-(balanceBefore+profit))<0.011;
         if(!confirmed){
-          const error=el('syncError');
-          if(error)error.textContent='لم يؤكد الخادم إضافة الربح إلى الرصيد بعد؛ ستتم إعادة المحاولة تلقائياً.';
+          const failure=result?.error||{},failureCode=String(failure.code||credited.error||credited.code||''),failureMessage=String(failure.message||credited.message||'');
+          const permanent=failure.retryable===false||['sync_session_required','sync_session_invalid','invalid_trade','user_not_found','invalid_profit','daily_limit','profit_too_large'].includes(failureCode);
+          const notice=el('syncError');
+          if(permanent){
+            const message=(failureMessage||'تعذر اعتماد الصفقة من سجل الخادم.')+' أوقفت إعادة المحاولة التلقائية حفاظًا على الرصيد.';
+            blockedCreditRefs.set(refId,message);creditRetryAt.delete(refId);
+            if(notice)notice.textContent=message;
+          }else{
+            creditRetryAt.set(refId,Date.now()+(failureCode==='sync_not_finished'?15000:60000));
+            if(notice)notice.textContent=failureMessage||'لم يؤكد الخادم إضافة الربح بعد؛ ستُعاد المحاولة لاحقًا بعد التحقق من سجل الأرباح.';
+          }
           break;
         }
         const cu=result.user||user()||cuBefore;
+        blockedCreditRefs.delete(refId);creditRetryAt.delete(refId);
         const error=el('syncError');
-        if(error&&!state.days.some(day=>day.trades.some(trade=>trade.creditConflict)))error.textContent='';
+        if(error)error.textContent=state.days.some(day=>day.trades.some(trade=>trade.creditConflict))
+          ?'وجد الخادم ربحًا مسجلاً بقيمة مختلفة عن قيمة الصفقة؛ أوقفت إعادة الإضافة لتجنب التكرار.'
+          :(blockedCreditRefs.size?Array.from(blockedCreditRefs.values())[0]:'');
         t.credited=true;t.creditedAt=Date.now();save();
         writeLog({id:'SYNC-'+d.day+'-'+(t.index+1)+'-'+String(cu.id||cu.username||'guest'),type:'sync_profit',status:'completed',
           username:cu.username||'',accountId:cu.id||cu.serverId||'',email:cu.email||'',fullName:cu.fullName||cu.name||'',
