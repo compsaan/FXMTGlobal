@@ -38919,6 +38919,134 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
     background-color: transparent !important;
   }
 </style>
+<style id="fxmt-sync-light-clock-icon">
+  html[data-assets-theme="light"] body #syncSimulationLayer .sync-trade-time i.fa-clock {
+    color: #0147ff !important;
+    text-shadow: none !important;
+  }
+</style>
+<style id="fxmt-pull-refresh-light-theme">
+  html[data-assets-theme="light"] body #pullRefreshIndicator {
+    border-color: rgba(37, 99, 235, .30) !important;
+    background: radial-gradient(circle at 28% 20%, #ffffff, rgba(219, 234, 254, .92) 48%, rgba(191, 219, 254, .82) 100%) !important;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -4px 9px rgba(37, 99, 235, .12), 0 5px 17px rgba(15, 23, 42, .14), 0 0 15px rgba(59, 130, 246, .18) !important;
+  }
+  html[data-assets-theme="light"] body #pullRefreshIndicator .pull-refresh-mechanism {
+    filter: drop-shadow(0 0 4px rgba(37, 99, 235, .22)) !important;
+  }
+  html[data-assets-theme="light"] body #pullRefreshIndicator .pull-refresh-mechanism::before {
+    border-color: rgba(37, 99, 235, .34) !important;
+    background: radial-gradient(circle at 32% 25%, #ffffff, rgba(219, 234, 254, .78) 52%, rgba(191, 219, 254, .68)) !important;
+    box-shadow: inset 0 1px 4px rgba(255, 255, 255, .9), 0 0 7px rgba(37, 99, 235, .2) !important;
+  }
+  html[data-assets-theme="light"] body #pullRefreshIndicator:not(.is-failed) .pull-refresh-ring {
+    border-top-color: #2563eb !important;
+    border-right-color: #60a5fa !important;
+    border-bottom-color: rgba(37, 99, 235, .38) !important;
+    border-left-color: rgba(14, 165, 233, .2) !important;
+  }
+  html[data-assets-theme="light"] body #pullRefreshIndicator .pull-refresh-teeth {
+    background: repeating-conic-gradient(from 0deg, rgba(37, 99, 235, .88) 0deg 3deg, transparent 3deg 24deg) !important;
+  }
+  html[data-assets-theme="light"] body #pullRefreshIndicator .pull-refresh-inner {
+    border-color: rgba(37, 99, 235, .44) !important;
+    border-left-color: rgba(14, 165, 233, .78) !important;
+  }
+  html[data-assets-theme="light"] body #pullRefreshIndicator:not(.is-failed) .pull-refresh-hub {
+    border-color: rgba(255, 255, 255, .96) !important;
+    background: radial-gradient(circle at 35% 30%, #ffffff, #93c5fd 46%, #2563eb 100%) !important;
+    box-shadow: 0 0 8px rgba(37, 99, 235, .55) !important;
+    animation: fxmtPullRefreshPulseLight 1.45s ease-in-out infinite !important;
+  }
+  @keyframes fxmtPullRefreshPulseLight {
+    50% { box-shadow: 0 0 13px rgba(37, 99, 235, .62); scale: 1.16; }
+  }
+</style>
+<style id="fxmt-pull-refresh-light-vivid-colors">
+  html[data-assets-theme="light"] body #pullRefreshIndicator {
+    border-color: rgba(1, 71, 255, .72) !important;
+    background: radial-gradient(circle at 28% 18%, #ffffff 0%, #bfdbfe 34%, #60a5fa 68%, #2563eb 100%) !important;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, .96), inset 0 -4px 9px rgba(1, 71, 255, .22), 0 5px 17px rgba(15, 23, 42, .18), 0 0 18px rgba(1, 71, 255, .34) !important;
+  }
+  html[data-assets-theme="light"] body #pullRefreshIndicator .pull-refresh-mechanism {
+    filter: drop-shadow(0 0 5px rgba(1, 71, 255, .45)) !important;
+  }
+  html[data-assets-theme="light"] body #pullRefreshIndicator .pull-refresh-mechanism::before {
+    border-color: rgba(1, 71, 255, .72) !important;
+    background: radial-gradient(circle at 32% 25%, #ffffff 0%, #bfdbfe 40%, #3b82f6 100%) !important;
+    box-shadow: inset 0 1px 4px rgba(255, 255, 255, .92), 0 0 9px rgba(1, 71, 255, .38) !important;
+  }
+  html[data-assets-theme="light"] body #pullRefreshIndicator:not(.is-failed) .pull-refresh-ring {
+    border-top-color: #0147ff !important;
+    border-right-color: #06b6d4 !important;
+    border-bottom-color: rgba(1, 71, 255, .72) !important;
+    border-left-color: rgba(37, 99, 235, .48) !important;
+  }
+  html[data-assets-theme="light"] body #pullRefreshIndicator .pull-refresh-teeth {
+    background: repeating-conic-gradient(from 0deg, rgba(1, 71, 255, .98) 0deg 3deg, transparent 3deg 24deg) !important;
+    opacity: .9 !important;
+  }
+  html[data-assets-theme="light"] body #pullRefreshIndicator .pull-refresh-inner {
+    border-color: rgba(1, 71, 255, .76) !important;
+    border-left-color: #06b6d4 !important;
+  }
+  html[data-assets-theme="light"] body #pullRefreshIndicator:not(.is-failed) .pull-refresh-hub {
+    background: radial-gradient(circle at 35% 30%, #ffffff 0%, #60a5fa 42%, #0147ff 100%) !important;
+    box-shadow: 0 0 10px rgba(1, 71, 255, .78) !important;
+    animation: fxmtPullRefreshPulseLightVivid 1.45s ease-in-out infinite !important;
+  }
+  @keyframes fxmtPullRefreshPulseLightVivid {
+    50% { box-shadow: 0 0 15px rgba(1, 71, 255, .82); scale: 1.16; }
+  }
+</style>
+<style id="fxmt-light-auth-success-contrast">
+  html[data-assets-theme="light"] body #toast.is-success {
+    border-color: #15803d !important;
+    background: linear-gradient(135deg, #15803d, #166534) !important;
+    background-image: linear-gradient(135deg, #15803d, #166534) !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 24px rgba(21, 128, 61, .28) !important;
+    font-weight: 750 !important;
+  }
+  html[data-assets-theme="light"] body #welcomeScreen.auth-mode .auth-status.is-success {
+    color: #15803d !important;
+    font-weight: 750 !important;
+  }
+  html[data-assets-theme="light"] body #welcomeScreen .success-orb {
+    border-color: #16a34a !important;
+    background: linear-gradient(145deg, #4ade80, #22c55e 55%, #15803d) !important;
+    color: #ffffff !important;
+    box-shadow: 0 0 0 7px rgba(34, 197, 94, .16), 0 0 0 15px rgba(16, 185, 129, .09), 0 12px 28px rgba(21, 128, 61, .28), inset 0 1px 0 rgba(255, 255, 255, .72) !important;
+  }
+  html[data-assets-theme="light"] body #welcomeScreen .success-orb::before {
+    border-color: rgba(34, 197, 94, .52) !important;
+  }
+  html[data-assets-theme="light"] body #welcomeScreen .success-orb::after {
+    border-color: rgba(21, 128, 61, .32) !important;
+  }
+  html[data-assets-theme="light"] body #welcomeScreen .success-check {
+    border-color: #ffffff !important;
+    background: #ffffff !important;
+    color: #15803d !important;
+    box-shadow: 0 2px 9px rgba(20, 83, 45, .2) !important;
+    text-shadow: none !important;
+  }
+  html[data-assets-theme="light"] body #welcomeScreen .auth-success h2 {
+    color: #166534 !important;
+    text-shadow: none !important;
+  }
+  html[data-assets-theme="light"] body #welcomeScreen .auth-success p {
+    color: #365c45 !important;
+    text-shadow: none !important;
+  }
+  html[data-assets-theme="light"] body #welcomeScreen .success-progress {
+    background: #dcfce7 !important;
+  }
+  html[data-assets-theme="light"] body #welcomeScreen .success-progress span {
+    background: linear-gradient(90deg, #22c55e, #15803d) !important;
+    box-shadow: 0 0 12px rgba(34, 197, 94, .42) !important;
+  }
+</style>
 </body>
 </html>
 
