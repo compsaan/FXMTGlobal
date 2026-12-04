@@ -29044,8 +29044,8 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
     <div class="sync-intro"><span class="sync-label">◉ التزامن اليومي</span><h1>مركز التزامن اليومي</h1><p>تزامن سريع ودقيق لصفقاتك، مع متابعة حية لكل مرحلة.</p></div>
     <div class="sync-summary"><div><div class="sync-balance-heading"><small>الرصيد المتاح</small></div><div class="sync-balance-value-row"><strong id="syncCapitalValue">1,000</strong><button type="button" class="sync-balance-visibility" id="syncBalanceVisibility" aria-label="إخفاء الرصيد المتاح" title="إخفاء الرصيد المتاح" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></div></div><div><small>ربح اليوم</small><strong class="sync-positive" id="syncProfitValue">+0</strong><em id="syncProfitPercent">0% من الرصيد المتاح</em></div><div><small>الحد اليومي الأعلى</small><strong>7.5%</strong><em>متوسط العائد المستهدف: 2.5%</em></div></div>
     
-    <div id="syncError" class="sync-error" role="alert"></div><div id="syncLive" class="sync-live" role="status" aria-live="polite"></div>
-    <div class="sync-schedule-head"><h3>الجلسات المتاحة <span id="syncCompletion">0 / 3</span></h3><div class="sync-head-tools"><button type="button" id="syncLogOpen" class="sync-log-open"><i class="fa-solid fa-list-ul"></i> سجل التزامن</button><time id="syncClock"></time></div></div>
+    <div id="syncLive" class="sync-live" role="status" aria-live="polite"></div>
+    <div class="sync-schedule-head"><h3>الجلسات المتاحة <span id="syncCompletion">0 / 3</span><button type="button" id="syncErrorHelp" class="sync-error-help" aria-label="عرض تفاصيل تحذير التزامن" aria-expanded="false" aria-controls="syncError" title="عرض تفاصيل التحذير" hidden>?</button></h3><div class="sync-head-tools"><button type="button" id="syncLogOpen" class="sync-log-open"><i class="fa-solid fa-list-ul"></i> سجل التزامن</button><time id="syncClock"></time></div><div id="syncError" class="sync-error sync-error-popover" role="status" aria-live="polite" hidden></div></div>
     <div id="syncTrades" class="sync-trades"></div>
     
     <div id="syncLogModal" class="sync-log-modal" hidden><div class="sync-log-dialog" role="dialog" aria-modal="true" aria-labelledby="syncLogTitle"><div class="sync-log-head"><div><h3 id="syncLogTitle">سجل التزامن</h3><small>تفاصيل عمليات التزامن ونتائجها</small></div><button type="button" class="sync-icon sync-log-close" id="syncLogClose" aria-label="إغلاق السجل"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div><section class="sync-history"><div id="syncHistoryList" class="sync-history-list" role="region" aria-label="سجل التزامن"></div></section></div></div>
@@ -29185,6 +29185,40 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
   const LOG_KEY='fxmt-sync-log-v1';
   let state=E.empty(), key='', memory={}, lastFocus=null, timer=null, clockRefreshTimer=null, clockRefreshInFlight=false, serverClockOffsetMs=0, inertNodes=[], oldOverflow='', lastNotice='', lastTradeSignature=null, crediting=false, profitLedgerCheckUser='', profitLedgerCheckedAt=0, profitLedgerCheckSucceeded=false;
   const blockedCreditRefs=new Map(), creditRetryAt=new Map();
+  const syncError=el('syncError'), syncErrorHelp=el('syncErrorHelp');
+  function refreshSyncErrorHelp(){
+    if(!syncError||!syncErrorHelp)return;
+    const hasMessage=Boolean(syncError.textContent.trim());
+    syncErrorHelp.hidden=!hasMessage;
+    if(!hasMessage){
+      syncError.hidden=true;
+      syncErrorHelp.setAttribute('aria-expanded','false');
+    }
+  }
+  if(syncError&&syncErrorHelp){
+    const syncErrorObserver=new MutationObserver(refreshSyncErrorHelp);
+    syncErrorObserver.observe(syncError,{childList:true,characterData:true,subtree:true});
+    syncErrorHelp.addEventListener('click',event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      if(syncErrorHelp.hidden)return;
+      syncError.hidden=!syncError.hidden;
+      syncErrorHelp.setAttribute('aria-expanded',String(!syncError.hidden));
+    });
+    document.addEventListener('click',event=>{
+      if(syncError.hidden||syncError.contains(event.target)||syncErrorHelp.contains(event.target))return;
+      syncError.hidden=true;
+      syncErrorHelp.setAttribute('aria-expanded','false');
+    });
+    layer.addEventListener('keydown',event=>{
+      if(event.key!=='Escape'||syncError.hidden)return;
+      event.preventDefault();
+      syncError.hidden=true;
+      syncErrorHelp.setAttribute('aria-expanded','false');
+      syncErrorHelp.focus();
+    });
+    refreshSyncErrorHelp();
+  }
   const user=()=>typeof currentUser!=='undefined'?currentUser:null;
   const balanceCents=()=>{if(!balanceIsAuthoritative)return 0;const b=Number(user()?.balance);return Number.isFinite(b)&&b>0?Math.round(b*100):0;};
   const utc=ts=>new Date(ts).toISOString().replace('T',' ').slice(0,19)+' UTC';
@@ -29284,10 +29318,19 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       state.days.forEach(day=>day.trades.forEach(trade=>{
         if(trade.status!=='completed')return;
         const refId='SYNC-'+day.day+'-'+(trade.index+1)+'-'+String(account.id||account.username||'guest');
-        const record=byRef.get(refId);
+        const exactRecord=byRef.get(refId);
+        const tradeRecord=rows.find(row=>
+          String(row?.day||'').trim().slice(0,10)===String(day.day||'').trim().slice(0,10)&&
+          Number(row?.tradeNo)===trade.index+1
+        );
+        const record=exactRecord||tradeRecord;
         if(record){
           const recordedProfit=Number(record.profit);
-          if(!Number.isFinite(recordedProfit)||Math.abs(recordedProfit-trade.profitCents/100)>0.005){
+          const recordDay=String(record.day||'').trim().slice(0,10);
+          const recordTradeNo=String(record.tradeNo??'').trim();
+          const identityConflict=(recordDay&&recordDay!==String(day.day||'').trim().slice(0,10))||
+            (recordTradeNo&&Number(recordTradeNo)!==trade.index+1);
+          if(identityConflict||!Number.isFinite(recordedProfit)||Math.abs(recordedProfit-trade.profitCents/100)>0.005){
             if(!trade.credited){trade.credited=true;changed=true;}
             blockedCreditRefs.delete(refId);creditRetryAt.delete(refId);
             if(!trade.creditConflict){trade.creditConflict=true;changed=true;}
@@ -29338,7 +29381,11 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         const responseProfit=Number(credited.profit);
         const balanceBefore=Number(credited.balanceBefore);
         const balanceAfter=Number(credited.balanceAfter??credited.balance);
-        const confirmed=response?.ok===true&&String(credited.refId||'')===refId&&
+        const duplicateTradeMatches=credited.duplicate===true&&
+          String(credited.day||'').trim().slice(0,10)===String(d.day||'').trim().slice(0,10)&&
+          Number(credited.tradeNo)===t.index+1;
+        const referenceMatches=String(credited.refId||'')===refId||duplicateTradeMatches;
+        const confirmed=response?.ok===true&&referenceMatches&&
           Number.isFinite(responseProfit)&&Math.abs(responseProfit-profit)<0.01&&
           Number.isFinite(balanceBefore)&&Number.isFinite(balanceAfter)&&
           Math.abs(balanceAfter-(balanceBefore+profit))<0.011;
@@ -29363,7 +29410,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           ?'وجد الخادم ربحًا مسجلاً بقيمة مختلفة عن قيمة الصفقة؛ أوقفت إعادة الإضافة لتجنب التكرار.'
           :(blockedCreditRefs.size?Array.from(blockedCreditRefs.values())[0]:'');
         t.credited=true;t.creditedAt=Date.now();save();
-        writeLog({id:'SYNC-'+d.day+'-'+(t.index+1)+'-'+String(cu.id||cu.username||'guest'),type:'sync_profit',status:'completed',
+        writeLog({id:String(credited.refId||('SYNC-'+d.day+'-'+(t.index+1)+'-'+String(cu.id||cu.username||'guest'))),type:'sync_profit',status:'completed',
           username:cu.username||'',accountId:cu.id||cu.serverId||'',email:cu.email||'',fullName:cu.fullName||cu.name||'',
           pair:symbols[t.index],tradeNo:t.index+1,day:d.day,startedAt:utc(E.begin(t)),completedAt:utc(E.begin(t)+E.DURATION),
           capitalUSDT:+((t.capitalBasisCents??d.capitalCents)/100).toFixed(2),principalUSDT:+(t.principalCents/100).toFixed(2),profitUSDT:+profit.toFixed(2),
@@ -39209,6 +39256,77 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
   html[data-assets-theme="light"] body #welcomeScreen .success-progress span {
     background: linear-gradient(90deg, #22c55e, #15803d) !important;
     box-shadow: 0 0 12px rgba(34, 197, 94, .42) !important;
+  }
+</style>
+<style id="fxmt-sync-error-help">
+  #syncSimulationLayer .sync-schedule-head {
+    position: relative;
+    z-index: 8;
+  }
+  #syncSimulationLayer .sync-schedule-head h3 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  #syncSimulationLayer .sync-error-help {
+    display: inline-grid !important;
+    place-items: center;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid rgba(182, 135, 255, .56);
+    border-radius: 50%;
+    background: rgba(127, 76, 196, .16);
+    color: #c99aff;
+    font: 800 12px/1 Inter, "Noto Sans Arabic", sans-serif;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(20, 7, 35, .18);
+  }
+  #syncSimulationLayer .sync-error-help[hidden] {
+    display: none !important;
+  }
+  #syncSimulationLayer .sync-error-help:focus-visible {
+    outline: 2px solid #d7b5ff;
+    outline-offset: 3px;
+  }
+  #syncSimulationLayer .sync-error-popover {
+    position: absolute !important;
+    top: calc(100% + 7px);
+    inset-inline-start: 0;
+    z-index: 30;
+    display: block !important;
+    width: min(320px, calc(100vw - 42px));
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 10px 12px !important;
+    border: 1px solid rgba(228, 192, 255, .26) !important;
+    border-inline-start: 3px solid #e6a84e !important;
+    border-radius: 12px !important;
+    background: #211331 !important;
+    color: #f3c77b !important;
+    box-shadow: 0 12px 30px rgba(10, 3, 18, .42) !important;
+    direction: inherit;
+    text-align: start;
+    font-size: 12px !important;
+    line-height: 1.7 !important;
+    overflow-wrap: anywhere;
+  }
+  #syncSimulationLayer .sync-error-popover[hidden] {
+    display: none !important;
+  }
+  html[data-assets-theme="light"] #syncSimulationLayer .sync-error-help {
+    border-color: #a778c8 !important;
+    background: #f3e8ff !important;
+    color: #6b21a8 !important;
+  }
+  html[data-assets-theme="light"] #syncSimulationLayer .sync-error-popover {
+    border-color: #ead5b5 !important;
+    border-inline-start-color: #c47b17 !important;
+    background: #fffaf0 !important;
+    color: #8a4b08 !important;
+    box-shadow: 0 12px 30px rgba(51, 34, 12, .18) !important;
   }
 </style>
 </body>
