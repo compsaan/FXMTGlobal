@@ -29374,11 +29374,60 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
   }
 
   let renderedHistoryHtml = null;
+  function mergeSyncHistoryRows(log, username){
+    const target=String(username||'').trim().toLowerCase();
+    const groups=new Map();
+    (Array.isArray(log)?log:[]).forEach((record,index)=>{
+      if(!record||(record.type!=='sync_profit'&&record.type!=='sync_session_start'))return;
+      const owner=String(record.username||'').trim().toLowerCase();
+      if(target&&owner!==target)return;
+      const day=String(record.day||'').trim().slice(0,10);
+      const tradeNo=Number(record.tradeNo);
+      const key=day&&Number.isInteger(tradeNo)&&tradeNo>0
+        ?owner+'|'+day+'|'+tradeNo
+        :owner+'|record|'+String(record.id||index);
+      const group=groups.get(key)||{session:null,profit:null};
+      const kind=record.type==='sync_profit'?'profit':'session';
+      const previous=group[kind];
+      const timestamp=row=>Date.parse(row?.createdAt||row?.startedAt||'')||0;
+      if(!previous||timestamp(record)>=timestamp(previous))group[kind]=record;
+      groups.set(key,group);
+    });
+    return Array.from(groups.values()).map(({session,profit})=>{
+      const profitAmount=Number(profit?.profitUSDT||profit?.amount||0);
+      if(!profit||!Number.isFinite(profitAmount)||profitAmount<=0)return null;
+      if(!session)return {...profit,profitUSDT:profitAmount};
+      return {
+        ...session,
+        ...profit,
+        status:'completed',
+        profitUSDT:profitAmount,
+        startedAt:session.startedAt||profit.startedAt||'',
+        completedAt:profit.completedAt||session.completedAt||'',
+        capitalUSDT:Number(profit.capitalUSDT)>0?profit.capitalUSDT:(session.capitalUSDT??0)
+      };
+    }).filter(Boolean);
+  }
   function renderHistory(){
     const balanceHidden=document.getElementById('balanceVisibilityButton')?.getAttribute('aria-pressed')==='true';
-    const log=readLog(), u=user(), me=String(u?.username||'');
-    const rows=log.filter(r=>(r.type==='sync_profit'||r.type==='sync_session_start')&&(!me||r.username===me));
-    const html=rows.length?'<div class="sync-log-wrap"><table class="sync-log"><thead><tr><th>العملية</th><th>المرجع</th><th>الحساب</th><th>الصفقة</th><th>البداية / النهاية (UTC)</th><th>رأس المال</th><th>الدفعة</th><th>الربح</th><th>الرصيد قبل → بعد</th><th>وقت التسجيل</th></tr></thead><tbody>'+rows.map(r=>{const isStart=r.type==='sync_session_start',completed=r.status==='completed';return '<tr><td><span class="sync-log-tag '+(isStart?'start':'done')+'">'+(isStart?(completed?'بدأت الجلسة واكتملت':'بدأت الجلسة · بانتظار الإكمال'):'مكتملة · أُضيف الربح')+'</span></td><td class="ltr">'+esc(r.id)+'</td><td>'+esc(r.username)+'<small>ID '+esc(r.accountId)+(r.email?' · '+esc(r.email):'')+'</small></td><td class="ltr">'+esc(r.pair||symbols[Math.max(0,Number(r.tradeNo)-1)]||'—')+'<small>#'+esc(r.tradeNo)+' · '+esc(r.day)+'</small></td><td class="ltr">'+esc(r.startedAt)+'<small>'+esc(r.completedAt||'—')+'</small></td><td class="ltr">'+flexible(r.capitalUSDT||0)+'</td><td class="ltr">'+(isStart?'—':flexible(r.principalUSDT)+' USDT')+'</td><td class="ltr '+(isStart?'':'pos')+'">'+(isStart?'—':balanceHidden?'••••••':'+'+flexible(r.profitUSDT)+' USDT')+'</td><td class="ltr">'+balanceMoney(r.balanceBefore||0)+(r.balanceAfter!==''&&r.balanceAfter!=null?' → '+balanceMoney(r.balanceAfter):'')+'</td><td class="ltr"><small>'+esc(String(r.createdAt||'').replace('T',' ').slice(0,19))+'</small></td></tr>';}).join('')+'</tbody></table></div>':'<div class="sync-empty">لا توجد جلسات مسجلة بعد.</div>';
+    const me=String(user()?.username||'');
+    const rows=mergeSyncHistoryRows(readLog(),me);
+    const html=rows.length
+      ?'<div class="sync-log-wrap"><table class="sync-log"><thead><tr><th>العملية</th><th>المرجع</th><th>الحساب</th><th>الصفقة</th><th>البداية / النهاية (UTC)</th><th>رأس المال</th><th>الدفعة</th><th>الربح</th><th>الرصيد قبل → بعد</th><th>وقت التسجيل</th></tr></thead><tbody>'+
+        rows.map(r=>{
+          return '<tr><td><span class="sync-log-tag done">مكتملة · أُضيف الربح</span></td>'+
+            '<td class="ltr">'+esc(r.id)+'</td>'+
+            '<td>'+esc(r.username)+'<small>ID '+esc(r.accountId)+(r.email?' · '+esc(r.email):'')+'</small></td>'+
+            '<td class="ltr">'+esc(r.pair||symbols[Math.max(0,Number(r.tradeNo)-1)]||'—')+'<small>#'+esc(r.tradeNo)+' · '+esc(r.day)+'</small></td>'+
+            '<td class="ltr">'+esc(r.startedAt)+'<small>'+esc(r.completedAt||'—')+'</small></td>'+
+            '<td class="ltr">'+flexible(r.capitalUSDT||0)+'</td>'+
+            '<td class="ltr">'+flexible(r.principalUSDT)+' USDT</td>'+
+            '<td class="ltr pos">'+(balanceHidden?'••••••':'+'+flexible(r.profitUSDT)+' USDT')+'</td>'+
+            '<td class="ltr">'+balanceMoney(r.balanceBefore||0)+(r.balanceAfter!==''&&r.balanceAfter!=null?' → '+balanceMoney(r.balanceAfter):'')+'</td>'+
+            '<td class="ltr"><small>'+esc(String(r.createdAt||'').replace('T',' ').slice(0,19))+'</small></td></tr>';
+        }).join('')+
+        '</tbody></table></div>'
+      :'<div class="sync-empty">لا توجد جلسات مسجلة بعد.</div>';
     if(html!==renderedHistoryHtml){el('syncHistoryList').innerHTML=html;renderedHistoryHtml=html;}
   }
 
