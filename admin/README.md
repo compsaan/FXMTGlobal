@@ -30,3 +30,5 @@ https://github.com/compsaan/FXMTGlobal/releases/download/admin-latest/fxmt-admin
 إنشاء ملف `PushAdminLog.gs` في مشروع Apps Script، إضافة ثلاث
 حالات في `doPost`، سطر تسجيل في `adminSendPush_`، وسطرا حماية
 في دالتي التنبيهات، ثم نشر إصدار جديد من نفس عملية النشر.
+
+<!-- build trigger: workflow uploaded 2026-12-14 -->
