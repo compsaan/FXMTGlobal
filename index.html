@@ -37832,7 +37832,8 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
     const value = document.getElementById("platformBuildVersionValue");
     if (!label || !value) return;
 
-    const cacheKey = "fxmt-platform-fixed-version-v1";
+    const cacheKey = "fxmt-app-version-v1";
+    const appVersionUrl = "https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json";
     const versionUrl = "https://raw.githubusercontent.com/compsaan/FXMTGlobal/main/platform-version.json";
     const updateLabel = function () {
       const language = String(document.documentElement.lang || "").toLowerCase();
@@ -37853,19 +37854,32 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
       if (typeof navigator !== "undefined" && navigator.onLine === false) return;
 
       requestInFlight = (async function () {
-        let timeoutId = null;
+        async function fetchVersion(url, timeoutMs) {
+          let timeoutId = null;
+          try {
+            const controller = typeof AbortController === "function" ? new AbortController() : null;
+            if (controller) timeoutId = window.setTimeout(function () { controller.abort(); }, timeoutMs);
+            const response = await fetch(url + "?v=" + Date.now(), {
+              cache: "no-store",
+              headers: { Accept: "application/json" },
+              signal: controller ? controller.signal : undefined
+            });
+            if (!response.ok) return "";
+            const versionData = await response.json();
+            const version = String(versionData && versionData.version || "").trim();
+            return /^\d+\.\d+\.\d+$/.test(version) ? version : "";
+          } catch (error) {
+            return "";
+          } finally {
+            if (timeoutId) window.clearTimeout(timeoutId);
+          }
+        }
         try {
-          const controller = typeof AbortController === "function" ? new AbortController() : null;
-          if (controller) timeoutId = window.setTimeout(function () { controller.abort(); }, 10000);
-          const response = await fetch(versionUrl + "?v=" + Date.now(), {
-            cache: "no-store",
-            headers: { Accept: "application/json" },
-            signal: controller ? controller.signal : undefined
-          });
-          if (!response.ok) return;
-          const versionData = await response.json();
-          const version = String(versionData && versionData.version || "").trim();
-          if (!/^\d+\.\d+\.\d+$/.test(version)) return;
+          /* Display the app version so the platform link always matches the
+             installed app; fall back to the platform version if unavailable. */
+          const version = await fetchVersion(appVersionUrl, 4000)
+            || await fetchVersion(versionUrl, 10000);
+          if (!version) return;
           updateLabel();
           const displayVersion = "v" + version;
           value.textContent = displayVersion;
@@ -37873,7 +37887,6 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
         } catch (error) {
           /* Keep the last known version visible when GitHub is temporarily unavailable. */
         } finally {
-          if (timeoutId) window.clearTimeout(timeoutId);
           requestInFlight = null;
         }
       })();
