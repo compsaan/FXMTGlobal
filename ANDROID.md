@@ -43,3 +43,14 @@ notice with a «تحميل التحديث» button (APK from the `android-latest
 **Every future release must bump `app-version.json`, `package.json`, and
 `platform-version.json` to the same new version**, otherwise installed apps
 will not see the update notice.
+
+## Signing (fixed keystore)
+
+All builds (debug and release) are signed with the fixed keystore in
+`scripts/fxmt-signing.keystore.b64` (alias `fxmt`), applied by
+`scripts/customize-android.py`. CI debug keystores are random per runner,
+which made Android refuse updates over an installed app. This committed key
+is only for consistent direct-APK updates; it is NOT Play Store release
+security. A Play Store release still needs a secret release keystore.
+Note: version bumps must also update the version fields in
+`package-lock.json`, or `npm ci` fails in CI.
