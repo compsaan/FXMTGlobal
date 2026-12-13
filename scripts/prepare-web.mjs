@@ -38,18 +38,68 @@ const appVersion = JSON.parse(
 const inject = `
 <style id="fxmt-android-safe-area">
   body { padding-top: env(safe-area-inset-top, 0px); }
-  #fxmt-exit-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);background:rgba(17,9,30,.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:2147483647;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;direction:rtl}
-  #fxmt-exit-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-  #fxmt-update{position:fixed;inset:0;background:rgba(8,4,18,.72);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl}
-  #fxmt-update .card{background:#11091e;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:28px 24px;max-width:420px;width:100%;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,.5);font-size:16px}
-  #fxmt-update b{font-size:26px;display:block;margin-bottom:12px}
-  #fxmt-update .ver{font-size:19px;color:#9db8ff;font-weight:700;margin:8px 0}
-  #fxmt-update .row{display:flex;gap:12px;margin-top:22px}
-  #fxmt-update button{flex:1;border:0;border-radius:14px;padding:15px;font-size:17px;cursor:pointer}
-  #fxmt-update .dl{background:#2f6bff;color:#fff;font-weight:800}
-  #fxmt-update .later{background:rgba(255,255,255,.14);color:#fff}
-  #fxmt-ver-pill{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:rgba(17,9,30,.92);color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;z-index:2147483646;direction:rtl;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.3)}
-  #fxmt-ver-pill button{background:#2f6bff;color:#fff;border:0;border-radius:999px;padding:5px 14px;margin-right:10px;font-size:13px;font-weight:700;cursor:pointer}
+  @keyframes fxmt-fade{from{opacity:0}to{opacity:1}}
+  @keyframes fxmt-pop{0%{opacity:0;transform:translateY(26px) scale(.94)}60%{opacity:1;transform:translateY(-4px) scale(1.01)}100%{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes fxmt-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  @keyframes fxmt-ring{0%{box-shadow:0 0 0 0 rgba(183,92,255,.45)}100%{box-shadow:0 0 0 18px rgba(183,92,255,0)}}
+  @keyframes fxmt-rise{from{opacity:0;transform:translateX(-50%) translateY(18px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+  @keyframes fxmt-dot{0%,100%{opacity:1}50%{opacity:.35}}
+  #fxmt-exit-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px) scale(.96);background:linear-gradient(150deg,rgba(40,22,56,.94),rgba(17,9,30,.96));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;padding:12px 20px;border-radius:999px;border:1px solid rgba(199,110,255,.4);box-shadow:0 14px 36px rgba(0,0,0,.45),0 0 24px rgba(147,85,232,.25);font-size:14px;font-weight:600;z-index:2147483647;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s cubic-bezier(.2,.9,.3,1.2);direction:rtl;display:flex;align-items:center;gap:9px;white-space:nowrap;max-width:92vw}
+  #fxmt-exit-toast.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
+  #fxmt-exit-toast .tic{flex:none;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#299a74,#168b52);display:flex;align-items:center;justify-content:center}
+  #fxmt-exit-toast .tic svg{width:12px;height:12px}
+  #fxmt-update{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:22px;direction:rtl;background:radial-gradient(560px 380px at 85% -10%,rgba(183,92,255,.34),transparent 62%),radial-gradient(520px 360px at 8% 108%,rgba(230,91,233,.22),transparent 60%),rgba(8,5,17,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fxmt-fade .3s ease both;transition:opacity .22s}
+  #fxmt-update.closing{opacity:0}
+  #fxmt-update .card{position:relative;overflow:hidden;width:100%;max-width:400px;text-align:center;color:#fff;padding:36px 26px 26px;border-radius:30px;background:linear-gradient(165deg,rgba(52,30,76,.88) 0%,rgba(28,17,42,.92) 52%,rgba(17,9,30,.96) 100%);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(199,110,255,.38);box-shadow:0 34px 80px rgba(0,0,0,.6),0 0 54px rgba(147,85,232,.28),inset 0 1px 0 rgba(255,255,255,.14);animation:fxmt-pop .45s cubic-bezier(.2,.9,.3,1.15) both}
+  #fxmt-update .card::before{content:"";position:absolute;top:0;right:0;left:0;height:4px;background:linear-gradient(90deg,#5e65e8,#9355e8,#e65be9,#f178dc)}
+  #fxmt-update .card::after{content:"";position:absolute;top:-90px;left:50%;transform:translateX(-50%);width:260px;height:180px;background:radial-gradient(closest-side,rgba(199,110,255,.4),transparent);pointer-events:none}
+  #fxmt-update .iconwrap{position:relative;z-index:1;width:92px;height:92px;margin:2px auto 16px;border-radius:26px;padding:2px;background:linear-gradient(140deg,#f178dc,#9355e8 55%,#5e65e8);animation:fxmt-float 3.2s ease-in-out infinite}
+  #fxmt-update .iconwrap::after{content:"";position:absolute;inset:0;border-radius:26px;animation:fxmt-ring 1.8s ease-out infinite}
+  #fxmt-update .iconwrap img{width:100%;height:100%;display:block;border-radius:24px;background:#11091e}
+  #fxmt-update .badge{position:relative;z-index:1;display:inline-block;padding:5px 14px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:.2px;color:#fff;background:linear-gradient(120deg,rgba(230,91,233,.32),rgba(94,101,232,.32));border:1px solid rgba(241,120,220,.5)}
+  #fxmt-update h2{position:relative;z-index:1;margin:14px 0 6px;font-size:29px;font-weight:900;line-height:1.25;background:linear-gradient(120deg,#fff 30%,#e9d5ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  #fxmt-update .sub{position:relative;z-index:1;margin:0;font-size:14.5px;line-height:1.75;color:#c9b3dd}
+  #fxmt-update .vers{position:relative;z-index:1;display:flex;align-items:stretch;gap:10px;margin:22px 0 4px}
+  #fxmt-update .vbox{flex:1;padding:13px 8px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+  #fxmt-update .vbox.new{background:linear-gradient(150deg,rgba(183,92,255,.2),rgba(94,101,232,.14));border:1px solid rgba(199,110,255,.55);box-shadow:0 8px 24px rgba(147,85,232,.25)}
+  #fxmt-update .vbox small{display:block;font-size:11.5px;font-weight:700;color:#a98fc4;margin-bottom:4px}
+  #fxmt-update .vbox.new small{color:#e3b8ff}
+  #fxmt-update .vbox b{font-size:20px;font-weight:900;color:#d8cbe8;direction:ltr;display:inline-block}
+  #fxmt-update .vbox.new b{background:linear-gradient(120deg,#f178dc,#c76eff,#8f9bff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  #fxmt-update .varrow{align-self:center;flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#c76eff,#5e65e8);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(147,85,232,.45)}
+  #fxmt-update .varrow svg{width:15px;height:15px}
+  #fxmt-update .note{position:relative;z-index:1;margin:14px 0 0;font-size:12.5px;color:#9d86b8;line-height:1.7}
+  #fxmt-update .row{position:relative;z-index:1;display:flex;gap:12px;margin-top:24px}
+  #fxmt-update button{border:0;cursor:pointer;font-family:inherit;transition:transform .15s,box-shadow .15s,background .15s}
+  #fxmt-update button:active{transform:scale(.96)}
+  #fxmt-update .dl{flex:1.6;display:flex;align-items:center;justify-content:center;gap:9px;padding:16px;border-radius:17px;font-size:17px;font-weight:900;color:#fff;background:linear-gradient(125deg,#c76eff,#9355e8 58%,#5e65e8);box-shadow:0 14px 32px rgba(147,85,232,.5),inset 0 1px 0 rgba(255,255,255,.35)}
+  #fxmt-update .dl svg{width:19px;height:19px}
+  #fxmt-update .later{flex:1;padding:16px;border-radius:17px;font-size:16px;font-weight:700;color:#d8cbe8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16)}
+  #fxmt-ver-pill{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:2147483646;direction:rtl;display:flex;align-items:center;gap:9px;padding:9px 10px 9px 18px;border-radius:999px;color:#fff;font-size:13px;font-weight:700;white-space:nowrap;max-width:94vw;background:linear-gradient(150deg,rgba(40,22,56,.9),rgba(17,9,30,.94));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(199,110,255,.35);box-shadow:0 14px 34px rgba(0,0,0,.42),0 0 22px rgba(147,85,232,.18);animation:fxmt-rise .45s cubic-bezier(.2,.9,.3,1.15) both}
+  #fxmt-ver-pill .ok{flex:none;width:21px;height:21px;border-radius:50%;background:linear-gradient(135deg,#299a74,#168b52);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(22,139,82,.45)}
+  #fxmt-ver-pill .ok svg{width:12px;height:12px}
+  #fxmt-ver-pill .dot{flex:none;width:9px;height:9px;border-radius:50%;background:#f178dc;box-shadow:0 0 10px #f178dc;animation:fxmt-dot 1.4s ease-in-out infinite}
+  #fxmt-ver-pill .pv{color:#e3b8ff;direction:ltr}
+  #fxmt-ver-pill button{border:0;cursor:pointer;font-family:inherit;color:#fff;font-size:13px;font-weight:900;padding:8px 18px;border-radius:999px;background:linear-gradient(125deg,#c76eff,#9355e8 58%,#5e65e8);box-shadow:0 8px 20px rgba(147,85,232,.5),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s}
+  #fxmt-ver-pill button:active{transform:scale(.94)}
+  /* Light mode: platform sets html[data-assets-theme="light"] (absence = dark),
+     so these overrides switch live with the platform theme toggle. */
+  html[data-assets-theme="light"] #fxmt-update{background:radial-gradient(560px 380px at 85% -10%,rgba(183,92,255,.26),transparent 62%),radial-gradient(520px 360px at 8% 108%,rgba(241,120,220,.2),transparent 60%),rgba(240,244,255,.55)}
+  html[data-assets-theme="light"] #fxmt-update .card{color:#241239;background:linear-gradient(165deg,rgba(255,255,255,.94) 0%,rgba(250,245,255,.92) 55%,rgba(243,234,255,.96) 100%);border:1px solid rgba(147,85,232,.32);box-shadow:0 34px 80px rgba(94,60,160,.28),0 0 54px rgba(183,92,255,.18),inset 0 1px 0 #fff}
+  html[data-assets-theme="light"] #fxmt-update .card::after{background:radial-gradient(closest-side,rgba(199,110,255,.3),transparent)}
+  html[data-assets-theme="light"] #fxmt-update .badge{color:#7c2d9e;background:linear-gradient(120deg,rgba(230,91,233,.16),rgba(94,101,232,.16));border:1px solid rgba(183,92,255,.45)}
+  html[data-assets-theme="light"] #fxmt-update h2{background:linear-gradient(120deg,#2a1450 35%,#7c3aed);-webkit-background-clip:text;background-clip:text}
+  html[data-assets-theme="light"] #fxmt-update .sub{color:#5b4a73}
+  html[data-assets-theme="light"] #fxmt-update .vbox{background:rgba(36,18,57,.045);border:1px solid rgba(36,18,57,.09)}
+  html[data-assets-theme="light"] #fxmt-update .vbox.new{background:linear-gradient(150deg,rgba(183,92,255,.16),rgba(94,101,232,.1));border:1px solid rgba(147,85,232,.5);box-shadow:0 8px 24px rgba(147,85,232,.18)}
+  html[data-assets-theme="light"] #fxmt-update .vbox small{color:#8a76a8}
+  html[data-assets-theme="light"] #fxmt-update .vbox.new small{color:#9355e8}
+  html[data-assets-theme="light"] #fxmt-update .vbox b{color:#4c3a66}
+  html[data-assets-theme="light"] #fxmt-update .note{color:#8a76a8}
+  html[data-assets-theme="light"] #fxmt-update .later{color:#4c3a66;background:rgba(36,18,57,.05);border:1px solid rgba(36,18,57,.14)}
+  html[data-assets-theme="light"] #fxmt-ver-pill{color:#241239;background:linear-gradient(150deg,rgba(255,255,255,.94),rgba(247,240,255,.94));border:1px solid rgba(147,85,232,.35);box-shadow:0 14px 34px rgba(94,60,160,.22),0 0 22px rgba(183,92,255,.14)}
+  html[data-assets-theme="light"] #fxmt-ver-pill .pv{color:#9355e8}
+  html[data-assets-theme="light"] #fxmt-exit-toast{color:#241239;background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(247,240,255,.95));border:1px solid rgba(147,85,232,.38);box-shadow:0 14px 36px rgba(94,60,160,.24),0 0 24px rgba(183,92,255,.16)}
 </style>
 <script id="fxmt-android-update">
 (function(){
@@ -76,32 +126,48 @@ const inject = `
     if (Browser && Browser.open) Browser.open({ url: APK });
     else window.open(APK, '_system');
   }
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
   function show(remote){
     if (document.getElementById('fxmt-update')) return;
     var d = document.createElement('div'); d.id='fxmt-update';
-    d.innerHTML = '<div class="card"><b>يوجد إصدار جديد</b>' +
-      '<div>إصدارك الحالي: ' + CURRENT + '</div>' +
-      '<div class="ver">الإصدار الجديد: ' + remote + '</div>' +
-      '<div>حمّل التحديث وثبّته فوق النسخة الحالية. التحديث يدوي، لن يتم أي شيء بدون ضغطك.</div>' +
-      '<div class="row"><button class="dl">تحديث الآن</button><button class="later">إلغاء</button></div></div>';
+    d.innerHTML = '<div class="card">' +
+      '<div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
+      '<span class="badge">✦ تحديث جديد متاح</span>' +
+      '<h2>يوجد إصدار جديد</h2>' +
+      '<p class="sub">نسخة أحدث من تطبيق FXMT Global بانتظارك،<br>حمّلها وثبّتها فوق النسخة الحالية مباشرة.</p>' +
+      '<div class="vers">' +
+        '<div class="vbox"><small>إصدارك الحالي</small><b>v' + CURRENT + '</b></div>' +
+        '<div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></div>' +
+        '<div class="vbox new"><small>الإصدار الجديد</small><b>v' + remote + '</b></div>' +
+      '</div>' +
+      '<p class="note">التحديث يدوي بالكامل، لن يتم أي شيء بدون ضغطك.</p>' +
+      '<div class="row">' +
+        '<button class="dl"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6.5 10.5L12 16l5.5-5.5M4 20h16"/></svg>تحديث الآن</button>' +
+        '<button class="later">إلغاء</button>' +
+      '</div></div>';
     document.body.appendChild(d);
-    d.querySelector('.later').onclick = function(){ d.remove(); };
+    d.querySelector('.later').onclick = function(){
+      d.classList.add('closing');
+      setTimeout(function(){ d.remove(); }, 230);
+    };
     d.querySelector('.dl').onclick = function(){ downloadApk(); };
   }
   function statusPill(remote){
     var p = document.getElementById('fxmt-ver-pill');
     if (!p){ p = document.createElement('div'); p.id='fxmt-ver-pill'; document.body.appendChild(p); }
     if (remote && newer(remote, CURRENT)) {
-      p.innerHTML = 'يوجد تحديث جديد (' + remote + ')<button>تحديث الآن</button>';
+      p.innerHTML = '<span class="dot"></span><span>يوجد تحديث جديد <span class="pv">v' + remote + '</span></span><button>تحديث الآن</button>';
       p.querySelector('button').onclick = function(){ show(remote); };
     } else {
-      p.textContent = 'إصدارك محدّث — أحدث إصدار (' + CURRENT + ')';
+      p.innerHTML = '<span class="ok">' + CHECK + '</span><span>إصدارك محدّث — أحدث إصدار <span class="pv">v' + CURRENT + '</span></span>';
+      p.style.padding = '9px 18px';
     }
   }
   function toast(msg){
     var t = document.getElementById('fxmt-exit-toast');
     if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; document.body.appendChild(t); }
-    t.textContent = msg; t.classList.add('show');
+    t.innerHTML = '<span class="tic">' + CHECK + '</span><span>' + msg + '</span>';
+    t.classList.add('show');
     setTimeout(function(){ t.classList.remove('show'); }, 2600);
   }
   function checkUpdate(manual){
@@ -136,7 +202,8 @@ const inject = `
   function visible(el){ return el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden'; }
   function toast(){
     var t = document.getElementById('fxmt-exit-toast');
-    if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; t.textContent='اضغط مرة أخرى للخروج'; document.body.appendChild(t); }
+    if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; document.body.appendChild(t); }
+    t.textContent='اضغط مرة أخرى للخروج';
     t.classList.add('show');
     setTimeout(function(){ t.classList.remove('show'); }, 2000);
   }
