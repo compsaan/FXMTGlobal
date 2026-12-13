@@ -42,8 +42,6 @@ const inject = `
   @keyframes fxmt-pop{0%{opacity:0;transform:translateY(26px) scale(.94)}60%{opacity:1;transform:translateY(-4px) scale(1.01)}100%{opacity:1;transform:translateY(0) scale(1)}}
   @keyframes fxmt-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
   @keyframes fxmt-ring{0%{box-shadow:0 0 0 0 rgba(183,92,255,.45)}100%{box-shadow:0 0 0 18px rgba(183,92,255,0)}}
-  @keyframes fxmt-rise{from{opacity:0;transform:translateX(-50%) translateY(18px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
-  @keyframes fxmt-dot{0%,100%{opacity:1}50%{opacity:.35}}
   #fxmt-exit-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px) scale(.96);background:linear-gradient(150deg,rgba(40,22,56,.94),rgba(17,9,30,.96));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;padding:12px 20px;border-radius:999px;border:1px solid rgba(199,110,255,.4);box-shadow:0 14px 36px rgba(0,0,0,.45),0 0 24px rgba(147,85,232,.25);font-size:14px;font-weight:600;z-index:2147483647;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s cubic-bezier(.2,.9,.3,1.2);direction:rtl;display:flex;align-items:center;gap:9px;white-space:nowrap;max-width:92vw}
   #fxmt-exit-toast.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
   #fxmt-exit-toast .tic{flex:none;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#299a74,#168b52);display:flex;align-items:center;justify-content:center}
@@ -75,17 +73,6 @@ const inject = `
   #fxmt-update .dl{flex:1.6;display:flex;align-items:center;justify-content:center;gap:9px;padding:13px;border-radius:17px;font-size:17px;font-weight:900;color:#fff;background:linear-gradient(125deg,#c76eff,#9355e8 58%,#5e65e8);box-shadow:0 14px 32px rgba(147,85,232,.5),inset 0 1px 0 rgba(255,255,255,.35)}
   #fxmt-update .dl svg{width:19px;height:19px}
   #fxmt-update .later{flex:1;padding:13px;border-radius:17px;font-size:16px;font-weight:700;color:#d8cbe8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16)}
-  #fxmt-ver-pill{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);z-index:2147483646;direction:rtl;display:flex;align-items:center;gap:9px;padding:9px 10px 9px 18px;border-radius:999px;color:#fff;font-size:13px;font-weight:700;white-space:nowrap;max-width:94vw;background:linear-gradient(150deg,rgba(40,22,56,.9),rgba(17,9,30,.94));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(199,110,255,.35);box-shadow:0 14px 34px rgba(0,0,0,.42),0 0 22px rgba(147,85,232,.18);animation:fxmt-rise .45s cubic-bezier(.2,.9,.3,1.15) both}
-  #fxmt-ver-pill .ok{flex:none;width:21px;height:21px;border-radius:50%;background:linear-gradient(135deg,#299a74,#168b52);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(22,139,82,.45)}
-  #fxmt-ver-pill .ok svg{width:12px;height:12px}
-  #fxmt-ver-pill .dot{flex:none;width:9px;height:9px;border-radius:50%;background:#f178dc;box-shadow:0 0 10px #f178dc;animation:fxmt-dot 1.4s ease-in-out infinite}
-  #fxmt-ver-pill .pv{color:#e3b8ff;direction:ltr}
-  #fxmt-ver-pill button{border:0;cursor:pointer;font-family:inherit;color:#fff;font-size:13px;font-weight:900;padding:8px 18px;border-radius:999px;background:linear-gradient(125deg,#c76eff,#9355e8 58%,#5e65e8);box-shadow:0 8px 20px rgba(147,85,232,.5),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s}
-  #fxmt-ver-pill button:active{transform:scale(.94)}
-  #fxmt-ver-pill{transition:opacity .35s,transform .35s}
-  #fxmt-ver-pill.fxmt-hide{opacity:0;transform:translateX(-50%) translateY(16px);pointer-events:none}
-  #fxmt-ver-pill .x{flex:none;width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;font-weight:700;line-height:1;color:#c9b3dd;background:rgba(255,255,255,.08);box-shadow:none}
-  html[data-assets-theme="light"] #fxmt-ver-pill .x{color:#7a639c;background:rgba(36,18,57,.07)}
   /* Light mode: platform sets html[data-assets-theme="light"] (absence = dark),
      so these overrides switch live with the platform theme toggle. */
   html[data-assets-theme="light"] #fxmt-update{background:radial-gradient(560px 380px at 85% -10%,rgba(183,92,255,.26),transparent 62%),radial-gradient(520px 360px at 8% 108%,rgba(241,120,220,.2),transparent 60%),rgba(240,244,255,.55)}
@@ -101,8 +88,6 @@ const inject = `
   html[data-assets-theme="light"] #fxmt-update .vbox b{color:#4c3a66}
   html[data-assets-theme="light"] #fxmt-update .note{color:#8a76a8}
   html[data-assets-theme="light"] #fxmt-update .later{color:#4c3a66;background:rgba(36,18,57,.05);border:1px solid rgba(36,18,57,.14)}
-  html[data-assets-theme="light"] #fxmt-ver-pill{color:#241239;background:linear-gradient(150deg,rgba(255,255,255,.94),rgba(247,240,255,.94));border:1px solid rgba(147,85,232,.35);box-shadow:0 14px 34px rgba(94,60,160,.22),0 0 22px rgba(183,92,255,.14)}
-  html[data-assets-theme="light"] #fxmt-ver-pill .pv{color:#9355e8}
   html[data-assets-theme="light"] #fxmt-exit-toast{color:#241239;background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(247,240,255,.95));border:1px solid rgba(147,85,232,.38);box-shadow:0 14px 36px rgba(94,60,160,.24),0 0 24px rgba(183,92,255,.16)}
 
   #fxmt-dl{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:22px;direction:rtl;background:radial-gradient(560px 380px at 85% -10%,rgba(183,92,255,.34),transparent 62%),radial-gradient(520px 360px at 8% 108%,rgba(230,91,233,.22),transparent 60%),rgba(8,5,17,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fxmt-fade .3s ease both;transition:opacity .22s}
@@ -154,7 +139,7 @@ const inject = `
   // Stable URL (platform download button + older app versions).
   var APK = 'https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk';
   var RELEASE_BASE = 'https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/';
-  // Versioned filename, e.g. FXMT-Global-2.0.8.apk, so downloads of
+  // Versioned filename, e.g. FXMT-Global-<version>.apk, so downloads of
   // different versions never look identical. The versioned asset is
   // published by the build workflow; until it exists for a release the
   // download falls back to the stable app-debug.apk URL.
@@ -321,49 +306,6 @@ const inject = `
     };
     d.querySelector('.dl').onclick = function(){ startDownload(remote, info); };
   }
-  var pillState = { shownUpToDate: false, dismissed: false, hideTimer: null, watcher: null };
-  function homeActive(){
-    var active = document.querySelector('[data-nav].active, [data-nav][aria-current="page"]');
-    if (!active) return true;
-    return active.getAttribute('data-nav') === 'Home';
-  }
-  function pillVisibility(p){
-    // The pill belongs to the home/welcome screen only: never overlay
-    // account, sync, or any other tab/screen.
-    if (pillState.dismissed || !homeActive()) p.classList.add('fxmt-hide');
-    else if (!pillState.autoHidden) p.classList.remove('fxmt-hide');
-  }
-  function statusPill(remote, info){
-    var p = document.getElementById('fxmt-ver-pill');
-    if (!p){ p = document.createElement('div'); p.id='fxmt-ver-pill'; document.body.appendChild(p); }
-    if (!pillState.watcher) {
-      pillState.watcher = setInterval(function(){
-        var el = document.getElementById('fxmt-ver-pill');
-        if (el) pillVisibility(el);
-      }, 500);
-    }
-    if (remote && newer(remote, CURRENT)) {
-      pillState.autoHidden = false;
-      if (pillState.hideTimer) { clearTimeout(pillState.hideTimer); pillState.hideTimer = null; }
-      p.style.padding = '';
-      p.innerHTML = '<span class="dot"></span><span>يوجد تحديث جديد <span class="pv">v' + remote + '</span></span><button class="go">تحديث الآن</button><button class="x" aria-label="إغلاق">✕</button>';
-      p.querySelector('.go').onclick = function(){ startDownload(remote, info); };
-      p.querySelector('.x').onclick = function(){ pillState.dismissed = true; pillVisibility(p); };
-      pillVisibility(p);
-    } else {
-      // Up to date: confirm briefly once per app open, then fade away
-      // for good (manual checks answer with the toast instead).
-      if (pillState.shownUpToDate) return;
-      pillState.shownUpToDate = true;
-      p.innerHTML = '<span class="ok">' + CHECK + '</span><span>إصدارك محدّث — أحدث إصدار <span class="pv">v' + CURRENT + '</span></span>';
-      p.style.padding = '9px 18px';
-      pillVisibility(p);
-      pillState.hideTimer = setTimeout(function(){
-        pillState.autoHidden = true;
-        p.classList.add('fxmt-hide');
-      }, 4000);
-    }
-  }
   function toast(msg){
     var t = document.getElementById('fxmt-exit-toast');
     if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; document.body.appendChild(t); }
@@ -375,7 +317,7 @@ const inject = `
     return fetch('https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(j){
-        if (j && j.version) { latestInfo = j; statusPill(j.version, j); }
+        if (j && j.version) { latestInfo = j; }
         if (j && j.version && newer(j.version, CURRENT)) show(j.version, j);
         else if (manual) toast('أحدث إصدار مثبت (' + CURRENT + ')');
       })
