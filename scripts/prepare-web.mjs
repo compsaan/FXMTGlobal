@@ -151,13 +151,26 @@ const inject = `
   try {
     new MutationObserver(fixVersionLabel).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   } catch (e) {}
+  // Stable URL (platform download button + older app versions).
   var APK = 'https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk';
+  var RELEASE_BASE = 'https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/';
+  // Versioned filename, e.g. FXMT-Global-2.0.8.apk, so downloads of
+  // different versions never look identical. The versioned asset is
+  // published by the build workflow; until it exists for a release the
+  // download falls back to the stable app-debug.apk URL.
+  function apkFileName(version){ return 'FXMT-Global-' + version + '.apk'; }
+  function versionedApkUrl(version, info){
+    if (info && info.versionedApkUrl) return info.versionedApkUrl;
+    return version ? RELEASE_BASE + apkFileName(version) : APK;
+  }
+  var latestInfo = null;
   function parts(v){ return String(v||'0').split('.').map(function(n){ return parseInt(n,10)||0; }); }
   function newer(a,b){ var x=parts(a),y=parts(b); for(var i=0;i<3;i++){ if(x[i]>y[i])return true; if(x[i]<y[i])return false; } return false; }
-  function browserDownload(){
+  function browserDownload(url){
+    var target = url || APK;
     var Browser = Cap.Plugins && Cap.Plugins.Browser;
-    if (Browser && Browser.open) Browser.open({ url: APK });
-    else window.open(APK, '_system');
+    if (Browser && Browser.open) Browser.open({ url: target });
+    else window.open(target, '_system');
   }
   // In-app branded download: Filesystem.downloadFile streams the APK to
   // the app cache with progress events, then FileOpener fires an
@@ -177,10 +190,13 @@ const inject = `
     if (!FO || !FO.open) return Promise.reject(new Error('no-file-opener'));
     return FO.open({ filePath: path, contentType: 'application/vnd.android.package-archive', openWithDefault: true });
   }
-  function startDownload(remote){
+  function startDownload(remote, info){
     var FS = Cap.Plugins && Cap.Plugins.Filesystem;
     var FO = Cap.Plugins && Cap.Plugins.FileOpener;
-    if (!FS || !FS.downloadFile || !FO || !FO.open) { browserDownload(); return; }
+    info = info || latestInfo;
+    var versionedUrl = versionedApkUrl(remote, info);
+    if (!FS || !FS.downloadFile || !FO || !FO.open) { browserDownload(versionedUrl); return; }
+    var saveName = (info && info.apkFileName) || (remote ? apkFileName(remote) : 'fxmt-update.apk');
     var upd = document.getElementById('fxmt-update');
     if (upd) upd.remove();
     closeDl();
@@ -231,12 +247,43 @@ const inject = `
       var alt = document.createElement('button');
       alt.className = 'alt'; alt.textContent = 'تنزيل عبر المتصفح';
       d.querySelector('.card').appendChild(alt);
-      alt.onclick = function(){ closeDl(); browserDownload(); };
+      alt.onclick = function(){ closeDl(); browserDownload(APK); };
       row.querySelector('.close').onclick = closeDl;
-      row.querySelector('.retry').onclick = function(){ startDownload(remote); };
+      row.querySelector('.retry').onclick = function(){ startDownload(remote, info); };
+    }
+    var urls = versionedUrl !== APK ? [versionedUrl, APK] : [APK];
+    function attempt(idx){
+      var url = urls[idx];
+      state.url = url;
+      fill.style.width = '0%'; pct.textContent = '0%'; mb.textContent = '0.00 MB';
+      FS.downloadFile({ url: url, path: saveName, directory: 'CACHE', progress: true })
+        .then(function(res){
+          state.path = (res && res.path) || null;
+          if (state.cancelled) {
+            cleanupListener();
+            if (FS.deleteFile) FS.deleteFile({ path: saveName, directory: 'CACHE' }).catch(function(){});
+            return;
+          }
+          if (!state.path) throw new Error('no-path');
+          // A 404 for the versioned asset can land as a tiny HTML error
+          // page instead of rejecting; verify the size before installing.
+          var check = FS.stat ? FS.stat({ path: saveName, directory: 'CACHE' }) : Promise.resolve(null);
+          return check.then(function(st){
+            if (st && typeof st.size === 'number' && st.size < 1048576) throw new Error('too-small');
+            cleanupListener();
+            showDone();
+          });
+        })
+        .catch(function(){
+          if (state.cancelled) { cleanupListener(); return; }
+          if (idx + 1 < urls.length) { attempt(idx + 1); return; }
+          cleanupListener();
+          showError();
+        });
     }
     FS.addListener('progress', function(ev){
-      if (state.cancelled || !ev || ev.url !== APK) return;
+      if (state.cancelled || !ev) return;
+      if (ev.url && state.url && ev.url !== state.url && ev.url.indexOf('FXMT-Global-') === -1 && ev.url.indexOf('app-debug.apk') === -1) return;
       var total = ev.contentLength || 0, done = ev.bytes || 0;
       if (total > 0) {
         var pc = Math.min(100, Math.round(done * 100 / total));
@@ -246,24 +293,10 @@ const inject = `
         mb.textContent = fmtMb(done);
       }
     }).then(function(handle){ state.listener = handle; }).catch(function(){});
-    FS.downloadFile({ url: APK, path: 'fxmt-update.apk', directory: 'CACHE', progress: true })
-      .then(function(res){
-        cleanupListener();
-        state.path = (res && res.path) || null;
-        if (state.cancelled) {
-          if (FS.deleteFile) FS.deleteFile({ path: 'fxmt-update.apk', directory: 'CACHE' }).catch(function(){});
-          return;
-        }
-        if (!state.path) { showError(); return; }
-        showDone();
-      })
-      .catch(function(){
-        cleanupListener();
-        if (!state.cancelled) showError();
-      });
+    attempt(0);
   }
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
-  function show(remote){
+  function show(remote, info){
     if (document.getElementById('fxmt-update')) return;
     var d = document.createElement('div'); d.id='fxmt-update';
     d.innerHTML = '<div class="card">' +
@@ -286,7 +319,7 @@ const inject = `
       d.classList.add('closing');
       setTimeout(function(){ d.remove(); }, 230);
     };
-    d.querySelector('.dl').onclick = function(){ startDownload(remote); };
+    d.querySelector('.dl').onclick = function(){ startDownload(remote, info); };
   }
   var pillState = { shownUpToDate: false, dismissed: false, hideTimer: null, watcher: null };
   function homeActive(){
@@ -300,7 +333,7 @@ const inject = `
     if (pillState.dismissed || !homeActive()) p.classList.add('fxmt-hide');
     else if (!pillState.autoHidden) p.classList.remove('fxmt-hide');
   }
-  function statusPill(remote){
+  function statusPill(remote, info){
     var p = document.getElementById('fxmt-ver-pill');
     if (!p){ p = document.createElement('div'); p.id='fxmt-ver-pill'; document.body.appendChild(p); }
     if (!pillState.watcher) {
@@ -314,7 +347,7 @@ const inject = `
       if (pillState.hideTimer) { clearTimeout(pillState.hideTimer); pillState.hideTimer = null; }
       p.style.padding = '';
       p.innerHTML = '<span class="dot"></span><span>يوجد تحديث جديد <span class="pv">v' + remote + '</span></span><button class="go">تحديث الآن</button><button class="x" aria-label="إغلاق">✕</button>';
-      p.querySelector('.go').onclick = function(){ startDownload(remote); };
+      p.querySelector('.go').onclick = function(){ startDownload(remote, info); };
       p.querySelector('.x').onclick = function(){ pillState.dismissed = true; pillVisibility(p); };
       pillVisibility(p);
     } else {
@@ -342,8 +375,8 @@ const inject = `
     return fetch('https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(j){
-        if (j && j.version) statusPill(j.version);
-        if (j && j.version && newer(j.version, CURRENT)) show(j.version);
+        if (j && j.version) { latestInfo = j; statusPill(j.version, j); }
+        if (j && j.version && newer(j.version, CURRENT)) show(j.version, j);
         else if (manual) toast('أحدث إصدار مثبت (' + CURRENT + ')');
       })
       .catch(function(){ if (manual) toast('تعذر التحقق من التحديثات، تحقق من الاتصال'); });
