@@ -52,6 +52,18 @@ const inject = `
   var Cap = window.Capacitor;
   if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
   var CURRENT = ${JSON.stringify(appVersion)};
+  // The platform footer fetches main/platform-version.json, which lags the
+  // app version; inside the app always show the real app version instead.
+  function fixVersionLabel(){
+    var el = document.getElementById('platformBuildVersionValue');
+    if (el && el.textContent !== 'v' + CURRENT) el.textContent = 'v' + CURRENT;
+  }
+  document.addEventListener('DOMContentLoaded', fixVersionLabel);
+  fixVersionLabel();
+  setInterval(fixVersionLabel, 1000);
+  try {
+    new MutationObserver(fixVersionLabel).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  } catch (e) {}
   var APK = 'https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk';
   function parts(v){ return String(v||'0').split('.').map(function(n){ return parseInt(n,10)||0; }); }
   function newer(a,b){ var x=parts(a),y=parts(b); for(var i=0;i<3;i++){ if(x[i]>y[i])return true; if(x[i]<y[i])return false; } return false; }
