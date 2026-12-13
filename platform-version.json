@@ -1,5 +1,6 @@
 {
-  "version": "2.1.0",
+  "version": "2.1.1",
   "initialized": true,
-  "updatedAt": "2026-12-13"
+  "updatedAt": "2026-12-13",
+  "sourceCommit": "772c7f4f9e03e21e41c9cf37d6aecb1c5b519c59"
 }
