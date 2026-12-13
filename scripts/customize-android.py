@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "android/app/src/main/res"
 THEME = (0x11, 0x09, 0x1E, 255)
 
-version = json.loads((ROOT / "platform-version.json").read_text())["version"]
+version = json.loads((ROOT / "package.json").read_text())["version"]
 parts = [int(p) for p in version.split(".")]
 while len(parts) < 3:
     parts.append(0)
