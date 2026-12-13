@@ -32,3 +32,5 @@ https://github.com/compsaan/FXMTGlobal/releases/download/admin-latest/fxmt-admin
 في دالتي التنبيهات، ثم نشر إصدار جديد من نفس عملية النشر.
 
 <!-- build trigger: workflow uploaded 2026-12-14 -->
+
+- v1.0.4: قسم مراجعة طلبات التوثيق مع ملاحظة الإدارة.
