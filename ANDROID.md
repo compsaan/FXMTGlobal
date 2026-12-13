@@ -7,7 +7,7 @@ build time.
 
 - App name: **FXMT Global**
 - App ID: `com.compsaan.fxmtglobal`
-- Version: 1.0.12 (versionCode 10012)
+- Version: 1.0.14 (versionCode 10014)
 
 ## Build a debug APK (for testing)
 
@@ -34,3 +34,12 @@ Note: the generated `android/` directory is gitignored and regenerated in CI
 (`npm run android:init`, which runs Capacitor's generator plus
 `scripts/customize-android.py` for icons/splash/version). Run the same command
 locally before opening the project in Android Studio.
+
+## In-app update notice
+
+On open, the app fetches `app-version.json` from the `android-app` branch and,
+if it is newer than the installed version, shows an in-app «يوجد تحديث جديد»
+notice with a «تحميل التحديث» button (APK from the `android-latest` release).
+**Every future release must bump `app-version.json`, `package.json`, and
+`platform-version.json` to the same new version**, otherwise installed apps
+will not see the update notice.
