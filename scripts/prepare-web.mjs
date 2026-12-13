@@ -522,13 +522,120 @@ const inject = `
       }
     };
   }
-  function boot(){ addSettingsRow(); ensurePermissionAndRegister(); }
+  // Admin-only «إرسال إشعار»: platform has no admin flag, so the row is
+  // shown only for the owner's account or a device with the admin secret
+  // saved; sending always requires PUSH_ADMIN_SECRET (checked server-side,
+  // stored only in this device's localStorage, never hardcoded).
+  var ADMIN_SECRET_KEY = 'fxmt-admin-push-secret-v1';
+  function isAdminDevice(){
+    var u = currentUser();
+    return String(u.username || '').toLowerCase() === 'miral' || !!lsGet(ADMIN_SECRET_KEY);
+  }
+  function adminStyles(){
+    if (document.getElementById('fxmt-admin-push-style')) return;
+    var st = document.createElement('style'); st.id = 'fxmt-admin-push-style';
+    st.textContent =
+      '#fxmt-admin-push{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
+      '#fxmt-admin-push .card{width:100%;max-width:330px;color:#fff7ff;padding:18px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55)}' +
+      '#fxmt-admin-push h2{margin:0 0 12px;font-size:18px;font-weight:900;text-align:center}' +
+      '#fxmt-admin-push label{display:block;font-size:12.5px;font-weight:700;color:#c6aed8;margin:10px 2px 5px}' +
+      '#fxmt-admin-push input,#fxmt-admin-push textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:13px;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:#fff7ff;font-size:14px;font-family:inherit;outline:none}' +
+      '#fxmt-admin-push textarea{min-height:74px;resize:vertical}' +
+      '#fxmt-admin-push .seg{display:flex;gap:8px}' +
+      '#fxmt-admin-push .seg button{flex:1;padding:9px;border-radius:12px;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:#c6aed8;font-weight:800;font-size:13px}' +
+      '#fxmt-admin-push .seg button.on{background:linear-gradient(135deg,#9355e8,#f178dc);color:#fff;border-color:transparent}' +
+      '#fxmt-admin-push .send{width:100%;margin-top:14px;padding:12px;border:0;border-radius:14px;background:linear-gradient(135deg,#9355e8,#f178dc);color:#fff;font-weight:900;font-size:15px}' +
+      '#fxmt-admin-push .send:disabled{opacity:.55}' +
+      '#fxmt-admin-push .cancel{width:100%;margin-top:8px;padding:10px;border-radius:14px;border:1px solid rgba(218,139,255,.3);background:transparent;color:#c6aed8;font-weight:700}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push{background:rgba(15,23,42,.45)}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push .card{color:#111;background:#fff;border:1px solid #eceef0}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push label{color:#777}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push input,html[data-assets-theme="light"] #fxmt-admin-push textarea{background:#f7f8fa;border:1px solid #e3e6ea;color:#111}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push .seg button{background:#f2f4f3;border:1px solid #eceef0;color:#555}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push .seg button.on{background:#0147ff;color:#fff;border-color:transparent}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push .send{background:#0147ff}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push .cancel{color:#333;background:#f2f4f3;border:1px solid #eceef0}';
+    document.head.appendChild(st);
+  }
+  function openAdminPush(){
+    adminStyles();
+    var old = document.getElementById('fxmt-admin-push');
+    if (old) old.remove();
+    var wrap = document.createElement('div'); wrap.id = 'fxmt-admin-push';
+    wrap.innerHTML = '<div class="card"><h2>إرسال إشعار</h2>' +
+      '<label>العنوان</label><input id="fxmtApTitle" value="FXMT Global 🔔">' +
+      '<label>نص الإشعار</label><textarea id="fxmtApBody" placeholder="اكتب نص الإشعار..."></textarea>' +
+      '<label>الإرسال إلى</label><div class="seg">' +
+      '<button type="button" id="fxmtApAll" class="on">الكل</button>' +
+      '<button type="button" id="fxmtApSome">مستخدمين محددين</button></div>' +
+      '<div id="fxmtApUsersWrap" style="display:none"><label>أسماء المستخدمين (مفصولة بفاصلة)</label>' +
+      '<input id="fxmtApUsers" placeholder="مثال: ahmad, sara, 123456"></div>' +
+      '<label>كلمة سر الإدارة</label><input id="fxmtApSecret" type="password" placeholder="PUSH_ADMIN_SECRET">' +
+      '<button type="button" class="send" id="fxmtApSend">إرسال الآن</button>' +
+      '<button type="button" class="cancel" id="fxmtApCancel">إلغاء</button></div>';
+    document.body.appendChild(wrap);
+    var target = 'all';
+    var allBtn = wrap.querySelector('#fxmtApAll'), someBtn = wrap.querySelector('#fxmtApSome');
+    var usersWrap = wrap.querySelector('#fxmtApUsersWrap');
+    allBtn.onclick = function(){ target = 'all'; allBtn.classList.add('on'); someBtn.classList.remove('on'); usersWrap.style.display = 'none'; };
+    someBtn.onclick = function(){ target = 'some'; someBtn.classList.add('on'); allBtn.classList.remove('on'); usersWrap.style.display = ''; };
+    wrap.querySelector('#fxmtApSecret').value = lsGet(ADMIN_SECRET_KEY);
+    wrap.querySelector('#fxmtApCancel').onclick = function(){ wrap.remove(); };
+    wrap.addEventListener('click', function(e){ if (e.target === wrap) wrap.remove(); });
+    var sendBtn = wrap.querySelector('#fxmtApSend');
+    sendBtn.onclick = function(){
+      var title = wrap.querySelector('#fxmtApTitle').value.trim() || 'FXMT Global';
+      var body = wrap.querySelector('#fxmtApBody').value.trim();
+      var secret = wrap.querySelector('#fxmtApSecret').value.trim();
+      var users = wrap.querySelector('#fxmtApUsers').value.trim();
+      if (!body) { toast('اكتب نص الإشعار أولاً'); return; }
+      if (!secret) { toast('أدخل كلمة سر الإدارة'); return; }
+      if (target === 'some' && !users) { toast('اكتب أسماء المستخدمين'); return; }
+      sendBtn.disabled = true; sendBtn.textContent = 'جارٍ الإرسال...';
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify({ action: 'adminSendPush', secret: secret, title: title,
+          body: body, channel: 'general',
+          target: target === 'all' ? 'all' : users.split(',').map(function(s){ return s.trim(); }).filter(Boolean) }) })
+        .then(function(r){ return r.json(); })
+        .then(function(res){
+          if (res && res.success) {
+            lsSet(ADMIN_SECRET_KEY, secret);
+            wrap.remove();
+            toast('تم إرسال الإشعار إلى ' + (res.sent || 0) + ' جهاز ✅');
+          } else if (res && res.error === 'unauthorized') {
+            toast('كلمة سر الإدارة غير صحيحة');
+            sendBtn.disabled = false; sendBtn.textContent = 'إرسال الآن';
+          } else {
+            toast('فشل الإرسال، حاول مرة أخرى');
+            sendBtn.disabled = false; sendBtn.textContent = 'إرسال الآن';
+          }
+        })
+        .catch(function(){
+          toast('تعذر الاتصال بالخادم');
+          sendBtn.disabled = false; sendBtn.textContent = 'إرسال الآن';
+        });
+    };
+  }
+  function addAdminRow(){
+    if (!isAdminDevice() || document.getElementById('fxmtAdminPushRow')) return;
+    var anchor = document.getElementById('fxmtPushToggle') ||
+      document.querySelector("[data-account-action='download']");
+    if (!anchor || !anchor.parentNode) return;
+    var row = document.createElement('button');
+    row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtAdminPushRow';
+    row.innerHTML = '<span class="account-menu-icon"><i class="fa-solid fa-paper-plane"></i></span>' +
+      '<span class="account-menu-copy"><strong>إرسال إشعار</strong>' +
+      '<small>للمستخدمين المحددين أو للكل</small></span>';
+    anchor.parentNode.insertBefore(row, anchor.nextSibling);
+    row.onclick = openAdminPush;
+  }
+  function boot(){ addSettingsRow(); addAdminRow(); ensurePermissionAndRegister(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   // Login may complete after boot; re-check periodically (cheap, idempotent).
   var checks = 0;
   var iv = setInterval(function(){
-    addSettingsRow();
+    addSettingsRow(); addAdminRow();
     if (loggedIn()) {
       ensurePermissionAndRegister();
       var token = lsGet(TOKEN_KEY), u = currentUser();
