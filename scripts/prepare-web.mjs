@@ -68,10 +68,31 @@ const inject = `
       else window.open(APK, '_system');
     };
   }
-  fetch('https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json?t=' + Date.now(), { cache: 'no-store' })
-    .then(function(r){ return r.ok ? r.json() : null; })
-    .then(function(j){ if (j && j.version && newer(j.version, CURRENT)) show(j.version); })
-    .catch(function(){ /* offline: fail silently */ });
+  function toast(msg){
+    var t = document.getElementById('fxmt-exit-toast');
+    if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; document.body.appendChild(t); }
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 2600);
+  }
+  function checkUpdate(manual){
+    return fetch('https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if (j && j.version && newer(j.version, CURRENT)) show(j.version);
+        else if (manual) toast('أنت تستخدم أحدث إصدار (' + CURRENT + ')');
+      })
+      .catch(function(){ if (manual) toast('تعذر التحقق من التحديثات، تحقق من الاتصال'); });
+  }
+  checkUpdate(false);
+  // Inside the app, download/install entry points must never open the
+  // PWA install modal: intercept in capture phase and check for an
+  // update instead (the bundled index.html predates Capacitor detection).
+  document.addEventListener('click', function(e){
+    var el = e.target && e.target.closest && e.target.closest("#downloadAppButton, [data-account-action='download']");
+    if (!el) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    checkUpdate(true);
+  }, true);
 })();
 </script>
 <script id="fxmt-android-back">
