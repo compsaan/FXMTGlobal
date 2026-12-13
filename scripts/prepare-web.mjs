@@ -40,12 +40,16 @@ const inject = `
   body { padding-top: env(safe-area-inset-top, 0px); }
   #fxmt-exit-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);background:rgba(17,9,30,.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:2147483647;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;direction:rtl}
   #fxmt-exit-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-  #fxmt-update{position:fixed;left:16px;right:16px;bottom:96px;background:rgba(17,9,30,.96);color:#fff;border-radius:16px;padding:16px;z-index:2147483647;direction:rtl;text-align:right;box-shadow:0 8px 32px rgba(0,0,0,.35);font-size:15px}
-  #fxmt-update b{font-size:17px}
-  #fxmt-update .row{display:flex;gap:10px;margin-top:12px}
-  #fxmt-update button{flex:1;border:0;border-radius:10px;padding:11px;font-size:15px;cursor:pointer}
-  #fxmt-update .dl{background:#2f6bff;color:#fff;font-weight:700}
+  #fxmt-update{position:fixed;inset:0;background:rgba(8,4,18,.72);z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;direction:rtl}
+  #fxmt-update .card{background:#11091e;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:28px 24px;max-width:420px;width:100%;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,.5);font-size:16px}
+  #fxmt-update b{font-size:26px;display:block;margin-bottom:12px}
+  #fxmt-update .ver{font-size:19px;color:#9db8ff;font-weight:700;margin:8px 0}
+  #fxmt-update .row{display:flex;gap:12px;margin-top:22px}
+  #fxmt-update button{flex:1;border:0;border-radius:14px;padding:15px;font-size:17px;cursor:pointer}
+  #fxmt-update .dl{background:#2f6bff;color:#fff;font-weight:800}
   #fxmt-update .later{background:rgba(255,255,255,.14);color:#fff}
+  #fxmt-ver-pill{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:rgba(17,9,30,.92);color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;z-index:2147483646;direction:rtl;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+  #fxmt-ver-pill button{background:#2f6bff;color:#fff;border:0;border-radius:999px;padding:5px 14px;margin-right:10px;font-size:13px;font-weight:700;cursor:pointer}
 </style>
 <script id="fxmt-android-update">
 (function(){
@@ -67,18 +71,32 @@ const inject = `
   var APK = 'https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk';
   function parts(v){ return String(v||'0').split('.').map(function(n){ return parseInt(n,10)||0; }); }
   function newer(a,b){ var x=parts(a),y=parts(b); for(var i=0;i<3;i++){ if(x[i]>y[i])return true; if(x[i]<y[i])return false; } return false; }
+  function downloadApk(){
+    var Browser = Cap.Plugins && Cap.Plugins.Browser;
+    if (Browser && Browser.open) Browser.open({ url: APK });
+    else window.open(APK, '_system');
+  }
   function show(remote){
     if (document.getElementById('fxmt-update')) return;
     var d = document.createElement('div'); d.id='fxmt-update';
-    d.innerHTML = '<b>يوجد تحديث جديد</b><div>الإصدار ' + remote + ' متاح الآن. حمّل التحديث وثبّته فوق النسخة الحالية.</div>' +
-      '<div class="row"><button class="dl">تحميل التحديث</button><button class="later">لاحقاً</button></div>';
+    d.innerHTML = '<div class="card"><b>يوجد إصدار جديد</b>' +
+      '<div>إصدارك الحالي: ' + CURRENT + '</div>' +
+      '<div class="ver">الإصدار الجديد: ' + remote + '</div>' +
+      '<div>حمّل التحديث وثبّته فوق النسخة الحالية. التحديث يدوي، لن يتم أي شيء بدون ضغطك.</div>' +
+      '<div class="row"><button class="dl">تحديث الآن</button><button class="later">إلغاء</button></div></div>';
     document.body.appendChild(d);
     d.querySelector('.later').onclick = function(){ d.remove(); };
-    d.querySelector('.dl').onclick = function(){
-      var Browser = Cap.Plugins && Cap.Plugins.Browser;
-      if (Browser && Browser.open) Browser.open({ url: APK });
-      else window.open(APK, '_system');
-    };
+    d.querySelector('.dl').onclick = function(){ downloadApk(); };
+  }
+  function statusPill(remote){
+    var p = document.getElementById('fxmt-ver-pill');
+    if (!p){ p = document.createElement('div'); p.id='fxmt-ver-pill'; document.body.appendChild(p); }
+    if (remote && newer(remote, CURRENT)) {
+      p.innerHTML = 'يوجد تحديث جديد (' + remote + ')<button>تحديث الآن</button>';
+      p.querySelector('button').onclick = function(){ show(remote); };
+    } else {
+      p.textContent = 'إصدارك محدّث — أحدث إصدار (' + CURRENT + ')';
+    }
   }
   function toast(msg){
     var t = document.getElementById('fxmt-exit-toast');
@@ -90,8 +108,9 @@ const inject = `
     return fetch('https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(j){
+        if (j && j.version) statusPill(j.version);
         if (j && j.version && newer(j.version, CURRENT)) show(j.version);
-        else if (manual) toast('أنت تستخدم أحدث إصدار (' + CURRENT + ')');
+        else if (manual) toast('أحدث إصدار مثبت (' + CURRENT + ')');
       })
       .catch(function(){ if (manual) toast('تعذر التحقق من التحديثات، تحقق من الاتصال'); });
   }
