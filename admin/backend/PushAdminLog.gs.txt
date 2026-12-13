@@ -1,0 +1,103 @@
+/*************************************************************
+ * FXMT Global — سجل الإشعارات + مفاتيح التنبيهات التلقائية
+ * (إضافة لملف PushNotifications.gs — لتطبيق مدير إشعارات FXMT)
+ * -----------------------------------------------------------
+ * طريقة التركيب:
+ * 1) افتح مشروع Apps Script الخاص بالمنصة.
+ * 2) أنشئ ملفاً جديداً باسم PushAdminLog.gs والصق هذا الكود كاملاً.
+ * 3) في دالة doPost الحالية أضف الحالات التالية بجانب حالات
+ *    الإشعارات الموجودة (adminSendPush وغيرها):
+ *
+ *      if (action === 'adminListPushLog')      return jsonResponse_(adminListPushLog_(body));
+ *      if (action === 'adminGetPushSettings')  return jsonResponse_(adminGetPushSettings_(body));
+ *      if (action === 'adminSetPushSettings')  return jsonResponse_(adminSetPushSettings_(body));
+ *
+ *    (عدّل اسم دالة الرد واسم متغير البيانات حسب كودك الحالي.)
+ * 4) حتى يُسجَّل كل إرسال في السجل: في دالة adminSendPush_
+ *    داخل PushNotifications.gs، قبل كل return ناجح أضف سطراً:
+ *
+ *      logPush_(title, body, channel, target === 'all' ? 'الكل' : list.join(', '), sent);
+ *
+ *    (في فرع الكل استخدم all.sent بدل sent.)
+ * 5) حتى تعمل مفاتيح التشغيل/الإيقاف من تطبيق المدير:
+ *    - في أول دالة checkPopularCoins_ أضف:
+ *        if (!pushSettingEnabled_('PUSH_COIN_ALERTS_ENABLED')) return;
+ *    - في أول دالة checkUpcomingSessions_ أضف:
+ *        if (!pushSettingEnabled_('PUSH_SESSION_ALERTS_ENABLED')) return;
+ * 6) انشر إصداراً جديداً من نفس عملية النشر الحالية
+ *    (إدارة عمليات النشر > تعديل > إصدار جديد > نشر)
+ *    حتى يبقى رابط الخادم نفسه.
+ *
+ * لا أسرار في هذا الملف: الحماية بكلمة PUSH_ADMIN_SECRET
+ * الموجودة أصلاً في Script Properties.
+ *************************************************************/
+
+var PUSH_LOG_SHEET_ = 'PushLog';
+
+function pushLogSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var t = ss.getSheetByName(PUSH_LOG_SHEET_);
+  if (!t) {
+    t = ss.insertSheet(PUSH_LOG_SHEET_);
+    t.appendRow(['at', 'title', 'body', 'channel', 'target', 'sent']);
+  }
+  return t;
+}
+
+// يُستدعى من adminSendPush_ بعد نجاح الإرسال (انظر الخطوة 4 أعلاه).
+function logPush_(title, body, channel, target, sent) {
+  try {
+    pushLogSheet_().appendRow([new Date(), String(title || ''), String(body || ''),
+      String(channel || 'general'), String(target || ''), Number(sent || 0)]);
+  } catch (e) { /* السجل لا يجب أن يعطّل الإرسال */ }
+}
+
+function adminSecretOk_(data) {
+  var secret = PropertiesService.getScriptProperties().getProperty('PUSH_ADMIN_SECRET');
+  return !!secret && String((data && data.secret) || '') === secret;
+}
+
+// سجل آخر الإشعارات المرسلة (الأحدث أولاً).
+function adminListPushLog_(data) {
+  if (!adminSecretOk_(data)) return { success: false, error: 'unauthorized' };
+  var limit = Math.min(Math.max(Number(data.limit || 50), 1), 200);
+  var values = pushLogSheet_().getDataRange().getValues();
+  var items = [];
+  for (var i = values.length - 1; i >= 1 && items.length < limit; i--) {
+    items.push({
+      at: values[i][0] instanceof Date ? values[i][0].toISOString() : String(values[i][0] || ''),
+      title: String(values[i][1] || ''),
+      body: String(values[i][2] || ''),
+      channel: String(values[i][3] || ''),
+      target: String(values[i][4] || ''),
+      sent: Number(values[i][5] || 0)
+    });
+  }
+  return { success: true, items: items };
+}
+
+// مفاتيح التنبيهات التلقائية: مفعّلة افتراضياً ما لم تُطفأ صراحة.
+function pushSettingEnabled_(key) {
+  return PropertiesService.getScriptProperties().getProperty(key) !== 'off';
+}
+
+function adminGetPushSettings_(data) {
+  if (!adminSecretOk_(data)) return { success: false, error: 'unauthorized' };
+  return {
+    success: true,
+    coinAlerts: pushSettingEnabled_('PUSH_COIN_ALERTS_ENABLED'),
+    sessionAlerts: pushSettingEnabled_('PUSH_SESSION_ALERTS_ENABLED')
+  };
+}
+
+function adminSetPushSettings_(data) {
+  if (!adminSecretOk_(data)) return { success: false, error: 'unauthorized' };
+  var props = PropertiesService.getScriptProperties();
+  if (typeof data.coinAlerts !== 'undefined') {
+    props.setProperty('PUSH_COIN_ALERTS_ENABLED', data.coinAlerts ? 'on' : 'off');
+  }
+  if (typeof data.sessionAlerts !== 'undefined') {
+    props.setProperty('PUSH_SESSION_ALERTS_ENABLED', data.sessionAlerts ? 'on' : 'off');
+  }
+  return adminGetPushSettings_(data);
+}
