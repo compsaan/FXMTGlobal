@@ -7,7 +7,7 @@ on:
       - android-app
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-debug-apk:
@@ -51,3 +51,20 @@ jobs:
           name: fxmt-global-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      # Publish the APK to a fixed Release tag so the platform's download
+      # button can use one permanent URL:
+      # https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk
+      - name: Publish APK to fixed release (android-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release upload android-latest "$APK" --clobber
+          else
+            gh release create android-latest "$APK" \
+              --title "FXMT Global Android" \
+              --notes "Latest FXMT Global Android APK (debug build for direct install)." \
+              --target "$GITHUB_SHA"
+          fi
