@@ -488,6 +488,9 @@ const inject = `
     if (!n) return;
     var title = n.title || 'FXMT Global', body = n.body || '';
     toast(body ? title + ' — ' + body : title);
+ 
+    // Server stored it in the bell before sending; refresh shortly.
+    setTimeout(function(){ fetchBell(); }, 1500);
   });
   Push.addListener('pushNotificationActionPerformed', function(ev){
     var data = (ev && ev.notification && ev.notification.data) || {};
@@ -659,7 +662,229 @@ const inject = `
     anchor.parentNode.insertBefore(row, anchor.nextSibling);
     row.onclick = openAdminPush;
   }
-  function boot(){ addSettingsRow(); addAdminRow(); ensurePermissionAndRegister(); }
+  // ---- Bell sync: server notifications inside #notificationList ----
+  // The platform bell only renders local events (login/setting/...)
+  // plus wallet activity, so generic push title/body cannot fit it.
+  // Instead we fetch the server-side record (getNotifications) and
+  // render those items ourselves at the top of the list, reusing the
+  // platform item classes, and add server unread to the badge count.
+  var bellItems = [], bellUnread = 0, bellUser = '', bellFetching = false,
+      platformUnread = 0, lastBadgeText = null, bellApplying = false,
+      bellMarkTimer = null;
+  function bellEsc(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function bellStyles(){
+    if (document.getElementById('fxmt-bell-style')) return;
+    var st = document.createElement('style'); st.id = 'fxmt-bell-style';
+    st.textContent =
+      '.fxmt-server-notif .account-notification-title{white-space:normal;text-overflow:clip}' +
+      '.fxmt-server-notif .account-notification-meta{display:block}' +
+      '.fxmt-server-notif .account-notification-description{display:block;white-space:normal;word-break:break-word}' +
+      '.fxmt-server-notif .fxmt-notif-date{display:block;margin-top:2px;opacity:.75}';
+    document.head.appendChild(st);
+  }
+  function bellIcon(type){
+    return { deposit: 'fa-arrow-down', withdraw: 'fa-arrow-up',
+      verification: 'fa-id-card', identity: 'fa-id-card',
+      login: 'fa-right-to-bracket', security: 'fa-shield-halved',
+      session: 'fa-clock', sessions: 'fa-clock',
+      price: 'fa-chart-line', prices: 'fa-chart-line',
+      transactions: 'fa-arrow-right-arrow-left' }[type] || 'fa-bell';
+  }
+  function bellDate(iso){
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    try {
+      return new Intl.DateTimeFormat('ar', { dateStyle: 'medium', timeStyle: 'short' }).format(d);
+    } catch (e) { return d.toLocaleString(); }
+  }
+  function bellItemHtml(n){
+    var type = String(n.type || 'general').replace(/[^a-z-]/gi, '');
+    return '<button class="account-notification-item fxmt-server-notif' +
+      (n.read ? ' is-read' : '') + '" type="button" data-server-id="' + bellEsc(n.id) + '">' +
+      '<span class="account-notification-icon ' + bellEsc(type) + '">' +
+      '<i class="fa-solid ' + bellIcon(type) + '" aria-hidden="true"></i></span>' +
+      '<span class="account-notification-copy">' +
+      '<span class="account-notification-title">' + bellEsc(n.title) + '</span>' +
+      '<span class="account-notification-meta">' +
+      '<span class="account-notification-description">' + bellEsc(n.body) + '</span>' +
+      '<span class="fxmt-notif-date">' + bellEsc(bellDate(n.createdAt)) + '</span>' +
+      '</span></span>' +
+      '<span class="account-notification-unread" aria-hidden="true"></span></button>';
+  }
+  function renderBell(){
+    bellStyles();
+    var list = document.getElementById('notificationList');
+    if (!list) return;
+    bellApplying = true;
+    try {
+      var old = list.querySelectorAll('.fxmt-server-notif');
+      for (var i = 0; i < old.length; i++) old[i].remove();
+      if (bellItems.length) {
+        // Platform «empty» placeholder must not sit above real items.
+        var empty = list.querySelector('.notification-empty');
+        if (empty) empty.remove();
+        var wrap = document.createElement('div');
+        wrap.innerHTML = bellItems.map(bellItemHtml).join('');
+        var frag = document.createDocumentFragment();
+        while (wrap.firstChild) frag.appendChild(wrap.firstChild);
+        list.insertBefore(frag, list.firstChild);
+      }
+    } finally { bellApplying = false; }
+  }
+  function fmtBadge(total){
+    if (total > 9) return '9+';
+    // Match the platform digit script (Arabic-Indic vs Latin).
+    var arabicDigits = lastBadgeText && /[٠-٩]/.test(lastBadgeText);
+    try {
+      return new Intl.NumberFormat(arabicDigits ? 'ar' : 'en').format(total);
+    } catch (e) { return String(total); }
+  }
+  function applyBadge(){
+    var badge = document.getElementById('notificationBadge');
+    if (!badge) return;
+    var total = platformUnread + bellUnread;
+    bellApplying = true;
+    try {
+      // Only write on change, or our own MutationObserver would loop.
+      if (total > 0) {
+        var text = fmtBadge(total);
+        if (badge.textContent !== text) badge.textContent = text;
+        if (badge.hidden) badge.hidden = false;
+      } else if (!badge.hidden) {
+        badge.hidden = true;
+      }
+      lastBadgeText = badge.textContent;
+      var readAll = document.getElementById('notificationReadAll');
+      if (readAll && readAll.hidden !== (total === 0)) readAll.hidden = total === 0;
+    } finally { bellApplying = false; }
+  }
+  function parseBadge(text){
+    var t = String(text || '').trim();
+    if (!t) return 0;
+    if (t.indexOf('9+') >= 0 || t.indexOf('٩+') >= 0) return 10;
+    var digits = t.replace(/[٠-٩]/g, function(c){
+      return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+    }).replace(/[^0-9]/g, '');
+    return digits ? parseInt(digits, 10) : 0;
+  }
+  // Platform re-renders wipe our items and reset the badge; reconcile
+  // after any mutation that was not ours.
+  var bellReconcileQueued = false;
+  function reconcileBell(){
+    if (bellApplying || bellReconcileQueued) return;
+    bellReconcileQueued = true;
+    setTimeout(function(){
+      bellReconcileQueued = false;
+      var badge = document.getElementById('notificationBadge');
+      if (badge && badge.textContent !== lastBadgeText) {
+        // Platform wrote its own count: remember it, then re-add ours.
+        platformUnread = badge.hidden ? 0 : parseBadge(badge.textContent);
+      }
+      var list = document.getElementById('notificationList');
+      if (list) {
+        // Platform unread = its own unread items in the list (more
+        // reliable than parsing badge text, which can coincide).
+        var platformItems = list.querySelectorAll(
+          '.account-notification-item:not(.fxmt-server-notif)');
+        if (platformItems.length || list.querySelector('.notification-empty')) {
+          platformUnread = list.querySelectorAll(
+            '.account-notification-item:not(.fxmt-server-notif):not(.is-read)').length;
+        }
+        var ours = list.querySelectorAll('.fxmt-server-notif').length;
+        var emptyShown = !!list.querySelector('.notification-empty');
+        if (ours !== bellItems.length || (bellItems.length && emptyShown)) renderBell();
+      }
+      applyBadge();
+    }, 0);
+  }
+  function observeBell(){
+    var list = document.getElementById('notificationList');
+    var badge = document.getElementById('notificationBadge');
+    if (!list || !badge || list.__fxmtBellObserved) return;
+    list.__fxmtBellObserved = true;
+    try {
+      var mo = new MutationObserver(reconcileBell);
+      mo.observe(list, { childList: true });
+      mo.observe(badge, { childList: true, characterData: true, subtree: true,
+        attributes: true, attributeFilter: ['hidden'] });
+      var readAll = document.getElementById('notificationReadAll');
+      if (readAll) mo.observe(readAll, { attributes: true, attributeFilter: ['hidden'] });
+    } catch (e) {}
+  }
+  function bellPayload(action, extra){
+    var u = currentUser();
+    var body = { action: action, userId: String(u.id || ''),
+      username: u.username, email: u.email,
+      sessionToken: lsGet('fxmt-auth-session-v1') };
+    if (extra) for (var k in extra) body[k] = extra[k];
+    return body;
+  }
+  function fetchBell(){
+    if (!loggedIn() || bellFetching) return Promise.resolve();
+    var u = currentUser();
+    var who = String(u.username || u.email || u.id || '').toLowerCase();
+    if (who !== bellUser) { bellUser = who; bellItems = []; bellUnread = 0; }
+    bellFetching = true;
+    return fetchRetry(bellPayload('getNotifications'), null, 2, 30000)
+      .then(function(res){
+        bellFetching = false;
+        if (!res || !res.success || !Array.isArray(res.notifications)) return;
+        var seen = {}, items = [];
+        res.notifications.forEach(function(n){
+          if (!n || !n.id || seen[n.id]) return;
+          seen[n.id] = true; items.push(n);
+        });
+        bellItems = items;
+        bellUnread = items.filter(function(n){ return !n.read; }).length;
+        observeBell(); renderBell(); applyBadge(); reconcileBell();
+      })
+      .catch(function(){ bellFetching = false; });
+  }
+  function markBellRead(ids){
+    if (!loggedIn() || !bellUnread) return;
+    var changed = false;
+    bellItems.forEach(function(n){
+      if (!n.read && (!ids || ids.indexOf(n.id) >= 0)) { n.read = true; changed = true; }
+    });
+    if (!changed) return;
+    bellUnread = bellItems.filter(function(n){ return !n.read; }).length;
+    renderBell(); applyBadge();
+    fetchRetry(bellPayload('markNotificationsRead',
+      ids ? { ids: ids } : { all: true }), null, 2, 30000).catch(function(){});
+  }
+  function bellBoot(){
+    observeBell();
+    if (loggedIn()) fetchBell();
+  }
+  // Opening the bell refreshes, then marks server items read after a
+  // short delay so unread dots are visible first; «قراءة الكل» and
+  // tapping an item mark read immediately.
+  document.addEventListener('click', function(e){
+    if (!e.target || !e.target.closest) return;
+    if (e.target.closest('#notificationButton')) {
+      fetchBell().then(function(){
+        if (bellMarkTimer) clearTimeout(bellMarkTimer);
+        bellMarkTimer = setTimeout(function(){ markBellRead(null); }, 1500);
+      });
+    } else if (e.target.closest('#notificationReadAll')) {
+      markBellRead(null);
+    } else {
+      var item = e.target.closest('.fxmt-server-notif');
+      if (item) markBellRead([item.getAttribute('data-server-id')]);
+    }
+  }, true);
+  setInterval(function(){
+    if (loggedIn()) fetchBell();
+    else if (bellItems.length || bellUnread) {
+      bellItems = []; bellUnread = 0; bellUser = '';
+      renderBell(); applyBadge();
+    }
+  }, 60000);
+  function boot(){ addSettingsRow(); addAdminRow(); ensurePermissionAndRegister(); bellBoot(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   // Login may complete after boot; re-check periodically (cheap, idempotent).
@@ -668,6 +893,8 @@ const inject = `
     addSettingsRow(); addAdminRow();
     if (loggedIn()) {
       ensurePermissionAndRegister();
+      var bellWho = String(currentUser().username || currentUser().email || currentUser().id || '').toLowerCase();
+      if (bellWho && bellWho !== bellUser) fetchBell();
       var token = lsGet(TOKEN_KEY), u = currentUser();
       if (token && enabled() && lsGet(SENT_KEY) !== token + '|' + (u.id || u.username || u.email))
         sendToken(token);
