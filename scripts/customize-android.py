@@ -152,3 +152,18 @@ if _gs_src.exists():
         )
         gradle.write_text(_ag)
     print("Firebase google-services applied")
+
+# Identity-verification camera capture (@capacitor/camera). The plugin
+# declares its own permissions too, but state CAMERA explicitly and mark
+# the camera feature optional so the app still installs without one.
+_mtext = _manifest.read_text()
+if "android.permission.CAMERA" not in _mtext:
+    _mtext = _mtext.replace(
+        '<uses-permission android:name="android.permission.INTERNET" />',
+        '<uses-permission android:name="android.permission.INTERNET" />\n'
+        '    <uses-permission android:name="android.permission.CAMERA" />\n'
+        '    <uses-feature android:name="android.hardware.camera" android:required="false" />',
+        1,
+    )
+    _manifest.write_text(_mtext)
+print("CAMERA permission applied")
