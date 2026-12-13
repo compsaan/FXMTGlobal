@@ -1,6 +1,6 @@
 {
   "name": "fxmt-global",
-  "version": "1.0.13",
+  "version": "1.0.14",
   "private": true,
   "description": "FXMT Global Android app (Capacitor wrapper around the FXMT platform)",
   "scripts": {
@@ -11,8 +11,9 @@
   },
   "dependencies": {
     "@capacitor/android": "^7.4.0",
-    "@capacitor/core": "^7.4.0",
     "@capacitor/app": "^7.0.0",
+    "@capacitor/browser": "^7.0.0",
+    "@capacitor/core": "^7.4.0",
     "@capacitor/status-bar": "^7.0.0"
   },
   "devDependencies": {
