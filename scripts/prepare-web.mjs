@@ -391,27 +391,6 @@ const inject = `
   });
 })();
 </script>
-<style id="fxmt-push-style">
-  #fxmt-push-ask{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fxmt-fade .25s ease both;transition:opacity .2s}
-  #fxmt-push-ask.closing{opacity:0}
-  #fxmt-push-ask .card{width:100%;max-width:318px;text-align:center;color:#fff7ff;padding:20px 18px 16px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55);animation:fxmt-pop .35s cubic-bezier(.2,.9,.3,1.1) both}
-  #fxmt-push-ask .iconwrap{width:54px;height:54px;margin:0 auto 10px;border-radius:16px;overflow:hidden;border:1px solid rgba(218,139,255,.35)}
-  #fxmt-push-ask .iconwrap img{width:100%;height:100%;display:block;background:#11091e}
-  #fxmt-push-ask h2{margin:8px 0 4px;font-size:20px;font-weight:900;line-height:1.3;color:#fff7ff}
-  #fxmt-push-ask .sub{margin:0;font-size:13px;line-height:1.7;color:#c6aed8}
-  #fxmt-push-ask .row{display:flex;gap:10px;margin-top:16px}
-  #fxmt-push-ask button{border:0;cursor:pointer;font-family:inherit;transition:transform .15s}
-  #fxmt-push-ask button:active{transform:scale(.97)}
-  #fxmt-push-ask .main{flex:1.5;padding:11px;border-radius:14px;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(125deg,#b75cff,#9355e8);box-shadow:0 10px 24px rgba(147,85,232,.4)}
-  #fxmt-push-ask .ghost{flex:1;padding:11px;border-radius:14px;font-size:14px;font-weight:700;color:#e8dcf5;background:rgba(255,255,255,.06);border:1px solid rgba(218,139,255,.28)}
-  html[data-assets-theme="light"] #fxmt-push-ask{background:rgba(15,23,42,.45)}
-  html[data-assets-theme="light"] #fxmt-push-ask .card{color:#111;background:#fff;border:1px solid #eceef0;box-shadow:0 24px 56px rgba(15,23,42,.22)}
-  html[data-assets-theme="light"] #fxmt-push-ask .iconwrap{border:1px solid #eceef0}
-  html[data-assets-theme="light"] #fxmt-push-ask h2{color:#111}
-  html[data-assets-theme="light"] #fxmt-push-ask .sub{color:#777}
-  html[data-assets-theme="light"] #fxmt-push-ask .main{background:#0147ff;box-shadow:0 10px 24px rgba(1,71,255,.28)}
-  html[data-assets-theme="light"] #fxmt-push-ask .ghost{color:#333;background:#f2f4f3;border:1px solid #eceef0}
-</style>
 <script id="fxmt-android-push">
 (function(){
   var Cap = window.Capacitor;
@@ -496,34 +475,19 @@ const inject = `
       if (++tries < 20) setTimeout(go, 500);
     })();
   });
-  function askRationale(){
-    if (document.getElementById('fxmt-push-ask')) return;
-    var d = document.createElement('div'); d.id = 'fxmt-push-ask';
-    d.innerHTML = '<div class="card">' +
-      '<div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
-      '<h2>فعّل الإشعارات</h2>' +
-      '<p class="sub">ليصلك تنبيه عند الإيداع والسحب وبدء جلسات التزامن وتنبيهات الأسعار، حتى والتطبيق مغلق.</p>' +
-      '<div class="row"><button class="main yes">تفعيل الإشعارات</button>' +
-      '<button class="ghost no">ليس الآن</button></div></div>';
-    document.body.appendChild(d);
-    function close(){ d.classList.add('closing'); setTimeout(function(){ d.remove(); }, 230); }
-    d.querySelector('.no').onclick = function(){ lsSet(ASKED_KEY, String(Date.now())); close(); };
-    d.querySelector('.yes').onclick = function(){
-      lsSet(ASKED_KEY, String(Date.now())); close();
-      Push.requestPermissions().then(function(res){
-        if (res && res.receive === 'granted') { lsSet(ENABLED_KEY, '1'); register(); toast('تم تفعيل الإشعارات'); }
-        else toast('لم يتم منح إذن الإشعارات');
-      }).catch(function(){});
-    };
-  }
   function ensurePermissionAndRegister(){
     if (!enabled() || !loggedIn()) return;
     Push.checkPermissions().then(function(res){
       var state = res && res.receive;
       if (state === 'granted') { register(); return; }
       if (state === 'denied') return;
-      var asked = parseInt(lsGet(ASKED_KEY) || '0', 10);
-      if (Date.now() - asked > 3 * 24 * 3600 * 1000) setTimeout(askRationale, 2500);
+      if (window.__fxmtPushAsked) return;
+      window.__fxmtPushAsked = true;
+      setTimeout(function(){
+        Push.requestPermissions().then(function(r){
+          if (r && r.receive === 'granted') { lsSet(ENABLED_KEY, '1'); register(); }
+        }).catch(function(){});
+      }, 1500);
     }).catch(function(){});
   }
   // Settings toggle row, cloned next to the «تحميل التطبيق» row.
