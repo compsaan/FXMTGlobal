@@ -33,7 +33,7 @@ import { readFile, writeFile } from "node:fs/promises";
 const indexPath = join(www, "index.html");
 let html = await readFile(indexPath, "utf8");
 const appVersion = JSON.parse(
-  await readFile(join(root, "platform-version.json"), "utf8"),
+  await readFile(join(root, "package.json"), "utf8"),
 ).version;
 const inject = `
 <style id="fxmt-android-safe-area">
