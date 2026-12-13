@@ -45,26 +45,53 @@ jobs:
         working-directory: android
         run: ./gradlew assembleDebug --stacktrace
 
+      # Name a copy of the APK with the app version (from package.json),
+      # e.g. FXMT-Global-2.0.8.apk, so downloads are easy to tell apart.
+      - name: Prepare versioned APK name
+        id: versioned
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "FXMT-Global-$VERSION.apk"
+          ls -lh "FXMT-Global-$VERSION.apk"
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: fxmt-global-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            FXMT-Global-${{ steps.versioned.outputs.version }}.apk
           if-no-files-found: error
 
       # Publish the APK to a fixed Release tag so the platform's download
       # button can use one permanent URL:
       # https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk
+      # Also publish the versioned copy:
+      # https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/FXMT-Global-<version>.apk
       - name: Publish APK to fixed release (android-latest)
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.versioned.outputs.version }}
         run: |
           APK=android/app/build/outputs/apk/debug/app-debug.apk
+          VERSIONED="FXMT-Global-$VERSION.apk"
           if gh release view android-latest >/dev/null 2>&1; then
-            gh release upload android-latest "$APK" --clobber
+            gh release upload android-latest "$APK" "$VERSIONED" --clobber
           else
-            gh release create android-latest "$APK" \
+            gh release create android-latest "$APK" "$VERSIONED" \
               --title "FXMT Global Android" \
               --notes "Latest FXMT Global Android APK (debug build for direct install)." \
               --target "$GITHUB_SHA"
           fi
+          # Remove versioned APKs from older releases so only the current
+          # FXMT-Global-<version>.apk stays next to app-debug.apk.
+          gh release view android-latest --json assets --jq '.assets[].name' | while read -r asset; do
+            case "$asset" in
+              FXMT-Global-*.apk)
+                if [ "$asset" != "$VERSIONED" ]; then
+                  gh release delete-asset android-latest "$asset" --yes || true
+                fi
+                ;;
+            esac
+          done
