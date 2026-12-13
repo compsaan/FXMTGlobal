@@ -1,0 +1,19 @@
+{
+  "name": "fxmt-global",
+  "version": "1.0.12",
+  "private": true,
+  "description": "FXMT Global Android app (Capacitor wrapper around the FXMT platform)",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "cap:sync": "npm run prepare:web && cap sync android",
+    "android:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug",
+    "android:init": "npm run prepare:web && cap add android && python3 scripts/customize-android.py && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.0",
+    "@capacitor/core": "^7.4.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.0"
+  }
+}
