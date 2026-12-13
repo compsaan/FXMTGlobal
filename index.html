@@ -37833,7 +37833,10 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
     if (!label || !value) return;
 
     const cacheKey = "fxmt-app-version-v1";
-    const appVersionUrl = "https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json";
+    const appVersionUrls = [
+      "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@android-app/app-version.json",
+      "https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json"
+    ];
     const versionUrl = "https://raw.githubusercontent.com/compsaan/FXMTGlobal/main/platform-version.json";
     const updateLabel = function () {
       const language = String(document.documentElement.lang || "").toLowerCase();
@@ -37843,10 +37846,72 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
     };
     updateLabel();
 
+    let cachedVersion = "";
     try {
-      const cachedVersion = localStorage.getItem(cacheKey);
-      if (cachedVersion) value.textContent = cachedVersion;
+      cachedVersion = String(localStorage.getItem(cacheKey) || "").trim();
+      if (/^v\d+\.\d+\.\d+$/.test(cachedVersion)) value.textContent = cachedVersion;
+      else cachedVersion = "";
     } catch (error) {}
+
+    function compareVersions(a, b) {
+      const pa = String(a).replace(/^v/, "").split(".").map(Number);
+      const pb = String(b).replace(/^v/, "").split(".").map(Number);
+      for (let i = 0; i < 3; i++) {
+        if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+      }
+      return 0;
+    }
+
+    async function fetchVersion(url, timeoutMs) {
+      let timeoutId = null;
+      try {
+        const controller = typeof AbortController === "function" ? new AbortController() : null;
+        if (controller) timeoutId = window.setTimeout(function () { controller.abort(); }, timeoutMs);
+        const response = await fetch(url + "?v=" + Date.now(), {
+          cache: "no-store",
+          headers: { Accept: "application/json" },
+          signal: controller ? controller.signal : undefined
+        });
+        if (!response.ok) return "";
+        const versionData = await response.json();
+        const version = String(versionData && versionData.version || "").trim();
+        return /^\d+\.\d+\.\d+$/.test(version) ? version : "";
+      } catch (error) {
+        return "";
+      } finally {
+        if (timeoutId) window.clearTimeout(timeoutId);
+      }
+    }
+
+    /* Query all app-version mirrors in parallel (12s each) so a slow or
+       blocked host (e.g. raw.githubusercontent on a slow VPN) cannot hide
+       the real app version. Take the HIGHEST version reported, not the
+       first: a CDN mirror can lag behind a fresh release and answer
+       quickly with the previous version. A short grace period after the
+       first valid answer keeps display snappy on slow connections. */
+    function raceAppVersion() {
+      return new Promise(function (resolve) {
+        let pending = appVersionUrls.length;
+        let best = "";
+        let settled = false;
+        let graceId = null;
+        const finish = function () {
+          if (settled) return;
+          settled = true;
+          if (graceId) window.clearTimeout(graceId);
+          resolve(best);
+        };
+        appVersionUrls.forEach(function (url) {
+          fetchVersion(url, 12000).then(function (version) {
+            if (settled) return;
+            if (version && (!best || compareVersions(version, best) > 0)) best = version;
+            pending -= 1;
+            if (pending === 0) { finish(); return; }
+            if (best && !graceId) graceId = window.setTimeout(finish, 2500);
+          });
+        });
+      });
+    }
 
     let requestInFlight = null;
     async function loadPlatformVersion() {
@@ -37854,36 +37919,31 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
       if (typeof navigator !== "undefined" && navigator.onLine === false) return;
 
       requestInFlight = (async function () {
-        async function fetchVersion(url, timeoutMs) {
-          let timeoutId = null;
-          try {
-            const controller = typeof AbortController === "function" ? new AbortController() : null;
-            if (controller) timeoutId = window.setTimeout(function () { controller.abort(); }, timeoutMs);
-            const response = await fetch(url + "?v=" + Date.now(), {
-              cache: "no-store",
-              headers: { Accept: "application/json" },
-              signal: controller ? controller.signal : undefined
-            });
-            if (!response.ok) return "";
-            const versionData = await response.json();
-            const version = String(versionData && versionData.version || "").trim();
-            return /^\d+\.\d+\.\d+$/.test(version) ? version : "";
-          } catch (error) {
-            return "";
-          } finally {
-            if (timeoutId) window.clearTimeout(timeoutId);
-          }
-        }
         try {
-          /* Display the app version so the platform link always matches the
-             installed app; fall back to the platform version if unavailable. */
-          const version = await fetchVersion(appVersionUrl, 4000)
-            || await fetchVersion(versionUrl, 10000);
+          let version = await raceAppVersion();
+          if (!version) {
+            /* One retry after a short pause for flaky connections. */
+            await new Promise(function (resolve) { window.setTimeout(resolve, 3000); });
+            version = await raceAppVersion();
+          }
+          let fromApp = Boolean(version);
+          if (!version && !cachedVersion) {
+            /* Platform fallback only when we have no known app version;
+               never overwrite a cached (newer) app version with it. */
+            version = await fetchVersion(versionUrl, 12000);
+          }
           if (!version) return;
+          /* Never let a stale mirror move the displayed version backwards
+             below the newest version this device has already seen. */
+          if (cachedVersion && compareVersions(version, cachedVersion) < 0) return;
+          if (!fromApp && cachedVersion && compareVersions(version, cachedVersion) <= 0) return;
           updateLabel();
           const displayVersion = "v" + version;
           value.textContent = displayVersion;
-          try { localStorage.setItem(cacheKey, displayVersion); } catch (error) {}
+          if (fromApp) {
+            cachedVersion = displayVersion;
+            try { localStorage.setItem(cacheKey, displayVersion); } catch (error) {}
+          }
         } catch (error) {
           /* Keep the last known version visible when GitHub is temporarily unavailable. */
         } finally {
