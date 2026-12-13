@@ -184,6 +184,33 @@ const inject = `
   html[data-assets-theme="light"] #identityVerificationLayer .iv-primary{background:#0147ff;box-shadow:0 14px 30px rgba(1,71,255,.3)}
   html[data-assets-theme="light"] #identityVerificationLayer .iv-secondary{background:#f2f4f3;border:1px solid #eceef0;color:#333}
   html[data-assets-theme="light"] #identityVerificationLayer .iv-detail-row{background:#eafaf1;border:1px solid #b9e8cd;color:#14532d}
+
+  /* Country picker: real flag images + roomy modern rows. */
+  #identityVerificationLayer .iv-country-menu{padding:14px;border-radius:20px;max-height:min(420px,calc(100dvh - 180px))}
+  #identityVerificationLayer .iv-country-menu-heading{font-size:13.5px;font-weight:900;color:#f0d9ff;margin-bottom:10px}
+  #identityVerificationLayer .iv-country-search input{min-height:48px;border-radius:14px;font-size:14px;padding-inline-start:40px}
+  #identityVerificationLayer .iv-country-search i{font-size:15px;inset-inline-start:14px}
+  #identityVerificationLayer .iv-country-options{gap:6px;margin-top:10px}
+  #identityVerificationLayer .iv-country-option{min-height:54px;padding:8px 10px;border-radius:15px;gap:12px}
+  #identityVerificationLayer .iv-country-option-flag{width:40px;height:32px;border-radius:9px;background:rgba(255,255,255,.06);overflow:hidden;font-size:20px}
+  #identityVerificationLayer .iv-country-option-flag img,#identityVerificationLayer .iv-country-flag img{width:100%;height:100%;object-fit:cover;display:block}
+  #identityVerificationLayer .iv-country-option-name{font-size:14.5px;font-weight:750}
+  #identityVerificationLayer .iv-country-option-code{font-size:11px;font-weight:900;letter-spacing:.06em;padding:4px 8px;border-radius:999px;background:rgba(183,92,255,.14);color:#e4baff;direction:ltr}
+  #identityVerificationLayer .iv-country-option-check{width:24px;height:24px;font-size:11px}
+  #identityVerificationLayer .iv-country-flag{width:42px;height:32px;flex:none;display:grid;place-items:center;border-radius:9px;overflow:hidden;background:rgba(255,255,255,.06);font-size:21px}
+  #identityVerificationLayer .iv-country-trigger-copy strong{font-size:15px;font-weight:850}
+  #identityVerificationLayer .iv-country-trigger-copy small{font-size:11.5px;color:#a98fc4;direction:ltr}
+  #identityVerificationLayer .iv-country-chevron,#identityVerificationLayer .iv-document-chevron{font-size:13px;color:#cdb4e2}
+  #identityVerificationLayer .iv-document-option{min-height:52px;border-radius:14px;font-size:14.5px;font-weight:750;padding:10px 12px}
+  #identityVerificationLayer .iv-document-trigger-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:rgba(183,92,255,.16);color:#e4baff;font-size:17px}
+  #identityVerificationLayer .iv-country-empty{font-size:13.5px;padding:26px 10px}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-country-menu-heading{color:#111}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-country-search input{background:#f7f8fa;border:1.5px solid #dfe3e8;color:#111}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-country-option{color:#222}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-country-option:hover,html[data-assets-theme="light"] #identityVerificationLayer .iv-country-option.is-selected{background:#eef3ff;border-color:#c9d8ff;color:#111}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-country-option-code{background:#eef3ff;color:#0147ff}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-country-option-flag,html[data-assets-theme="light"] #identityVerificationLayer .iv-country-flag{background:#f2f4f3;border:1px solid #eceef0}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-document-trigger-icon{background:#eef3ff;color:#0147ff}
 </style>
 <script id="fxmt-android-update">
 (function(){
@@ -1055,6 +1082,42 @@ const inject = `
   // Verification labels would otherwise open the gallery only (the file
   // inputs have no capture attribute); offer camera or gallery instead.
   // The gallery path and the platform change-handler stay untouched.
+
+  // Flag emoji render as plain letters on some Android fonts; swap in
+  // real flag images (emoji stays as fallback if the image fails).
+  function flagImg(code){
+    var img = document.createElement('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.src = 'https://flagcdn.com/w80/' + code.toLowerCase() + '.png';
+    img.onerror = function(){ img.remove(); };
+    return img;
+  }
+  function decorateFlags(){
+    document.querySelectorAll('#identityVerificationLayer .iv-country-option').forEach(function(opt){
+      var code = opt.getAttribute('data-code') || '';
+      var slot = opt.querySelector('.iv-country-option-flag');
+      if (!slot || !/^[A-Za-z]{2}$/.test(code) || slot.getAttribute('data-fxmt-flag') === code) return;
+      slot.setAttribute('data-fxmt-flag', code);
+      slot.appendChild(flagImg(code));
+    });
+    var trigger = document.getElementById('ivCountryFlag');
+    var codeEl = document.getElementById('ivCountryCode');
+    var code = codeEl ? codeEl.textContent.trim() : '';
+    if (trigger && /^[A-Za-z]{2}$/.test(code) && trigger.getAttribute('data-fxmt-flag') !== code) {
+      trigger.setAttribute('data-fxmt-flag', code);
+      trigger.appendChild(flagImg(code));
+    } else if (trigger && !/^[A-Za-z]{2}$/.test(code) && trigger.getAttribute('data-fxmt-flag')) {
+      trigger.removeAttribute('data-fxmt-flag');
+      var old = trigger.querySelector('img'); if (old) old.remove();
+    }
+  }
+  var layer = document.getElementById('identityVerificationLayer');
+  if (layer && window.MutationObserver) {
+    new MutationObserver(function(){ decorateFlags(); })
+      .observe(layer, { childList: true, subtree: true, characterData: true });
+  }
+  decorateFlags();
   document.addEventListener('click', function(e){
     var label = e.target && e.target.closest &&
       e.target.closest('label[for="ivFrontImage"], label[for="ivBackImage"]');
