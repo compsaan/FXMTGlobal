@@ -56,6 +56,14 @@
   .loginwrap{max-width:420px;margin:8vh auto 0;padding:0 16px}
   .logo{font-size:52px;text-align:center}
   .center{text-align:center}
+  .verifyitem{border:1px solid var(--border);border-radius:16px;padding:14px;margin:12px 0;background:var(--card2)}
+  .verifyitem h3{margin:0 0 6px;font-size:16px}
+  .verifyitem p{margin:3px 0;color:var(--muted);font-size:13px;line-height:1.7}
+  .verifyitem img{width:100%;border-radius:12px;margin-top:10px}
+  .btnrow{display:flex;gap:8px;margin-top:10px}
+  .btnrow button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px}
+  .btnrow .approve{background:linear-gradient(135deg,#0ea968,#12c48a);color:#fff;border:0;font-weight:700}
+  .btnrow .reject{background:linear-gradient(135deg,#e14e6e,#c2183f);color:#fff;border:0;font-weight:700}
 </style>
 </head>
 <body>
@@ -74,7 +82,7 @@
 <div id="appView" class="hidden">
   <header>
     <h1>🔔 مدير إشعارات FXMT</h1>
-    <span class="ver">v1.0.3</span>
+    <span class="ver">v1.0.4</span>
     <button class="iconbtn" id="themeBtn" title="المظهر">◐</button>
   </header>
   <main>
@@ -134,6 +142,15 @@
       </div>
     </section>
 
+    <section id="tab-verify" class="hidden">
+      <div class="card">
+        <b>🪪 مراجعة طلبات التوثيق</b>
+        <p class="hint" id="verifyNote">الطلبات المعلّقة بانتظار المراجعة. اكتب ملاحظة الإدارة قبل الاعتماد أو الرفض، وستصل للمستخدم في الإشعار والجرس.</p>
+        <div id="verifyList"></div>
+        <button class="ghost" id="refreshVerify">تحديث الطلبات</button>
+      </div>
+    </section>
+
     <section id="tab-settings" class="hidden">
       <div class="card">
         <b>الإعدادات</b>
@@ -146,7 +163,7 @@
           <button class="iconbtn" id="clearHistory">مسح</button>
         </div>
         <button class="ghost" id="logoutBtn">تسجيل الخروج (حذف كلمة السر من الجهاز)</button>
-        <p class="hint center">مدير إشعارات FXMT — v1.0.3</p>
+        <p class="hint center">مدير إشعارات FXMT — v1.0.4</p>
       </div>
     </section>
   </main>
@@ -154,6 +171,7 @@
     <button data-tab="send" class="on"><span class="ic">📤</span>إرسال</button>
     <button data-tab="history"><span class="ic">🕘</span>السجل</button>
     <button data-tab="alerts"><span class="ic">⚙️</span>التنبيهات</button>
+    <button data-tab="verify"><span class="ic">🪪</span>التوثيق</button>
     <button data-tab="settings"><span class="ic">👤</span>الإعدادات</button>
   </nav>
 </div>
@@ -266,10 +284,11 @@
     btn.onclick = function(){
       document.querySelectorAll("nav button").forEach(function(b){ b.classList.remove("on"); });
       btn.classList.add("on");
-      ["send","history","alerts","settings"].forEach(function(name){
+      ["send","history","alerts","verify","settings"].forEach(function(name){
         $("tab-" + name).classList.toggle("hidden", name !== btn.dataset.tab);
       });
       if (btn.dataset.tab === "history") refreshHistory();
+      if (btn.dataset.tab === "verify") refreshVerify();
     };
   });
 
@@ -444,6 +463,92 @@
   }
   $("coinToggle").onchange = saveAlertSettings;
   $("sessionToggle").onchange = saveAlertSettings;
+
+
+  function refreshVerify(){
+    var box = $("verifyList");
+    box.innerHTML = '<p class="hint">جارٍ جلب الطلبات المعلّقة...</p>';
+    api({ action: "adminListVerificationRequests", secret: secret }, 60000)
+      .then(function(res){
+        if (!res || !res.success) {
+          box.innerHTML = '<p class="hint">تعذر جلب الطلبات. حدّث ملفي السكربت في Apps Script وانشر إصداراً جديداً أولاً.</p>';
+          return;
+        }
+        if (!res.items.length) {
+          box.innerHTML = '<p class="hint">لا توجد طلبات توثيق معلّقة حالياً 🎉</p>';
+          return;
+        }
+        box.innerHTML = res.items.map(function(it, idx){
+          var when = it.submittedAt ? new Date(it.submittedAt).toLocaleString("ar") : "";
+          return '<div class="verifyitem" data-case="' + esc(it.caseId) + '">' +
+            '<h3>' + esc(it.fullName || it.username) + '<span class="badge">قيد المراجعة</span></h3>' +
+            '<p>المستخدم: ' + esc(it.username) + (it.uid ? ' · UID: ' + esc(it.uid) : '') + '</p>' +
+            '<p>الدولة: ' + esc(it.country || '—') + ' · الوثيقة: ' + esc(it.documentType || '—') +
+            (it.documentNumberMasked ? ' · الرقم: ' + esc(it.documentNumberMasked) : '') + '</p>' +
+            '<p>أُرسل: ' + esc(when) + '</p>' +
+            '<div class="btnrow">' +
+              (it.hasFront ? '<button type="button" data-img="front">🖼️ الوجه الأمامي</button>' : '') +
+              (it.hasBack ? '<button type="button" data-img="back">🖼️ الوجه الخلفي</button>' : '') +
+            '</div><div class="imgbox"></div>' +
+            '<label>ملاحظة الإدارة (تصل للمستخدم في الإشعار)</label>' +
+            '<textarea class="noteInput" maxlength="500" style="min-height:64px" placeholder="مثال: الصورة غير واضحة، أعد التصوير بإضاءة جيدة">' + esc(it.adminNote || '') + '</textarea>' +
+            '<div class="btnrow">' +
+              '<button type="button" class="approve" data-decision="verified">✅ اعتماد</button>' +
+              '<button type="button" class="reject" data-decision="rejected">رفض</button>' +
+            '</div></div>';
+        }).join("");
+        box.querySelectorAll(".verifyitem").forEach(function(card){
+          var caseId = card.dataset.case;
+          card.querySelectorAll("[data-img]").forEach(function(btn){
+            btn.onclick = function(){
+              btn.disabled = true; btn.textContent = "جارٍ التحميل...";
+              api({ action: "adminGetVerificationImage", secret: secret, caseId: caseId, side: btn.dataset.img }, 90000)
+                .then(function(res){
+                  btn.disabled = false;
+                  btn.textContent = btn.dataset.img === "back" ? "🖼️ الوجه الخلفي" : "🖼️ الوجه الأمامي";
+                  if (res && res.success && res.dataUrl) {
+                    card.querySelector(".imgbox").innerHTML = '<img alt="وثيقة التحقق" src="' + res.dataUrl + '">';
+                  } else toast("تعذر تحميل الصورة");
+                })
+                .catch(function(){ btn.disabled = false; toast("تعذر الاتصال بالخادم"); });
+            };
+          });
+          card.querySelectorAll("[data-decision]").forEach(function(btn){
+            btn.onclick = function(){
+              var decision = btn.dataset.decision;
+              var note = card.querySelector(".noteInput").value.trim();
+              var label = decision === "verified" ? "اعتماد" : "رفض";
+              confirmModal("تأكيد " + label + " التوثيق",
+                "سيصل المستخدم إشعار فوري" + (note ? " يتضمن ملاحظة الإدارة: " + note : " بدون ملاحظة") + ".")
+              .then(function(ok){
+                if (!ok) return;
+                card.querySelectorAll("button").forEach(function(b){ b.disabled = true; });
+                api({ action: "adminReviewVerification", secret: secret, caseId: caseId, decision: decision, note: note }, 90000)
+                  .then(function(res){
+                    if (res && res.success) {
+                      toast(decision === "verified" ? "تم اعتماد التوثيق وإشعار المستخدم ✅" : "تم رفض الطلب وإشعار المستخدم");
+                      refreshVerify();
+                    } else if (res && res.error === "already_reviewed") {
+                      toast("هذا الطلب رُوجع من قبل"); refreshVerify();
+                    } else {
+                      toast("فشلت المراجعة، حاول مرة أخرى");
+                      card.querySelectorAll("button").forEach(function(b){ b.disabled = false; });
+                    }
+                  })
+                  .catch(function(){
+                    toast("تعذر الاتصال بالخادم");
+                    card.querySelectorAll("button").forEach(function(b){ b.disabled = false; });
+                  });
+              });
+            };
+          });
+        });
+      })
+      .catch(function(){
+        box.innerHTML = '<p class="hint">تعذر الاتصال بالخادم، تحقق من الإنترنت.</p>';
+      });
+  }
+  $("refreshVerify").onclick = refreshVerify;
 
   if (secret) showApp(); else showLogin();
 })();
