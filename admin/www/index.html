@@ -74,7 +74,7 @@
 <div id="appView" class="hidden">
   <header>
     <h1>🔔 مدير إشعارات FXMT</h1>
-    <span class="ver">v1.0.0</span>
+    <span class="ver">v1.0.1</span>
     <button class="iconbtn" id="themeBtn" title="المظهر">◐</button>
   </header>
   <main>
@@ -127,7 +127,7 @@
         </div>
         <div class="row">
           <div class="grow"><b>تنبيهات جلسات التزامن</b>
-            <p>تذكير قبل الجلسة بـ10 دقائق وعند بدئها، حسب أوقات الجلسات المضبوطة في السكربت.</p></div>
+            <p>تذكير قبل الصفقة بـ5 دقائق وعند بدئها — الصفقات اليومية 11:00 و13:00 و15:00 بتوقيت غرينتش (UTC).</p></div>
           <label class="switch"><input type="checkbox" id="sessionToggle"><i></i></label>
         </div>
         <p class="hint" id="alertsMsg"></p>
@@ -146,7 +146,7 @@
           <button class="iconbtn" id="clearHistory">مسح</button>
         </div>
         <button class="ghost" id="logoutBtn">تسجيل الخروج (حذف كلمة السر من الجهاز)</button>
-        <p class="hint center">مدير إشعارات FXMT — v1.0.0</p>
+        <p class="hint center">مدير إشعارات FXMT — v1.0.1</p>
       </div>
     </section>
   </main>
@@ -396,7 +396,7 @@
           renderHistory(res.items);
         } else {
           $("historyNote").textContent =
-            "يظهر سجل هذا الجهاز فقط. لسجل الخادم الكامل فعّل إضافة السجل في Apps Script (ملف PushAdminLog).";
+            "يظهر سجل هذا الجهاز فقط. لسجل الخادم الكامل حدّث ملفي السكربت في Apps Script وانشر إصداراً جديداً.";
         }
       })
       .catch(function(){
@@ -419,7 +419,7 @@
           $("alertsMsg").textContent = "";
         } else {
           $("alertsMsg").textContent =
-            "التحكم من هنا يحتاج إضافة PushAdminLog في Apps Script. حتى تفعيلها تعمل التنبيهات كما هي مضبوطة في السكربت.";
+            "التحكم من هنا يحتاج تحديث ملفي السكربت في Apps Script ونشر إصدار جديد. حتى ذلك تعمل التنبيهات كما هي مضبوطة في السكربت.";
         }
       })
       .catch(function(){
@@ -434,7 +434,7 @@
     }, 60000).then(function(res){
       if (res && res.success) toast("تم حفظ إعدادات التنبيهات ✅");
       else {
-        toast("لم تُحفظ: فعّل إضافة PushAdminLog في Apps Script أولاً");
+        toast("لم تُحفظ: حدّث ملفي السكربت في Apps Script وانشر إصداراً جديداً أولاً");
         loadAlertSettings();
       }
     }).catch(function(){
