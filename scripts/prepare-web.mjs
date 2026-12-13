@@ -121,6 +121,69 @@ const inject = `
   html[data-assets-theme="light"] #fxmt-photo .cam{background:#0147ff;box-shadow:0 10px 24px rgba(1,71,255,.28)}
   html[data-assets-theme="light"] #fxmt-photo .gal{color:#333;background:#f2f4f3;border:1px solid #eceef0}
   html[data-assets-theme="light"] #fxmt-photo .cancel{color:#777}
+
+  /* Modernized identity-verification screen (app only, CSS only). */
+  #identityVerificationLayer{padding:14px}
+  #identityVerificationLayer .iv-dialog{border-radius:26px;padding:22px 18px;border:1px solid rgba(218,139,255,.28);background:linear-gradient(165deg,#241239,#180b2b 55%,#12071f);box-shadow:0 28px 70px rgba(0,0,0,.6)}
+  #identityVerificationLayer .iv-header{gap:13px;padding-bottom:16px;border-bottom:1px solid rgba(218,139,255,.16)}
+  #identityVerificationLayer .iv-mark{width:52px;height:52px;border-radius:17px;font-size:21px;color:#fff;background:linear-gradient(135deg,#b75cff,#f178dc);box-shadow:0 12px 26px rgba(183,92,255,.4)}
+  #identityVerificationLayer h2{font-size:21px;font-weight:900;letter-spacing:-.2px}
+  #identityVerificationLayer .iv-heading p{font-size:13px;line-height:1.75;color:#cdb4e2;background:none;border:0;padding:0;margin-top:5px}
+  #identityVerificationLayer .iv-close{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.07);border:1px solid rgba(218,139,255,.25);color:#e8dcf5}
+  #identityVerificationLayer .iv-status{margin-top:16px;padding:14px 15px;border-radius:18px;background:rgba(183,92,255,.1);border:1px solid rgba(183,92,255,.35);display:flex;gap:12px;align-items:center}
+  #identityVerificationLayer .iv-status-icon{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:14px;font-size:18px;color:#fff;background:linear-gradient(135deg,#b75cff,#9355e8)}
+  #identityVerificationLayer .iv-status strong{font-size:14.5px;font-weight:900}
+  #identityVerificationLayer .iv-status span{font-size:12.5px;line-height:1.7;color:#cdb4e2}
+  #identityVerificationLayer .iv-review-note{margin-top:12px;padding:13px 15px;border-radius:16px;background:rgba(241,120,220,.09);border:1px solid rgba(241,120,220,.35);font-size:13px;line-height:1.8}
+  #identityVerificationLayer .iv-grid{gap:14px;margin-top:16px}
+  #identityVerificationLayer .iv-field label{font-size:13px;font-weight:800;color:#e8dcf5;margin-bottom:7px;display:block}
+  #identityVerificationLayer .iv-field input[type="text"],#identityVerificationLayer #ivFullName,#identityVerificationLayer #ivDocNumber{width:100%;min-height:52px;padding:12px 14px;border-radius:15px;font-size:15px;color:#fff7ff;background:rgba(255,255,255,.05);border:1.5px solid rgba(218,139,255,.25);outline:none;transition:border-color .2s,box-shadow .2s}
+  #identityVerificationLayer #ivFullName:focus,#identityVerificationLayer #ivDocNumber:focus{border-color:#b75cff;box-shadow:0 0 0 4px rgba(183,92,255,.18)}
+  #identityVerificationLayer .iv-country-trigger,#identityVerificationLayer .iv-document-trigger{width:100%;min-height:52px;padding:10px 14px;border-radius:15px;background:rgba(255,255,255,.05);border:1.5px solid rgba(218,139,255,.25);color:#fff7ff;font-size:14.5px;font-weight:700}
+  #identityVerificationLayer .iv-country-menu,#identityVerificationLayer .iv-document-menu{border-radius:18px;border:1px solid rgba(218,139,255,.3);background:#1d102f;box-shadow:0 24px 56px rgba(0,0,0,.55);overflow:hidden}
+  #identityVerificationLayer .iv-upload{padding:12px;border-radius:18px;border:1.5px dashed rgba(183,92,255,.5);background:rgba(183,92,255,.06)}
+  #identityVerificationLayer .iv-file-control{min-height:60px;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(218,139,255,.2)}
+  #identityVerificationLayer .iv-file-select{padding:11px 16px;border-radius:12px;font-size:13.5px;font-weight:900;color:#fff;background:linear-gradient(125deg,#b75cff,#9355e8);border:0;box-shadow:0 8px 20px rgba(147,85,232,.35)}
+  #identityVerificationLayer .iv-file-name{font-size:12.5px;color:#cdb4e2}
+  #identityVerificationLayer .iv-file-thumbnail{width:56px;height:50px;border-radius:12px}
+  #identityVerificationLayer .iv-remove{padding:9px 13px;border-radius:11px;font-size:12.5px;font-weight:800;color:#ffacd7;background:rgba(241,120,220,.1);border:1px solid rgba(241,120,220,.4)}
+  #identityVerificationLayer .iv-help{font-size:12px;line-height:1.75;color:#a98fc4;margin-top:9px}
+  #identityVerificationLayer .iv-file-progress{font-size:12.5px}
+  #identityVerificationLayer .iv-file-progress-track{height:8px;border-radius:999px}
+  #identityVerificationLayer .iv-consent{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:13px 14px;border-radius:15px;background:rgba(255,255,255,.04);border:1px solid rgba(218,139,255,.2);font-size:13px;line-height:1.8;color:#e8dcf5}
+  #identityVerificationLayer .iv-consent input{width:20px;height:20px;flex:none;accent-color:#b75cff;margin-top:2px}
+  #identityVerificationLayer .iv-actions{display:flex;gap:11px;margin-top:16px}
+  #identityVerificationLayer .iv-primary{flex:1.6;min-height:54px;border-radius:16px;font-size:16px;font-weight:900;color:#fff;background:linear-gradient(125deg,#b75cff,#f178dc);border:0;box-shadow:0 14px 30px rgba(183,92,255,.4)}
+  #identityVerificationLayer .iv-secondary{flex:1;min-height:54px;border-radius:16px;font-size:14.5px;font-weight:800;color:#e8dcf5;background:rgba(255,255,255,.06);border:1px solid rgba(218,139,255,.28)}
+  #identityVerificationLayer .iv-verified-details{gap:11px;margin-top:14px}
+  #identityVerificationLayer .iv-detail-row{padding:13px 15px;border-radius:15px;background:rgba(32,178,108,.09);border:1px solid rgba(32,178,108,.35);font-size:13.5px}
+  #identityVerificationLayer .iv-privacy{font-size:12px;line-height:1.85;border-radius:15px;padding:13px 15px}
+  #identityVerificationLayer .iv-message{font-size:13px}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-dialog{background:#fff;border:1px solid #eceef0;box-shadow:0 28px 70px rgba(15,23,42,.2)}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-header{border-bottom:1px solid #eceef0}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-mark{background:#0147ff;box-shadow:0 12px 26px rgba(1,71,255,.3)}
+  html[data-assets-theme="light"] #identityVerificationLayer h2{color:#111}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-heading p{color:#666}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-close{background:#f2f4f3;border:1px solid #eceef0;color:#333}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-status{background:#eef3ff;border:1px solid #c9d8ff}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-status-icon{background:#0147ff}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-status strong{color:#111}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-status span{color:#555}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-field label{color:#222}
+  html[data-assets-theme="light"] #identityVerificationLayer #ivFullName,html[data-assets-theme="light"] #identityVerificationLayer #ivDocNumber{background:#fff;border:1.5px solid #dfe3e8;color:#111}
+  html[data-assets-theme="light"] #identityVerificationLayer #ivFullName:focus,html[data-assets-theme="light"] #identityVerificationLayer #ivDocNumber:focus{border-color:#0147ff;box-shadow:0 0 0 4px rgba(1,71,255,.14)}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-country-trigger,html[data-assets-theme="light"] #identityVerificationLayer .iv-document-trigger{background:#fff;border:1.5px solid #dfe3e8;color:#111}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-country-menu,html[data-assets-theme="light"] #identityVerificationLayer .iv-document-menu{background:#fff;border:1px solid #eceef0;box-shadow:0 24px 56px rgba(15,23,42,.18)}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-upload{border:1.5px dashed rgba(1,71,255,.45);background:#f5f8ff}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-file-control{background:#fff;border:1px solid #e3e8f2}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{background:#0147ff;box-shadow:0 8px 20px rgba(1,71,255,.28)}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-file-name{color:#666}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-help{color:#888}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-consent{background:#f7f8fa;border:1px solid #eceef0;color:#333}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-consent input{accent-color:#0147ff}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-primary{background:#0147ff;box-shadow:0 14px 30px rgba(1,71,255,.3)}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-secondary{background:#f2f4f3;border:1px solid #eceef0;color:#333}
+  html[data-assets-theme="light"] #identityVerificationLayer .iv-detail-row{background:#eafaf1;border:1px solid #b9e8cd;color:#14532d}
 </style>
 <script id="fxmt-android-update">
 (function(){
