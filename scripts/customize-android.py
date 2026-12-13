@@ -126,3 +126,29 @@ if "REQUEST_INSTALL_PACKAGES" not in _mtext:
     )
     _manifest.write_text(_mtext)
 print("REQUEST_INSTALL_PACKAGES permission applied")
+
+# Firebase Cloud Messaging (push notifications). scripts/google-services.json
+# is the Firebase Android config (not a secret); copy it into the generated
+# app module and apply the google-services Gradle plugin. Idempotent.
+import shutil as _shutil
+_gs_src = ROOT / "scripts/google-services.json"
+if _gs_src.exists():
+    _shutil.copyfile(_gs_src, ROOT / "android/app/google-services.json")
+    _root_gradle = ROOT / "android/build.gradle"
+    _rg = _root_gradle.read_text()
+    if "com.google.gms:google-services" not in _rg:
+        _rg = _rg.replace(
+            "classpath 'com.android.tools.build:gradle:",
+            "classpath 'com.google.gms:google-services:4.4.2'\n        classpath 'com.android.tools.build:gradle:",
+            1,
+        )
+        _root_gradle.write_text(_rg)
+    _ag = gradle.read_text()
+    if "com.google.gms.google-services" not in _ag:
+        _ag = _ag.replace(
+            "apply plugin: 'com.android.application'",
+            "apply plugin: 'com.android.application'\napply plugin: 'com.google.gms.google-services'",
+            1,
+        )
+        gradle.write_text(_ag)
+    print("Firebase google-services applied")
