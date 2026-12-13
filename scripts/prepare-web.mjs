@@ -421,14 +421,18 @@ const inject = `
     setTimeout(function(){ t.classList.remove('show'); }, 3200);
   }
   // Slow connections/VPNs often drop the first Apps Script request;
-  // retry network failures up to 3 times with growing delay.
-  function fetchRetry(payload, onAttempt){
+  // retry network failures with growing delay. Admin send passes
+  // attempts=1 with a long timeout: server-side FCM delivery can take
+  // over a minute, and retrying could duplicate the notification.
+  function fetchRetry(payload, onAttempt, maxAttempts, timeoutMs){
     var attempt = 0;
+    maxAttempts = maxAttempts || 3;
+    timeoutMs = timeoutMs || 60000;
     function tryOnce(){
       attempt++;
       if (onAttempt) onAttempt(attempt);
       var ctrl = ('AbortController' in window) ? new AbortController() : null;
-      var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 30000) : null;
+      var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, timeoutMs) : null;
       var opts = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify(payload) };
       if (ctrl) opts.signal = ctrl.signal;
@@ -437,7 +441,7 @@ const inject = `
         return r.json();
       }).catch(function(err){
         if (timer) clearTimeout(timer);
-        if (attempt >= 3) throw err;
+        if (attempt >= maxAttempts) throw err;
         return new Promise(function(res){ setTimeout(res, attempt * 2500); }).then(tryOnce);
       });
     }
@@ -618,11 +622,11 @@ const inject = `
       if (!body) { toast('اكتب نص الإشعار أولاً'); return; }
       if (!secret) { toast('أدخل كلمة سر الإدارة'); return; }
       if (target === 'some' && !users) { toast('اكتب أسماء المستخدمين'); return; }
-      sendBtn.disabled = true; sendBtn.textContent = 'جارٍ الإرسال...';
+      sendBtn.disabled = true; sendBtn.textContent = 'جارٍ الإرسال، قد يستغرق حتى دقيقة...';
       fetchRetry({ action: 'adminSendPush', secret: secret, title: title,
           body: body, channel: 'general',
           target: target === 'all' ? 'all' : users.split(',').map(function(s){ return s.trim(); }).filter(Boolean) },
-        function(n){ if (n > 1) sendBtn.textContent = 'جارٍ إعادة المحاولة (' + n + ' من 3)...'; })
+        null, 1, 120000)
         .then(function(res){
           if (res && res.success) {
             lsSet(ADMIN_SECRET_KEY, secret);
@@ -637,7 +641,7 @@ const inject = `
           }
         })
         .catch(function(){
-          toast('تعذر الاتصال بالخادم بعد 3 محاولات، تحقق من الإنترنت وحاول مرة أخرى');
+          toast('تعذر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى');
           sendBtn.disabled = false; sendBtn.textContent = 'إرسال الآن';
         });
     };
