@@ -391,6 +391,190 @@ const inject = `
   });
 })();
 </script>
+<style id="fxmt-push-style">
+  #fxmt-push-ask{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fxmt-fade .25s ease both;transition:opacity .2s}
+  #fxmt-push-ask.closing{opacity:0}
+  #fxmt-push-ask .card{width:100%;max-width:318px;text-align:center;color:#fff7ff;padding:20px 18px 16px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55);animation:fxmt-pop .35s cubic-bezier(.2,.9,.3,1.1) both}
+  #fxmt-push-ask .iconwrap{width:54px;height:54px;margin:0 auto 10px;border-radius:16px;overflow:hidden;border:1px solid rgba(218,139,255,.35)}
+  #fxmt-push-ask .iconwrap img{width:100%;height:100%;display:block;background:#11091e}
+  #fxmt-push-ask h2{margin:8px 0 4px;font-size:20px;font-weight:900;line-height:1.3;color:#fff7ff}
+  #fxmt-push-ask .sub{margin:0;font-size:13px;line-height:1.7;color:#c6aed8}
+  #fxmt-push-ask .row{display:flex;gap:10px;margin-top:16px}
+  #fxmt-push-ask button{border:0;cursor:pointer;font-family:inherit;transition:transform .15s}
+  #fxmt-push-ask button:active{transform:scale(.97)}
+  #fxmt-push-ask .main{flex:1.5;padding:11px;border-radius:14px;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(125deg,#b75cff,#9355e8);box-shadow:0 10px 24px rgba(147,85,232,.4)}
+  #fxmt-push-ask .ghost{flex:1;padding:11px;border-radius:14px;font-size:14px;font-weight:700;color:#e8dcf5;background:rgba(255,255,255,.06);border:1px solid rgba(218,139,255,.28)}
+  html[data-assets-theme="light"] #fxmt-push-ask{background:rgba(15,23,42,.45)}
+  html[data-assets-theme="light"] #fxmt-push-ask .card{color:#111;background:#fff;border:1px solid #eceef0;box-shadow:0 24px 56px rgba(15,23,42,.22)}
+  html[data-assets-theme="light"] #fxmt-push-ask .iconwrap{border:1px solid #eceef0}
+  html[data-assets-theme="light"] #fxmt-push-ask h2{color:#111}
+  html[data-assets-theme="light"] #fxmt-push-ask .sub{color:#777}
+  html[data-assets-theme="light"] #fxmt-push-ask .main{background:#0147ff;box-shadow:0 10px 24px rgba(1,71,255,.28)}
+  html[data-assets-theme="light"] #fxmt-push-ask .ghost{color:#333;background:#f2f4f3;border:1px solid #eceef0}
+</style>
+<script id="fxmt-android-push">
+(function(){
+  var Cap = window.Capacitor;
+  if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
+  var Push = Cap.Plugins && Cap.Plugins.PushNotifications;
+  if (!Push) return;
+  var API = 'https://script.google.com/macros/s/AKfycbwghouvy96CpKDUxUNIlDSYFFOacteOSxblynfEBnx-phH3aUu8pc2oKAtKBd0dIjseig/exec';
+  var TOKEN_KEY = 'fxmt-push-token-v1', ENABLED_KEY = 'fxmt-push-enabled-v1',
+      ASKED_KEY = 'fxmt-push-asked-v1', SENT_KEY = 'fxmt-push-sent-v1';
+  function lsGet(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k,v){ try { localStorage.setItem(k,v); } catch (e) {} }
+  function enabled(){ return lsGet(ENABLED_KEY) !== '0'; }
+  function currentUser(){
+    var u = null;
+    try { u = JSON.parse(localStorage.getItem('fxmt-current-user-v1') || 'null'); } catch (e) {}
+    return {
+      id: (u && (u.serverId || u.id)) || lsGet('uid') || lsGet('userId') || '',
+      username: (u && u.username) || lsGet('username') || '',
+      email: (u && u.email) || lsGet('email') || ''
+    };
+  }
+  function loggedIn(){ var u = currentUser(); return !!(u.id || u.username || u.email); }
+  function toast(msg){
+    var t = document.getElementById('fxmt-exit-toast');
+    if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 3200);
+  }
+  function sendToken(token, action){
+    var u = currentUser();
+    if (!token || !loggedIn()) return Promise.resolve();
+    var body = { action: action || 'registerPushToken', token: token, platform: 'android',
+      userId: String(u.id || ''), username: u.username, email: u.email,
+      sessionToken: lsGet('fxmt-auth-session-v1') };
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(body) }).then(function(){
+        if ((action || 'registerPushToken') === 'registerPushToken')
+          lsSet(SENT_KEY, token + '|' + (u.id || u.username || u.email));
+      }).catch(function(){});
+  }
+  function createChannels(){
+    if (!Push.createChannel) return;
+    [['prices','تنبيهات الأسعار','إشعارات وصول الأسعار إلى الهدف'],
+     ['transactions','الإيداع والسحب','إشعارات عمليات الإيداع والسحب'],
+     ['sessions','جلسات التزامن','إشعارات بدء جلسات التزامن'],
+     ['general','إشعارات عامة','أخبار وإعلانات FXMT Global']].forEach(function(c){
+      try { Push.createChannel({ id: c[0], name: c[1], description: c[2],
+        importance: 5, visibility: 1, vibration: true }); } catch (e) {}
+    });
+  }
+  var registering = false;
+  function register(){
+    if (registering || !enabled()) return;
+    registering = true;
+    createChannels();
+    Push.register().catch(function(){ registering = false; });
+  }
+  Push.addListener('registration', function(ev){
+    registering = false;
+    var token = ev && ev.value;
+    if (!token) return;
+    lsSet(TOKEN_KEY, token);
+    var u = currentUser();
+    if (lsGet(SENT_KEY) !== token + '|' + (u.id || u.username || u.email)) sendToken(token);
+  });
+  Push.addListener('registrationError', function(){ registering = false; });
+  Push.addListener('pushNotificationReceived', function(n){
+    if (!n) return;
+    var title = n.title || 'FXMT Global', body = n.body || '';
+    toast(body ? title + ' — ' + body : title);
+  });
+  Push.addListener('pushNotificationActionPerformed', function(ev){
+    var data = (ev && ev.notification && ev.notification.data) || {};
+    var type = String(data.type || data.channel || 'general');
+    var nav = { prices: 'Markets', transactions: 'Assets', sessions: 'Sync',
+      deposit: 'Assets', withdraw: 'Assets', session: 'Sync', price: 'Markets' }[type] || 'Home';
+    var tries = 0;
+    (function go(){
+      var el = document.querySelector('[data-nav="' + nav + '"]');
+      if (el) { el.click(); return; }
+      if (++tries < 20) setTimeout(go, 500);
+    })();
+  });
+  function askRationale(){
+    if (document.getElementById('fxmt-push-ask')) return;
+    var d = document.createElement('div'); d.id = 'fxmt-push-ask';
+    d.innerHTML = '<div class="card">' +
+      '<div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
+      '<h2>فعّل الإشعارات</h2>' +
+      '<p class="sub">ليصلك تنبيه عند الإيداع والسحب وبدء جلسات التزامن وتنبيهات الأسعار، حتى والتطبيق مغلق.</p>' +
+      '<div class="row"><button class="main yes">تفعيل الإشعارات</button>' +
+      '<button class="ghost no">ليس الآن</button></div></div>';
+    document.body.appendChild(d);
+    function close(){ d.classList.add('closing'); setTimeout(function(){ d.remove(); }, 230); }
+    d.querySelector('.no').onclick = function(){ lsSet(ASKED_KEY, String(Date.now())); close(); };
+    d.querySelector('.yes').onclick = function(){
+      lsSet(ASKED_KEY, String(Date.now())); close();
+      Push.requestPermissions().then(function(res){
+        if (res && res.receive === 'granted') { lsSet(ENABLED_KEY, '1'); register(); toast('تم تفعيل الإشعارات'); }
+        else toast('لم يتم منح إذن الإشعارات');
+      }).catch(function(){});
+    };
+  }
+  function ensurePermissionAndRegister(){
+    if (!enabled() || !loggedIn()) return;
+    Push.checkPermissions().then(function(res){
+      var state = res && res.receive;
+      if (state === 'granted') { register(); return; }
+      if (state === 'denied') return;
+      var asked = parseInt(lsGet(ASKED_KEY) || '0', 10);
+      if (Date.now() - asked > 3 * 24 * 3600 * 1000) setTimeout(askRationale, 2500);
+    }).catch(function(){});
+  }
+  // Settings toggle row, cloned next to the «تحميل التطبيق» row.
+  function addSettingsRow(){
+    if (document.getElementById('fxmtPushToggle')) return;
+    var anchor = document.querySelector("[data-account-action='download']");
+    if (!anchor || !anchor.parentNode) return;
+    var row = document.createElement('button');
+    row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtPushToggle';
+    row.setAttribute('aria-pressed', enabled() ? 'true' : 'false');
+    row.innerHTML = '<span class="account-menu-icon"><i class="fa-solid fa-bell"></i></span>' +
+      '<span class="account-menu-copy"><strong>الإشعارات</strong>' +
+      '<small id="fxmtPushState">' + (enabled() ? 'مفعّلة' : 'متوقفة') + '</small></span>' +
+      '<span class="assets-theme-switch" aria-hidden="true"><span></span></span>';
+    anchor.parentNode.insertBefore(row, anchor.nextSibling);
+    row.onclick = function(){
+      var stateEl = document.getElementById('fxmtPushState');
+      if (enabled()) {
+        lsSet(ENABLED_KEY, '0');
+        row.setAttribute('aria-pressed', 'false');
+        if (stateEl) stateEl.textContent = 'متوقفة';
+        sendToken(lsGet(TOKEN_KEY), 'unregisterPushToken');
+        toast('تم إيقاف الإشعارات');
+      } else {
+        lsSet(ENABLED_KEY, '1');
+        row.setAttribute('aria-pressed', 'true');
+        if (stateEl) stateEl.textContent = 'مفعّلة';
+        Push.requestPermissions().then(function(res){
+          if (res && res.receive === 'granted') { register(); toast('تم تفعيل الإشعارات'); }
+          else toast('اسمح بالإشعارات من إعدادات الهاتف');
+        }).catch(function(){});
+      }
+    };
+  }
+  function boot(){ addSettingsRow(); ensurePermissionAndRegister(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  // Login may complete after boot; re-check periodically (cheap, idempotent).
+  var checks = 0;
+  var iv = setInterval(function(){
+    addSettingsRow();
+    if (loggedIn()) {
+      ensurePermissionAndRegister();
+      var token = lsGet(TOKEN_KEY), u = currentUser();
+      if (token && enabled() && lsGet(SENT_KEY) !== token + '|' + (u.id || u.username || u.email))
+        sendToken(token);
+    }
+    if (++checks > 60) clearInterval(iv);
+  }, 5000);
+})();
+</script>
 `;
 html = html.includes("</body>") ? html.replace("</body>", inject + "</body>") : html + inject;
 await writeFile(indexPath, html);
