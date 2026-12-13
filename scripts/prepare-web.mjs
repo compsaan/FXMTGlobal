@@ -32,12 +32,48 @@ for (const file of files) {
 import { readFile, writeFile } from "node:fs/promises";
 const indexPath = join(www, "index.html");
 let html = await readFile(indexPath, "utf8");
+const appVersion = JSON.parse(
+  await readFile(join(root, "platform-version.json"), "utf8"),
+).version;
 const inject = `
 <style id="fxmt-android-safe-area">
   body { padding-top: env(safe-area-inset-top, 0px); }
   #fxmt-exit-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);background:rgba(17,9,30,.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:2147483647;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;direction:rtl}
   #fxmt-exit-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #fxmt-update{position:fixed;left:16px;right:16px;bottom:96px;background:rgba(17,9,30,.96);color:#fff;border-radius:16px;padding:16px;z-index:2147483647;direction:rtl;text-align:right;box-shadow:0 8px 32px rgba(0,0,0,.35);font-size:15px}
+  #fxmt-update b{font-size:17px}
+  #fxmt-update .row{display:flex;gap:10px;margin-top:12px}
+  #fxmt-update button{flex:1;border:0;border-radius:10px;padding:11px;font-size:15px;cursor:pointer}
+  #fxmt-update .dl{background:#2f6bff;color:#fff;font-weight:700}
+  #fxmt-update .later{background:rgba(255,255,255,.14);color:#fff}
 </style>
+<script id="fxmt-android-update">
+(function(){
+  var Cap = window.Capacitor;
+  if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
+  var CURRENT = ${JSON.stringify(appVersion)};
+  var APK = 'https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk';
+  function parts(v){ return String(v||'0').split('.').map(function(n){ return parseInt(n,10)||0; }); }
+  function newer(a,b){ var x=parts(a),y=parts(b); for(var i=0;i<3;i++){ if(x[i]>y[i])return true; if(x[i]<y[i])return false; } return false; }
+  function show(remote){
+    if (document.getElementById('fxmt-update')) return;
+    var d = document.createElement('div'); d.id='fxmt-update';
+    d.innerHTML = '<b>يوجد تحديث جديد</b><div>الإصدار ' + remote + ' متاح الآن. حمّل التحديث وثبّته فوق النسخة الحالية.</div>' +
+      '<div class="row"><button class="dl">تحميل التحديث</button><button class="later">لاحقاً</button></div>';
+    document.body.appendChild(d);
+    d.querySelector('.later').onclick = function(){ d.remove(); };
+    d.querySelector('.dl').onclick = function(){
+      var Browser = Cap.Plugins && Cap.Plugins.Browser;
+      if (Browser && Browser.open) Browser.open({ url: APK });
+      else window.open(APK, '_system');
+    };
+  }
+  fetch('https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(j){ if (j && j.version && newer(j.version, CURRENT)) show(j.version); })
+    .catch(function(){ /* offline: fail silently */ });
+})();
+</script>
 <script id="fxmt-android-back">
 (function(){
   var Cap = window.Capacitor;
