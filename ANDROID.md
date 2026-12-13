@@ -54,3 +54,16 @@ is only for consistent direct-APK updates; it is NOT Play Store release
 security. A Play Store release still needs a secret release keystore.
 Note: version bumps must also update the version fields in
 `package-lock.json`, or `npm ci` fails in CI.
+
+## Push notifications (FCM, since 2.2.0)
+
+Firebase project `fxmt-global`; `scripts/google-services.json` (not a secret)
+is copied into the generated app module and the google-services Gradle
+plugin applied by `scripts/customize-android.py`. The app
+(`@capacitor/push-notifications`, injected in `scripts/prepare-web.mjs`)
+asks permission after login with an Arabic rationale, registers, and sends
+the token to the Apps Script backend (`registerPushToken` /
+`unregisterPushToken`) tied to the logged-in user. Channels: `prices`,
+`transactions`, `sessions`, `general`. Sending happens server-side from
+Apps Script via FCM HTTP v1; the service-account key lives only in Script
+Properties, never in this repo.
