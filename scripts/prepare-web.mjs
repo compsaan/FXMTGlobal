@@ -420,14 +420,36 @@ const inject = `
     t.classList.add('show');
     setTimeout(function(){ t.classList.remove('show'); }, 3200);
   }
+  // Slow connections/VPNs often drop the first Apps Script request;
+  // retry network failures up to 3 times with growing delay.
+  function fetchRetry(payload, onAttempt){
+    var attempt = 0;
+    function tryOnce(){
+      attempt++;
+      if (onAttempt) onAttempt(attempt);
+      var ctrl = ('AbortController' in window) ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 30000) : null;
+      var opts = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify(payload) };
+      if (ctrl) opts.signal = ctrl.signal;
+      return fetch(API, opts).then(function(r){
+        if (timer) clearTimeout(timer);
+        return r.json();
+      }).catch(function(err){
+        if (timer) clearTimeout(timer);
+        if (attempt >= 3) throw err;
+        return new Promise(function(res){ setTimeout(res, attempt * 2500); }).then(tryOnce);
+      });
+    }
+    return tryOnce();
+  }
   function sendToken(token, action){
     var u = currentUser();
     if (!token || !loggedIn()) return Promise.resolve();
     var body = { action: action || 'registerPushToken', token: token, platform: 'android',
       userId: String(u.id || ''), username: u.username, email: u.email,
       sessionToken: lsGet('fxmt-auth-session-v1') };
-    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-      body: JSON.stringify(body) }).then(function(){
+    return fetchRetry(body).then(function(){
         if ((action || 'registerPushToken') === 'registerPushToken')
           lsSet(SENT_KEY, token + '|' + (u.id || u.username || u.email));
       }).catch(function(){});
@@ -539,7 +561,9 @@ const inject = `
       '#fxmt-admin-push .card{width:100%;max-width:330px;color:#fff7ff;padding:18px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55)}' +
       '#fxmt-admin-push h2{margin:0 0 12px;font-size:18px;font-weight:900;text-align:center}' +
       '#fxmt-admin-push label{display:block;font-size:12.5px;font-weight:700;color:#c6aed8;margin:10px 2px 5px}' +
-      '#fxmt-admin-push input,#fxmt-admin-push textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:13px;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:#fff7ff;font-size:14px;font-family:inherit;outline:none}' +
+      '#fxmt-admin-push input,#fxmt-admin-push textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:13px;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:#fff7ff !important;-webkit-text-fill-color:#fff7ff;font-size:14px;font-family:inherit;outline:none}' +
+      '#fxmt-admin-push input::placeholder,#fxmt-admin-push textarea::placeholder{color:#9d86b5;opacity:1}' +
+      '#fxmt-admin-push .hint{font-size:11.5px;color:#9d86b5;margin:5px 2px 0;line-height:1.5}' +
       '#fxmt-admin-push textarea{min-height:74px;resize:vertical}' +
       '#fxmt-admin-push .seg{display:flex;gap:8px}' +
       '#fxmt-admin-push .seg button{flex:1;padding:9px;border-radius:12px;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:#c6aed8;font-weight:800;font-size:13px}' +
@@ -550,7 +574,9 @@ const inject = `
       'html[data-assets-theme="light"] #fxmt-admin-push{background:rgba(15,23,42,.45)}' +
       'html[data-assets-theme="light"] #fxmt-admin-push .card{color:#111;background:#fff;border:1px solid #eceef0}' +
       'html[data-assets-theme="light"] #fxmt-admin-push label{color:#777}' +
-      'html[data-assets-theme="light"] #fxmt-admin-push input,html[data-assets-theme="light"] #fxmt-admin-push textarea{background:#f7f8fa;border:1px solid #e3e6ea;color:#111}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push input,html[data-assets-theme="light"] #fxmt-admin-push textarea{background:#f7f8fa;border:1px solid #e3e6ea;color:#111 !important;-webkit-text-fill-color:#111}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push input::placeholder,html[data-assets-theme="light"] #fxmt-admin-push textarea::placeholder{color:#9aa0a6;opacity:1}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push .hint{color:#888}' +
       'html[data-assets-theme="light"] #fxmt-admin-push .seg button{background:#f2f4f3;border:1px solid #eceef0;color:#555}' +
       'html[data-assets-theme="light"] #fxmt-admin-push .seg button.on{background:#0147ff;color:#fff;border-color:transparent}' +
       'html[data-assets-theme="light"] #fxmt-admin-push .send{background:#0147ff}' +
@@ -568,8 +594,9 @@ const inject = `
       '<label>الإرسال إلى</label><div class="seg">' +
       '<button type="button" id="fxmtApAll" class="on">الكل</button>' +
       '<button type="button" id="fxmtApSome">مستخدمين محددين</button></div>' +
-      '<div id="fxmtApUsersWrap" style="display:none"><label>أسماء المستخدمين (مفصولة بفاصلة)</label>' +
-      '<input id="fxmtApUsers" placeholder="مثال: ahmad, sara, 123456"></div>' +
+      '<div id="fxmtApUsersWrap" style="display:none"><label>المستخدمون المحددون</label>' +
+      '<input id="fxmtApUsers" placeholder="اكتب اسم المستخدم هنا">' +
+      '<div class="hint">اكتب اسم المستخدم، ولأكثر من واحد افصل بينهم بفاصلة. مثال: ahmad, sara</div></div>' +
       '<label>كلمة سر الإدارة</label><input id="fxmtApSecret" type="password" placeholder="PUSH_ADMIN_SECRET">' +
       '<button type="button" class="send" id="fxmtApSend">إرسال الآن</button>' +
       '<button type="button" class="cancel" id="fxmtApCancel">إلغاء</button></div>';
@@ -592,11 +619,10 @@ const inject = `
       if (!secret) { toast('أدخل كلمة سر الإدارة'); return; }
       if (target === 'some' && !users) { toast('اكتب أسماء المستخدمين'); return; }
       sendBtn.disabled = true; sendBtn.textContent = 'جارٍ الإرسال...';
-      fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
-        body: JSON.stringify({ action: 'adminSendPush', secret: secret, title: title,
+      fetchRetry({ action: 'adminSendPush', secret: secret, title: title,
           body: body, channel: 'general',
-          target: target === 'all' ? 'all' : users.split(',').map(function(s){ return s.trim(); }).filter(Boolean) }) })
-        .then(function(r){ return r.json(); })
+          target: target === 'all' ? 'all' : users.split(',').map(function(s){ return s.trim(); }).filter(Boolean) },
+        function(n){ if (n > 1) sendBtn.textContent = 'جارٍ إعادة المحاولة (' + n + ' من 3)...'; })
         .then(function(res){
           if (res && res.success) {
             lsSet(ADMIN_SECRET_KEY, secret);
@@ -611,7 +637,7 @@ const inject = `
           }
         })
         .catch(function(){
-          toast('تعذر الاتصال بالخادم');
+          toast('تعذر الاتصال بالخادم بعد 3 محاولات، تحقق من الإنترنت وحاول مرة أخرى');
           sendBtn.disabled = false; sendBtn.textContent = 'إرسال الآن';
         });
     };
