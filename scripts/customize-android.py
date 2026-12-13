@@ -80,3 +80,33 @@ if "windowOptOutEdgeToEdgeEnforcement" not in stext:
     )
     styles.write_text(stext)
 print("status bar / edge-to-edge opt-out applied")
+
+# Fixed signing key for every build. CI debug keystores are random per
+# runner, which makes Android refuse updates ("package conflicts with an
+# existing package"). Signing debug+release with this committed keystore
+# (scripts/fxmt-signing.keystore.b64) keeps the signature stable so users
+# can install updates over the old app. This is a distribution key for
+# direct APK installs, not Play Store release security.
+import base64 as _b64
+_ks_b64 = ROOT / "scripts/fxmt-signing.keystore.b64"
+_ks = ROOT / "android/app/fxmt-signing.keystore"
+_ks.write_bytes(_b64.b64decode(_ks_b64.read_text()))
+_gtext = gradle.read_text()
+if "fxmt-signing.keystore" not in _gtext:
+    _signing = (
+        "    signingConfigs {\n"
+        "        fxmt {\n"
+        "            storeFile file('fxmt-signing.keystore')\n"
+        "            storePassword 'fxmtglobal'\n"
+        "            keyAlias 'fxmt'\n"
+        "            keyPassword 'fxmtglobal'\n"
+        "        }\n"
+        "    }\n"
+    )
+    _gtext = _gtext.replace("    buildTypes {", _signing + "    buildTypes {", 1)
+    # release block exists in the Capacitor template; add debug block too.
+    _gtext = re.sub(r"(buildTypes \{\s*\n)(\s*release \{)",
+                    r"\1        debug {\n            signingConfig signingConfigs.fxmt\n        }\n\2", _gtext, count=1)
+    _gtext = re.sub(r"(\n\s*release \{\n)", r"\1            signingConfig signingConfigs.fxmt\n", _gtext, count=1)
+    gradle.write_text(_gtext)
+print("fixed signing keystore applied")
