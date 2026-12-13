@@ -67,3 +67,5 @@ the token to the Apps Script backend (`registerPushToken` /
 `transactions`, `sessions`, `general`. Sending happens server-side from
 Apps Script via FCM HTTP v1; the service-account key lives only in Script
 Properties, never in this repo.
+
+<!-- push notifications release build -->
