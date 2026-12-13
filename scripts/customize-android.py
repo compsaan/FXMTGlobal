@@ -66,3 +66,17 @@ text = re.sub(r"versionCode \d+", f"versionCode {version_code}", text)
 text = re.sub(r'versionName "[^"]*"', f'versionName "{version}"', text)
 gradle.write_text(text)
 print(f"FXMT Global Android branding applied (version {version}, code {version_code})")
+
+# Keep WebView below the status bar (no edge-to-edge overlap with the clock).
+styles = RES / "values/styles.xml"
+stext = styles.read_text()
+if "windowOptOutEdgeToEdgeEnforcement" not in stext:
+    stext = stext.replace(
+        '<item name="android:background">@null</item>',
+        '<item name="android:background">@null</item>\n'
+        '        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>\n'
+        '        <item name="android:statusBarColor">#11091E</item>\n'
+        '        <item name="android:navigationBarColor">#11091E</item>',
+    )
+    styles.write_text(stext)
+print("status bar / edge-to-edge opt-out applied")
