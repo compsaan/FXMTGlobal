@@ -110,3 +110,19 @@ if "fxmt-signing.keystore" not in _gtext:
     _gtext = re.sub(r"(\n\s*release \{\n)", r"\1            signingConfig signingConfigs.fxmt\n", _gtext, count=1)
     gradle.write_text(_gtext)
 print("fixed signing keystore applied")
+
+# In-app update install: the app downloads the new APK itself and hands it
+# to Android's package installer (ACTION_VIEW via FileOpener/FileProvider).
+# Android 8+ requires this permission declaration; the user grants
+# "install unknown apps" for FXMT Global once when first prompted.
+_manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
+_mtext = _manifest.read_text()
+if "REQUEST_INSTALL_PACKAGES" not in _mtext:
+    _mtext = _mtext.replace(
+        '<uses-permission android:name="android.permission.INTERNET" />',
+        '<uses-permission android:name="android.permission.INTERNET" />\n'
+        '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />',
+        1,
+    )
+    _manifest.write_text(_mtext)
+print("REQUEST_INSTALL_PACKAGES permission applied")
