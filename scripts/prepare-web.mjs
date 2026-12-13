@@ -82,6 +82,10 @@ const inject = `
   #fxmt-ver-pill .pv{color:#e3b8ff;direction:ltr}
   #fxmt-ver-pill button{border:0;cursor:pointer;font-family:inherit;color:#fff;font-size:13px;font-weight:900;padding:8px 18px;border-radius:999px;background:linear-gradient(125deg,#c76eff,#9355e8 58%,#5e65e8);box-shadow:0 8px 20px rgba(147,85,232,.5),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s}
   #fxmt-ver-pill button:active{transform:scale(.94)}
+  #fxmt-ver-pill{transition:opacity .35s,transform .35s}
+  #fxmt-ver-pill.fxmt-hide{opacity:0;transform:translateX(-50%) translateY(16px);pointer-events:none}
+  #fxmt-ver-pill .x{flex:none;width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;font-weight:700;line-height:1;color:#c9b3dd;background:rgba(255,255,255,.08);box-shadow:none}
+  html[data-assets-theme="light"] #fxmt-ver-pill .x{color:#7a639c;background:rgba(36,18,57,.07)}
   /* Light mode: platform sets html[data-assets-theme="light"] (absence = dark),
      so these overrides switch live with the platform theme toggle. */
   html[data-assets-theme="light"] #fxmt-update{background:radial-gradient(560px 380px at 85% -10%,rgba(183,92,255,.26),transparent 62%),radial-gradient(520px 360px at 8% 108%,rgba(241,120,220,.2),transparent 60%),rgba(240,244,255,.55)}
@@ -152,15 +156,47 @@ const inject = `
     };
     d.querySelector('.dl').onclick = function(){ downloadApk(); };
   }
+  var pillState = { shownUpToDate: false, dismissed: false, hideTimer: null, watcher: null };
+  function homeActive(){
+    var active = document.querySelector('[data-nav].active, [data-nav][aria-current="page"]');
+    if (!active) return true;
+    return active.getAttribute('data-nav') === 'Home';
+  }
+  function pillVisibility(p){
+    // The pill belongs to the home/welcome screen only: never overlay
+    // account, sync, or any other tab/screen.
+    if (pillState.dismissed || !homeActive()) p.classList.add('fxmt-hide');
+    else if (!pillState.autoHidden) p.classList.remove('fxmt-hide');
+  }
   function statusPill(remote){
     var p = document.getElementById('fxmt-ver-pill');
     if (!p){ p = document.createElement('div'); p.id='fxmt-ver-pill'; document.body.appendChild(p); }
+    if (!pillState.watcher) {
+      pillState.watcher = setInterval(function(){
+        var el = document.getElementById('fxmt-ver-pill');
+        if (el) pillVisibility(el);
+      }, 500);
+    }
     if (remote && newer(remote, CURRENT)) {
-      p.innerHTML = '<span class="dot"></span><span>يوجد تحديث جديد <span class="pv">v' + remote + '</span></span><button>تحديث الآن</button>';
-      p.querySelector('button').onclick = function(){ show(remote); };
+      pillState.autoHidden = false;
+      if (pillState.hideTimer) { clearTimeout(pillState.hideTimer); pillState.hideTimer = null; }
+      p.style.padding = '';
+      p.innerHTML = '<span class="dot"></span><span>يوجد تحديث جديد <span class="pv">v' + remote + '</span></span><button class="go">تحديث الآن</button><button class="x" aria-label="إغلاق">✕</button>';
+      p.querySelector('.go').onclick = function(){ show(remote); };
+      p.querySelector('.x').onclick = function(){ pillState.dismissed = true; pillVisibility(p); };
+      pillVisibility(p);
     } else {
+      // Up to date: confirm briefly once per app open, then fade away
+      // for good (manual checks answer with the toast instead).
+      if (pillState.shownUpToDate) return;
+      pillState.shownUpToDate = true;
       p.innerHTML = '<span class="ok">' + CHECK + '</span><span>إصدارك محدّث — أحدث إصدار <span class="pv">v' + CURRENT + '</span></span>';
       p.style.padding = '9px 18px';
+      pillVisibility(p);
+      pillState.hideTimer = setTimeout(function(){
+        pillState.autoHidden = true;
+        p.classList.add('fxmt-hide');
+      }, 4000);
     }
   }
   function toast(msg){
