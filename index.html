@@ -22138,7 +22138,14 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       const isAppInstalled = () =>
         (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
         window.navigator.standalone === true ||
-        document.referrer.startsWith("android-app://");
+        document.referrer.startsWith("android-app://") ||
+        (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" &&
+          window.Capacitor.isNativePlatform());
+
+      // Real Android APK (published by the android-app build workflow to a
+      // fixed GitHub Release tag, so this URL never changes between builds).
+      const APK_DOWNLOAD_URL =
+        "https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk";
 
       const installGuideByLanguage = {
         ar: {
@@ -22391,6 +22398,13 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       async function promptInstallApp() {
         if (isAppInstalled()) {
           showToast(getInstallMessage("installed"));
+          return;
+        }
+
+        // On Android, download the real APK instead of installing the PWA.
+        // Other platforms (iPhone, desktop) keep the PWA install flow below.
+        if (/Android/i.test(navigator.userAgent || "")) {
+          window.location.href = APK_DOWNLOAD_URL;
           return;
         }
 
