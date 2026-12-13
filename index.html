@@ -39445,6 +39445,65 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
     box-shadow: 0 12px 30px rgba(51, 34, 12, .18) !important;
   }
 </style>
+
+<!-- FXMT app download reminder banner (browser link only) -->
+<style id="fxmt-app-banner-style">
+  #fxmtAppBanner{position:fixed;top:0;left:0;right:0;z-index:99990;display:flex;align-items:center;gap:10px;direction:rtl;padding:7px 12px;min-height:44px;box-sizing:border-box;font-family:inherit;background:linear-gradient(90deg,#2a1450,#1d102f);color:#fff7ff;border-bottom:1px solid rgba(183,92,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.25);transform:translateY(-110%);transition:transform .35s ease}
+  #fxmtAppBanner.fxmt-show{transform:translateY(0)}
+  #fxmtAppBanner img{width:28px;height:28px;border-radius:8px;flex:0 0 auto}
+  #fxmtAppBanner .fxmt-banner-text{flex:1 1 auto;font-size:13px;font-weight:700;line-height:1.35;min-width:0}
+  #fxmtAppBanner .fxmt-banner-text small{display:block;font-size:11px;font-weight:500;color:#c6aed8}
+  #fxmtAppBanner .fxmt-banner-btn{flex:0 0 auto;border:0;cursor:pointer;font-family:inherit;font-size:12.5px;font-weight:800;color:#fff;background:linear-gradient(90deg,#9355e8,#b75cff);padding:8px 14px;border-radius:999px}
+  #fxmtAppBanner .fxmt-banner-close{flex:0 0 auto;border:0;cursor:pointer;background:transparent;color:#c6aed8;font-size:16px;line-height:1;padding:6px 4px}
+  html[data-assets-theme="light"] #fxmtAppBanner{background:#ffffff;color:#111111;border-bottom:1px solid #eceef0;box-shadow:0 6px 18px rgba(17,17,17,.08)}
+  html[data-assets-theme="light"] #fxmtAppBanner .fxmt-banner-text small{color:#777777}
+  html[data-assets-theme="light"] #fxmtAppBanner .fxmt-banner-btn{background:#0147ff}
+  html[data-assets-theme="light"] #fxmtAppBanner .fxmt-banner-close{color:#777777}
+  body.fxmt-banner-open{padding-top:46px;transition:padding-top .35s ease}
+</style>
+<script id="fxmt-app-banner">
+(function(){
+  try{
+    var KEY="fxmt-app-banner-dismissed-until";
+    var inApp=(window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform())
+      ||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)
+      ||window.navigator.standalone===true
+      ||(document.referrer||"").indexOf("android-app://")===0;
+    if(inApp)return;
+    var until=0;
+    try{until=parseInt(localStorage.getItem(KEY)||"0",10)||0;}catch(e){}
+    if(Date.now()<until)return;
+    function show(){
+      if(document.getElementById("fxmtAppBanner"))return;
+      var bar=document.createElement("div");
+      bar.id="fxmtAppBanner";
+      bar.setAttribute("role","banner");
+      bar.innerHTML='<img src="fxmt-192.png" alt="">'
+        +'<div class="fxmt-banner-text">حمّل التطبيق الآن<small>تجربة أسرع من تطبيق FXMT Global</small></div>'
+        +'<button type="button" class="fxmt-banner-btn">تحميل</button>'
+        +'<button type="button" class="fxmt-banner-close" aria-label="إغلاق">✕</button>';
+      document.body.appendChild(bar);
+      document.body.classList.add("fxmt-banner-open");
+      requestAnimationFrame(function(){requestAnimationFrame(function(){bar.classList.add("fxmt-show");});});
+      function hide(remember){
+        bar.classList.remove("fxmt-show");
+        document.body.classList.remove("fxmt-banner-open");
+        if(remember){try{localStorage.setItem(KEY,String(Date.now()+24*60*60*1000));}catch(e){}}
+        setTimeout(function(){bar.remove();},400);
+      }
+      bar.querySelector(".fxmt-banner-close").addEventListener("click",function(){hide(true);});
+      bar.querySelector(".fxmt-banner-btn").addEventListener("click",function(){
+        hide(true);
+        var target=document.getElementById("downloadAppButton")||document.querySelector("[data-account-action='download']");
+        if(target){target.click();}
+        else{window.location.href="https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk";}
+      });
+    }
+    if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){setTimeout(show,1200);});}
+    else{setTimeout(show,1200);}
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
 
