@@ -103,6 +103,24 @@ const inject = `
   html[data-assets-theme="light"] #fxmt-dl .mb{color:#777}
   html[data-assets-theme="light"] #fxmt-dl .alt{color:#0147ff}
   html[data-assets-theme="light"] #fxmt-exit-toast{color:#111;background:#fff;border:1px solid #eceef0;box-shadow:0 12px 30px rgba(15,23,42,.18)}
+
+  /* Identity photo source chooser (camera / gallery), platform theme. */
+  #fxmt-photo{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:flex-end;justify-content:center;padding:16px;direction:rtl;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fxmt-fade .25s ease both}
+  #fxmt-photo .card{width:100%;max-width:360px;color:#fff7ff;padding:18px 16px 14px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55);animation:fxmt-pop .35s cubic-bezier(.2,.9,.3,1.1) both}
+  #fxmt-photo h2{margin:0 0 4px;font-size:18px;font-weight:900;color:#fff7ff}
+  #fxmt-photo .sub{margin:0 0 14px;font-size:13px;line-height:1.7;color:#c6aed8}
+  #fxmt-photo button{border:0;cursor:pointer;font-family:inherit;width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;border-radius:14px;font-size:15px;font-weight:900;margin-top:10px}
+  #fxmt-photo button:active{transform:scale(.97)}
+  #fxmt-photo .cam{color:#fff;background:linear-gradient(125deg,#b75cff,#9355e8);box-shadow:0 10px 24px rgba(147,85,232,.4)}
+  #fxmt-photo .gal{color:#e8dcf5;background:rgba(255,255,255,.06);border:1px solid rgba(218,139,255,.28)}
+  #fxmt-photo .cancel{color:#c6aed8;background:none;font-size:14px;font-weight:700;padding:9px}
+  html[data-assets-theme="light"] #fxmt-photo{background:rgba(15,23,42,.45)}
+  html[data-assets-theme="light"] #fxmt-photo .card{color:#111;background:#fff;border:1px solid #eceef0;box-shadow:0 24px 56px rgba(15,23,42,.22)}
+  html[data-assets-theme="light"] #fxmt-photo h2{color:#111}
+  html[data-assets-theme="light"] #fxmt-photo .sub{color:#777}
+  html[data-assets-theme="light"] #fxmt-photo .cam{background:#0147ff;box-shadow:0 10px 24px rgba(1,71,255,.28)}
+  html[data-assets-theme="light"] #fxmt-photo .gal{color:#333;background:#f2f4f3;border:1px solid #eceef0}
+  html[data-assets-theme="light"] #fxmt-photo .cancel{color:#777}
 </style>
 <script id="fxmt-android-update">
 (function(){
@@ -901,6 +919,88 @@ const inject = `
     }
     if (++checks > 60) clearInterval(iv);
   }, 5000);
+})();
+</script>
+<script id="fxmt-android-camera">
+(function(){
+  var Cap = window.Capacitor;
+  if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
+  var Camera = Cap.Plugins && Cap.Plugins.Camera;
+  function toast(msg){
+    var t = document.getElementById('fxmt-exit-toast');
+    if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 3200);
+  }
+  function feedFile(input, file){
+    try {
+      var dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+    } catch (e) {
+      toast('تعذر إرفاق الصورة، جرّب الاختيار من المعرض');
+      return;
+    }
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function takePhoto(input){
+    if (!Camera || !Camera.getPhoto) { input.click(); return; }
+    Camera.getPhoto({
+      quality: 85,
+      allowEditing: false,
+      correctOrientation: true,
+      resultType: 'base64',
+      source: 'CAMERA'
+    }).then(function(photo){
+      if (!photo || !photo.base64String) { toast('تعذر التقاط الصورة، حاول مرة أخرى'); return; }
+      var fmt = (photo.format || 'jpeg').toLowerCase();
+      var mime = fmt === 'png' ? 'image/png' : 'image/jpeg';
+      var ext = fmt === 'png' ? 'png' : 'jpg';
+      var bin = atob(photo.base64String);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var name = (input.id === 'ivBackImage' ? 'identity-back-' : 'identity-front-') + Date.now() + '.' + ext;
+      feedFile(input, new File([bytes], name, { type: mime }));
+    }).catch(function(err){
+      var msg = String((err && err.message) || err || '');
+      if (/cancel/i.test(msg)) toast('تم إلغاء التقاط الصورة');
+      else if (/permission|denied/i.test(msg)) toast('لم يتم منح إذن الكاميرا، فعّله من إعدادات التطبيق');
+      else toast('تعذر فتح الكاميرا، جرّب الاختيار من المعرض');
+    });
+  }
+  function showChooser(input){
+    var old = document.getElementById('fxmt-photo');
+    if (old) old.remove();
+    var wrap = document.createElement('div');
+    wrap.id = 'fxmt-photo';
+    wrap.innerHTML =
+      '<div class="card" role="dialog" aria-modal="true">' +
+      '<h2>إرفاق صورة الهوية</h2>' +
+      '<p class="sub">اختر طريقة إضافة الصورة</p>' +
+      '<button type="button" class="cam">📷 التقاط صورة</button>' +
+      '<button type="button" class="gal">🖼️ اختيار من المعرض</button>' +
+      '<button type="button" class="cancel">إلغاء</button>' +
+      '</div>';
+    document.body.appendChild(wrap);
+    wrap.addEventListener('click', function(e){ if (e.target === wrap) wrap.remove(); });
+    wrap.querySelector('.cancel').onclick = function(){ wrap.remove(); };
+    wrap.querySelector('.gal').onclick = function(){ wrap.remove(); input.click(); };
+    wrap.querySelector('.cam').onclick = function(){ wrap.remove(); takePhoto(input); };
+  }
+  // Verification labels would otherwise open the gallery only (the file
+  // inputs have no capture attribute); offer camera or gallery instead.
+  // The gallery path and the platform change-handler stay untouched.
+  document.addEventListener('click', function(e){
+    var label = e.target && e.target.closest &&
+      e.target.closest('label[for="ivFrontImage"], label[for="ivBackImage"]');
+    if (!label) return;
+    var input = document.getElementById(label.getAttribute('for'));
+    if (!input) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    showChooser(input);
+  }, true);
 })();
 </script>
 `;
