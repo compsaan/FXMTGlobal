@@ -39,85 +39,70 @@ const inject = `
 <style id="fxmt-android-safe-area">
   body { padding-top: env(safe-area-inset-top, 0px); }
   @keyframes fxmt-fade{from{opacity:0}to{opacity:1}}
-  @keyframes fxmt-pop{0%{opacity:0;transform:translateY(26px) scale(.94)}60%{opacity:1;transform:translateY(-4px) scale(1.01)}100%{opacity:1;transform:translateY(0) scale(1)}}
-  @keyframes fxmt-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-  @keyframes fxmt-ring{0%{box-shadow:0 0 0 0 rgba(183,92,255,.45)}100%{box-shadow:0 0 0 18px rgba(183,92,255,0)}}
-  #fxmt-exit-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px) scale(.96);background:linear-gradient(150deg,rgba(40,22,56,.94),rgba(17,9,30,.96));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;padding:12px 20px;border-radius:999px;border:1px solid rgba(199,110,255,.4);box-shadow:0 14px 36px rgba(0,0,0,.45),0 0 24px rgba(147,85,232,.25);font-size:14px;font-weight:600;z-index:2147483647;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s cubic-bezier(.2,.9,.3,1.2);direction:rtl;display:flex;align-items:center;gap:9px;white-space:nowrap;max-width:92vw}
-  #fxmt-exit-toast.show{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}
-  #fxmt-exit-toast .tic{flex:none;width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#299a74,#168b52);display:flex;align-items:center;justify-content:center}
-  #fxmt-exit-toast .tic svg{width:12px;height:12px}
-  #fxmt-update{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:22px;direction:rtl;background:radial-gradient(560px 380px at 85% -10%,rgba(183,92,255,.34),transparent 62%),radial-gradient(520px 360px at 8% 108%,rgba(230,91,233,.22),transparent 60%),rgba(8,5,17,.78);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fxmt-fade .3s ease both;transition:opacity .22s}
-  #fxmt-update.closing{opacity:0}
-  #fxmt-update .card{position:relative;overflow:hidden;width:100%;max-width:360px;text-align:center;color:#fff;padding:26px 22px 20px;border-radius:30px;background:linear-gradient(165deg,rgba(52,30,76,.88) 0%,rgba(28,17,42,.92) 52%,rgba(17,9,30,.96) 100%);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(199,110,255,.38);box-shadow:0 34px 80px rgba(0,0,0,.6),0 0 54px rgba(147,85,232,.28),inset 0 1px 0 rgba(255,255,255,.14);animation:fxmt-pop .45s cubic-bezier(.2,.9,.3,1.15) both}
-  #fxmt-update .card::before{content:"";position:absolute;top:0;right:0;left:0;height:4px;background:linear-gradient(90deg,#5e65e8,#9355e8,#e65be9,#f178dc)}
-  #fxmt-update .card::after{content:"";position:absolute;top:-90px;left:50%;transform:translateX(-50%);width:260px;height:180px;background:radial-gradient(closest-side,rgba(199,110,255,.4),transparent);pointer-events:none}
-  #fxmt-update .iconwrap{position:relative;z-index:1;width:70px;height:70px;margin:0 auto 12px;border-radius:26px;padding:2px;background:linear-gradient(140deg,#f178dc,#9355e8 55%,#5e65e8);animation:fxmt-float 3.2s ease-in-out infinite}
-  #fxmt-update .iconwrap::after{content:"";position:absolute;inset:0;border-radius:26px;animation:fxmt-ring 1.8s ease-out infinite}
-  #fxmt-update .iconwrap img{width:100%;height:100%;display:block;border-radius:24px;background:#11091e}
-  #fxmt-update .badge{position:relative;z-index:1;display:inline-block;padding:5px 14px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:.2px;color:#fff;background:linear-gradient(120deg,rgba(230,91,233,.32),rgba(94,101,232,.32));border:1px solid rgba(241,120,220,.5)}
-  #fxmt-update h2{position:relative;z-index:1;margin:10px 0 4px;font-size:24px;font-weight:900;line-height:1.25;background:linear-gradient(120deg,#fff 30%,#e9d5ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-  #fxmt-update .sub{position:relative;z-index:1;margin:0;font-size:14.5px;line-height:1.75;color:#c9b3dd}
-  #fxmt-update .vers{position:relative;z-index:1;display:flex;align-items:stretch;gap:10px;margin:16px 0 2px}
-  #fxmt-update .vbox{flex:1;padding:10px 8px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
-  #fxmt-update .vbox.new{background:linear-gradient(150deg,rgba(183,92,255,.2),rgba(94,101,232,.14));border:1px solid rgba(199,110,255,.55);box-shadow:0 8px 24px rgba(147,85,232,.25)}
-  #fxmt-update .vbox small{display:block;font-size:11.5px;font-weight:700;color:#a98fc4;margin-bottom:4px}
-  #fxmt-update .vbox.new small{color:#e3b8ff}
-  #fxmt-update .vbox b{font-size:20px;font-weight:900;color:#d8cbe8;direction:ltr;display:inline-block}
-  #fxmt-update .vbox.new b{background:linear-gradient(120deg,#f178dc,#c76eff,#8f9bff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-  #fxmt-update .varrow{align-self:center;flex:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#c76eff,#5e65e8);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(147,85,232,.45)}
-  #fxmt-update .varrow svg{width:15px;height:15px}
-  #fxmt-update .note{position:relative;z-index:1;margin:14px 0 0;font-size:12.5px;color:#9d86b8;line-height:1.7}
-  #fxmt-update .row{position:relative;z-index:1;display:flex;gap:12px;margin-top:18px}
-  #fxmt-update button{border:0;cursor:pointer;font-family:inherit;transition:transform .15s,box-shadow .15s,background .15s}
-  #fxmt-update button:active{transform:scale(.96)}
-  #fxmt-update .dl{flex:1.6;display:flex;align-items:center;justify-content:center;gap:9px;padding:13px;border-radius:17px;font-size:17px;font-weight:900;color:#fff;background:linear-gradient(125deg,#c76eff,#9355e8 58%,#5e65e8);box-shadow:0 14px 32px rgba(147,85,232,.5),inset 0 1px 0 rgba(255,255,255,.35)}
-  #fxmt-update .dl svg{width:19px;height:19px}
-  #fxmt-update .later{flex:1;padding:13px;border-radius:17px;font-size:16px;font-weight:700;color:#d8cbe8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16)}
-  /* Light mode: platform sets html[data-assets-theme="light"] (absence = dark),
-     so these overrides switch live with the platform theme toggle. */
-  html[data-assets-theme="light"] #fxmt-update{background:radial-gradient(560px 380px at 85% -10%,rgba(183,92,255,.26),transparent 62%),radial-gradient(520px 360px at 8% 108%,rgba(241,120,220,.2),transparent 60%),rgba(240,244,255,.55)}
-  html[data-assets-theme="light"] #fxmt-update .card{color:#241239;background:linear-gradient(165deg,rgba(255,255,255,.94) 0%,rgba(250,245,255,.92) 55%,rgba(243,234,255,.96) 100%);border:1px solid rgba(147,85,232,.32);box-shadow:0 34px 80px rgba(94,60,160,.28),0 0 54px rgba(183,92,255,.18),inset 0 1px 0 #fff}
-  html[data-assets-theme="light"] #fxmt-update .card::after{background:radial-gradient(closest-side,rgba(199,110,255,.3),transparent)}
-  html[data-assets-theme="light"] #fxmt-update .badge{color:#7c2d9e;background:linear-gradient(120deg,rgba(230,91,233,.16),rgba(94,101,232,.16));border:1px solid rgba(183,92,255,.45)}
-  html[data-assets-theme="light"] #fxmt-update h2{background:linear-gradient(120deg,#2a1450 35%,#7c3aed);-webkit-background-clip:text;background-clip:text}
-  html[data-assets-theme="light"] #fxmt-update .sub{color:#5b4a73}
-  html[data-assets-theme="light"] #fxmt-update .vbox{background:rgba(36,18,57,.045);border:1px solid rgba(36,18,57,.09)}
-  html[data-assets-theme="light"] #fxmt-update .vbox.new{background:linear-gradient(150deg,rgba(183,92,255,.16),rgba(94,101,232,.1));border:1px solid rgba(147,85,232,.5);box-shadow:0 8px 24px rgba(147,85,232,.18)}
-  html[data-assets-theme="light"] #fxmt-update .vbox small{color:#8a76a8}
-  html[data-assets-theme="light"] #fxmt-update .vbox.new small{color:#9355e8}
-  html[data-assets-theme="light"] #fxmt-update .vbox b{color:#4c3a66}
-  html[data-assets-theme="light"] #fxmt-update .note{color:#8a76a8}
-  html[data-assets-theme="light"] #fxmt-update .later{color:#4c3a66;background:rgba(36,18,57,.05);border:1px solid rgba(36,18,57,.14)}
-  html[data-assets-theme="light"] #fxmt-exit-toast{color:#241239;background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(247,240,255,.95));border:1px solid rgba(147,85,232,.38);box-shadow:0 14px 36px rgba(94,60,160,.24),0 0 24px rgba(183,92,255,.16)}
-
-  #fxmt-dl{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:22px;direction:rtl;background:radial-gradient(560px 380px at 85% -10%,rgba(183,92,255,.34),transparent 62%),radial-gradient(520px 360px at 8% 108%,rgba(230,91,233,.22),transparent 60%),rgba(8,5,17,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:fxmt-fade .3s ease both;transition:opacity .22s}
-  #fxmt-dl.closing{opacity:0}
-  #fxmt-dl .card{position:relative;overflow:hidden;width:100%;max-width:400px;text-align:center;color:#fff;padding:36px 26px 26px;border-radius:30px;background:linear-gradient(165deg,rgba(52,30,76,.88) 0%,rgba(28,17,42,.92) 52%,rgba(17,9,30,.96) 100%);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(199,110,255,.38);box-shadow:0 34px 80px rgba(0,0,0,.6),0 0 54px rgba(147,85,232,.28),inset 0 1px 0 rgba(255,255,255,.14);animation:fxmt-pop .45s cubic-bezier(.2,.9,.3,1.15) both}
-  #fxmt-dl .card::before{content:"";position:absolute;top:0;right:0;left:0;height:4px;background:linear-gradient(90deg,#5e65e8,#9355e8,#e65be9,#f178dc)}
-  #fxmt-dl .iconwrap{position:relative;width:92px;height:92px;margin:2px auto 16px;border-radius:26px;padding:2px;background:linear-gradient(140deg,#f178dc,#9355e8 55%,#5e65e8);animation:fxmt-float 3.2s ease-in-out infinite}
-  #fxmt-dl .iconwrap::after{content:"";position:absolute;inset:0;border-radius:26px;animation:fxmt-ring 1.8s ease-out infinite}
-  #fxmt-dl .iconwrap img{width:100%;height:100%;display:block;border-radius:24px;background:#11091e}
-  #fxmt-dl h2{margin:6px 0 6px;font-size:26px;font-weight:900;line-height:1.3;background:linear-gradient(120deg,#fff 30%,#e9d5ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-  #fxmt-dl .sub{margin:0;font-size:14px;line-height:1.75;color:#c9b3dd}
-  #fxmt-dl .bar{position:relative;height:14px;margin:26px 0 12px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);overflow:hidden}
-  #fxmt-dl .fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#5e65e8,#9355e8,#e65be9,#f178dc);background-size:200% 100%;box-shadow:0 0 18px rgba(199,110,255,.65);transition:width .25s ease;animation:fxmt-shine 1.6s linear infinite}
-  @keyframes fxmt-shine{from{background-position:0% 0}to{background-position:200% 0}}
-  #fxmt-dl .pct{font-size:34px;font-weight:900;direction:ltr;background:linear-gradient(120deg,#f178dc,#c76eff,#8f9bff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-  #fxmt-dl .mb{font-size:13px;color:#a98fc4;direction:ltr;margin-top:2px}
-  #fxmt-dl .row{display:flex;gap:12px;margin-top:24px}
-  #fxmt-dl button{border:0;cursor:pointer;font-family:inherit;transition:transform .15s}
-  #fxmt-dl button:active{transform:scale(.96)}
-  #fxmt-dl .main{flex:1.6;display:flex;align-items:center;justify-content:center;gap:9px;padding:16px;border-radius:17px;font-size:17px;font-weight:900;color:#fff;background:linear-gradient(125deg,#c76eff,#9355e8 58%,#5e65e8);box-shadow:0 14px 32px rgba(147,85,232,.5),inset 0 1px 0 rgba(255,255,255,.35)}
-  #fxmt-dl .ghost{flex:1;padding:16px;border-radius:17px;font-size:16px;font-weight:700;color:#d8cbe8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16)}
-  #fxmt-dl .alt{display:block;width:100%;margin-top:14px;padding:6px;font-size:13.5px;font-weight:700;color:#c9a6f5;background:none;text-decoration:underline}
-  html[data-assets-theme="light"] #fxmt-dl{background:radial-gradient(560px 380px at 85% -10%,rgba(183,92,255,.26),transparent 62%),radial-gradient(520px 360px at 8% 108%,rgba(241,120,220,.2),transparent 60%),rgba(240,244,255,.6)}
-  html[data-assets-theme="light"] #fxmt-dl .card{color:#241239;background:linear-gradient(165deg,rgba(255,255,255,.95) 0%,rgba(250,245,255,.93) 55%,rgba(243,234,255,.97) 100%);border:1px solid rgba(147,85,232,.32);box-shadow:0 34px 80px rgba(94,60,160,.28),0 0 54px rgba(183,92,255,.18),inset 0 1px 0 #fff}
-  html[data-assets-theme="light"] #fxmt-dl h2{background:linear-gradient(120deg,#2a1450 35%,#7c3aed);-webkit-background-clip:text;background-clip:text}
-  html[data-assets-theme="light"] #fxmt-dl .sub{color:#5b4a73}
-  html[data-assets-theme="light"] #fxmt-dl .bar{background:rgba(36,18,57,.08);border:1px solid rgba(36,18,57,.1)}
-  html[data-assets-theme="light"] #fxmt-dl .mb{color:#8a76a8}
-  html[data-assets-theme="light"] #fxmt-dl .ghost{color:#4c3a66;background:rgba(36,18,57,.05);border:1px solid rgba(36,18,57,.14)}
-  html[data-assets-theme="light"] #fxmt-dl .alt{color:#9355e8}
+  @keyframes fxmt-pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes fxmt-indet{0%{transform:translateX(110%)}100%{transform:translateX(-260%)}}
+  /* Update modal + download card: strictly follow the platform theme.
+     Dark (default) = platform dark palette (#11091e, violet/pink accent).
+     Light (html[data-assets-theme="light"]) = platform light palette
+     (white surfaces, #111 ink, #0147ff blue accent). No mixed washes:
+     backdrop is a neutral dim + blur in both modes. */
+  #fxmt-exit-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(12px);background:#241239;color:#fff;padding:10px 18px;border-radius:999px;border:1px solid rgba(218,139,255,.35);box-shadow:0 12px 30px rgba(0,0,0,.4);font-size:13.5px;font-weight:600;z-index:2147483647;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;direction:rtl;display:flex;align-items:center;gap:8px;white-space:nowrap;max-width:92vw}
+  #fxmt-exit-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #fxmt-exit-toast .tic{flex:none;width:18px;height:18px;border-radius:50%;background:#20b26c;display:flex;align-items:center;justify-content:center}
+  #fxmt-exit-toast .tic svg{width:11px;height:11px}
+  #fxmt-update,#fxmt-dl{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fxmt-fade .25s ease both;transition:opacity .2s}
+  #fxmt-update.closing,#fxmt-dl.closing{opacity:0}
+  #fxmt-update .card,#fxmt-dl .card{width:100%;max-width:318px;text-align:center;color:#fff7ff;padding:20px 18px 16px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55);animation:fxmt-pop .35s cubic-bezier(.2,.9,.3,1.1) both}
+  #fxmt-update .iconwrap,#fxmt-dl .iconwrap{width:54px;height:54px;margin:0 auto 10px;border-radius:16px;overflow:hidden;border:1px solid rgba(218,139,255,.35)}
+  #fxmt-update .iconwrap img,#fxmt-dl .iconwrap img{width:100%;height:100%;display:block;background:#11091e}
+  #fxmt-update .badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:800;color:#f178dc;background:rgba(241,120,220,.12);border:1px solid rgba(241,120,220,.4)}
+  #fxmt-update h2,#fxmt-dl h2{margin:8px 0 4px;font-size:20px;font-weight:900;line-height:1.3;color:#fff7ff}
+  #fxmt-update .sub,#fxmt-dl .sub{margin:0;font-size:13px;line-height:1.7;color:#c6aed8}
+  #fxmt-update .vers{display:flex;align-items:stretch;gap:8px;margin:14px 0 2px}
+  #fxmt-update .vbox{flex:1;padding:8px 6px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(218,139,255,.22)}
+  #fxmt-update .vbox.new{background:rgba(183,92,255,.14);border:1px solid rgba(183,92,255,.55)}
+  #fxmt-update .vbox small{display:block;font-size:11px;font-weight:700;color:#c6aed8;margin-bottom:2px}
+  #fxmt-update .vbox.new small{color:#f178dc}
+  #fxmt-update .vbox b{font-size:17px;font-weight:900;color:#e8dcf5;direction:ltr;display:inline-block}
+  #fxmt-update .vbox.new b{color:#fff}
+  #fxmt-update .varrow{align-self:center;flex:none;width:26px;height:26px;border-radius:50%;background:#b75cff;display:flex;align-items:center;justify-content:center}
+  #fxmt-update .varrow svg{width:13px;height:13px}
+  #fxmt-update .note{margin:10px 0 0;font-size:11.5px;color:#a98fc4;line-height:1.6}
+  #fxmt-update .row,#fxmt-dl .row{display:flex;gap:10px;margin-top:16px}
+  #fxmt-update button,#fxmt-dl button{border:0;cursor:pointer;font-family:inherit;transition:transform .15s}
+  #fxmt-update button:active,#fxmt-dl button:active{transform:scale(.97)}
+  #fxmt-update .dl,#fxmt-dl .main{flex:1.5;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px;border-radius:14px;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(125deg,#b75cff,#9355e8);box-shadow:0 10px 24px rgba(147,85,232,.4)}
+  #fxmt-update .dl svg{width:16px;height:16px}
+  #fxmt-update .later,#fxmt-dl .ghost{flex:1;padding:11px;border-radius:14px;font-size:14px;font-weight:700;color:#e8dcf5;background:rgba(255,255,255,.06);border:1px solid rgba(218,139,255,.28)}
+  #fxmt-dl .bar{position:relative;height:10px;margin:18px 0 10px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+  #fxmt-dl .fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#9355e8,#f178dc);transition:width .25s ease}
+  #fxmt-dl .bar.indet .fill{width:38%!important;animation:fxmt-indet 1.15s ease-in-out infinite}
+  #fxmt-dl .pct{font-size:26px;font-weight:900;direction:ltr;color:#fff7ff;line-height:1.15}
+  #fxmt-dl .mb{font-size:12px;color:#c6aed8;direction:ltr;margin-top:2px}
+  #fxmt-dl .alt{display:block;width:100%;margin-top:12px;padding:5px;font-size:13px;font-weight:700;color:#f178dc;background:none;text-decoration:underline}
+  /* Light mode: clean platform light palette, solid blue accent. */
+  html[data-assets-theme="light"] #fxmt-update,html[data-assets-theme="light"] #fxmt-dl{background:rgba(15,23,42,.45)}
+  html[data-assets-theme="light"] #fxmt-update .card,html[data-assets-theme="light"] #fxmt-dl .card{color:#111;background:#fff;border:1px solid #eceef0;box-shadow:0 24px 56px rgba(15,23,42,.22)}
+  html[data-assets-theme="light"] #fxmt-update .iconwrap,html[data-assets-theme="light"] #fxmt-dl .iconwrap{border:1px solid #eceef0}
+  html[data-assets-theme="light"] #fxmt-update .badge{color:#0147ff;background:#eef3ff;border:1px solid #c9d8ff}
+  html[data-assets-theme="light"] #fxmt-update h2,html[data-assets-theme="light"] #fxmt-dl h2{color:#111}
+  html[data-assets-theme="light"] #fxmt-update .sub,html[data-assets-theme="light"] #fxmt-dl .sub{color:#777}
+  html[data-assets-theme="light"] #fxmt-update .vbox{background:#f2f4f3;border:1px solid #eceef0}
+  html[data-assets-theme="light"] #fxmt-update .vbox.new{background:#eef3ff;border:1px solid #c9d8ff}
+  html[data-assets-theme="light"] #fxmt-update .vbox small{color:#777}
+  html[data-assets-theme="light"] #fxmt-update .vbox.new small{color:#0147ff}
+  html[data-assets-theme="light"] #fxmt-update .vbox b{color:#444}
+  html[data-assets-theme="light"] #fxmt-update .vbox.new b{color:#0147ff}
+  html[data-assets-theme="light"] #fxmt-update .varrow{background:#0147ff}
+  html[data-assets-theme="light"] #fxmt-update .note{color:#999}
+  html[data-assets-theme="light"] #fxmt-update .dl,html[data-assets-theme="light"] #fxmt-dl .main{background:#0147ff;box-shadow:0 10px 24px rgba(1,71,255,.28)}
+  html[data-assets-theme="light"] #fxmt-update .later,html[data-assets-theme="light"] #fxmt-dl .ghost{color:#333;background:#f2f4f3;border:1px solid #eceef0}
+  html[data-assets-theme="light"] #fxmt-dl .bar{background:#eceef0}
+  html[data-assets-theme="light"] #fxmt-dl .fill{background:#0147ff}
+  html[data-assets-theme="light"] #fxmt-dl .pct{color:#111}
+  html[data-assets-theme="light"] #fxmt-dl .mb{color:#777}
+  html[data-assets-theme="light"] #fxmt-dl .alt{color:#0147ff}
+  html[data-assets-theme="light"] #fxmt-exit-toast{color:#111;background:#fff;border:1px solid #eceef0;box-shadow:0 12px 30px rgba(15,23,42,.18)}
 </style>
 <script id="fxmt-android-update">
 (function(){
@@ -191,17 +176,32 @@ const inject = `
       '<div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
       '<h2 class="t">جارٍ تنزيل التحديث</h2>' +
       '<p class="sub">الإصدار الجديد <span dir="ltr">v' + (remote || '') + '</span> — لا تغلق التطبيق أثناء التنزيل.</p>' +
-      '<div class="bar"><div class="fill"></div></div>' +
-      '<div class="pct">0%</div><div class="mb">0.00 MB</div>' +
+      '<div class="bar indet"><div class="fill"></div></div>' +
+      '<div class="pct">…</div><div class="mb">جارٍ الاتصال…</div>' +
       '<div class="row"><button class="ghost cancel">إلغاء</button></div>' +
       '</div>';
     document.body.appendChild(d);
-    var fill = d.querySelector('.fill'), pct = d.querySelector('.pct'),
+    var bar = d.querySelector('.bar'), fill = d.querySelector('.fill'), pct = d.querySelector('.pct'),
         mb = d.querySelector('.mb'), title = d.querySelector('.t'),
         sub = d.querySelector('.sub'), row = d.querySelector('.row');
     function cleanupListener(){
       if (state.listener && state.listener.remove) state.listener.remove();
       state.listener = null;
+      if (state.poll) { clearInterval(state.poll); state.poll = null; }
+      if (state.watchdog) { clearTimeout(state.watchdog); state.watchdog = null; }
+    }
+    function renderProgress(done, total){
+      if (!done) return;
+      state.gotBytes = true;
+      bar.classList.remove('indet');
+      if (total > 0) {
+        var pc = Math.min(100, Math.round(done * 100 / total));
+        fill.style.width = pc + '%'; pct.textContent = pc + '%';
+        mb.textContent = fmtMb(done) + ' / ' + fmtMb(total);
+      } else {
+        pct.textContent = fmtMb(done).replace(' MB','');
+        mb.textContent = fmtMb(done);
+      }
     }
     d.querySelector('.cancel').onclick = function(){
       // downloadFile has no native cancel: hide now, and when the
@@ -215,7 +215,7 @@ const inject = `
     function showDone(){
       title.textContent = 'اكتمل التنزيل';
       sub.innerHTML = 'اضغط «تثبيت الآن» لإكمال تحديث التطبيق.<br>إذا طلب الهاتف إذن تثبيت التطبيقات، اسمح لـ FXMT Global ثم ارجع واضغط تثبيت.';
-      fill.style.width = '100%'; pct.textContent = '100%';
+      bar.classList.remove('indet'); fill.style.width = '100%'; pct.textContent = '100%';
       row.innerHTML = '<button class="main install">تثبيت الآن</button><button class="ghost close">إغلاق</button>';
       row.querySelector('.close').onclick = closeDl;
       row.querySelector('.install').onclick = function(){
@@ -225,9 +225,10 @@ const inject = `
       // behind it so «تثبيت الآن» remains available if it is dismissed.
       installApk(state.path).catch(function(){});
     }
-    function showError(){
+    function showError(detail){
+      bar.classList.remove('indet');
       title.textContent = 'تعذر تنزيل التحديث';
-      sub.textContent = 'حدث خطأ أثناء التنزيل، تحقق من اتصال الإنترنت وحاول مرة أخرى.';
+      sub.textContent = 'حدث خطأ أثناء التنزيل، تحقق من اتصال الإنترنت وحاول مرة أخرى.' + (detail ? ' (' + detail + ')' : '');
       row.innerHTML = '<button class="main retry">إعادة المحاولة</button><button class="ghost close">إغلاق</button>';
       var alt = document.createElement('button');
       alt.className = 'alt'; alt.textContent = 'تنزيل عبر المتصفح';
@@ -240,9 +241,34 @@ const inject = `
     function attempt(idx){
       var url = urls[idx];
       state.url = url;
-      fill.style.width = '0%'; pct.textContent = '0%'; mb.textContent = '0.00 MB';
-      FS.downloadFile({ url: url, path: saveName, directory: 'CACHE', progress: true })
+      state.gotBytes = false;
+      bar.classList.add('indet');
+      fill.style.width = '0%'; pct.textContent = '…'; mb.textContent = 'جارٍ الاتصال…';
+      // Watchdog: if no bytes arrive within 25s (stalled connection /
+      // redirect hang), fall through to the next URL or the error screen
+      // instead of sitting at 0% forever. The native transfer may still
+      // finish in the background; a generation counter makes its result
+      // ignored once we have moved on.
+      var gen = state.gen = (state.gen || 0) + 1;
+      if (state.watchdog) clearTimeout(state.watchdog);
+      state.watchdog = setTimeout(function(){
+        if (state.cancelled || state.gen !== gen || state.gotBytes) return;
+        if (idx + 1 < urls.length) attempt(idx + 1);
+        else { cleanupListener(); showError('انتهت مهلة الاتصال'); }
+      }, 25000);
+      // Progress fallback: poll the growing cache file size. The native
+      // writer streams to this file, so its size is live progress even
+      // if 'progress' listener events never fire in the WebView.
+      if (state.poll) clearInterval(state.poll);
+      if (FS.stat) state.poll = setInterval(function(){
+        if (state.cancelled || state.gen !== gen) return;
+        FS.stat({ path: saveName, directory: 'CACHE' }).then(function(st){
+          if (st && st.size > 0 && state.gen === gen) renderProgress(st.size, state.total || 0);
+        }).catch(function(){});
+      }, 600);
+      FS.downloadFile({ url: url, path: saveName, directory: 'CACHE', progress: true, recursive: true, connectTimeout: 15000, readTimeout: 60000 })
         .then(function(res){
+          if (state.gen !== gen) return;
           state.path = (res && res.path) || null;
           if (state.cancelled) {
             cleanupListener();
@@ -259,26 +285,27 @@ const inject = `
             showDone();
           });
         })
-        .catch(function(){
-          if (state.cancelled) { cleanupListener(); return; }
+        .catch(function(err){
+          if (state.cancelled || state.gen !== gen) return;
           if (idx + 1 < urls.length) { attempt(idx + 1); return; }
           cleanupListener();
-          showError();
+          showError(err && err.message ? String(err.message).slice(0, 80) : '');
         });
     }
-    FS.addListener('progress', function(ev){
-      if (state.cancelled || !ev) return;
-      if (ev.url && state.url && ev.url !== state.url && ev.url.indexOf('FXMT-Global-') === -1 && ev.url.indexOf('app-debug.apk') === -1) return;
-      var total = ev.contentLength || 0, done = ev.bytes || 0;
-      if (total > 0) {
-        var pc = Math.min(100, Math.round(done * 100 / total));
-        fill.style.width = pc + '%'; pct.textContent = pc + '%';
-        mb.textContent = fmtMb(done) + ' / ' + fmtMb(total);
-      } else {
-        mb.textContent = fmtMb(done);
-      }
-    }).then(function(handle){ state.listener = handle; }).catch(function(){});
-    attempt(0);
+    // Register the progress listener first and only then start the
+    // download, so early progress events are never missed.
+    var started = false;
+    function begin(){ if (!started) { started = true; attempt(0); } }
+    try {
+      var lp = FS.addListener('progress', function(ev){
+        if (state.cancelled || !ev) return;
+        if (ev.contentLength > 0) state.total = ev.contentLength;
+        renderProgress(ev.bytes || 0, state.total || 0);
+      });
+      if (lp && lp.then) lp.then(function(handle){ state.listener = handle; begin(); }).catch(begin);
+      else begin();
+    } catch (e) { begin(); }
+    setTimeout(begin, 1500);
   }
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
   function show(remote, info){
