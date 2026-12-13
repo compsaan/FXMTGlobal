@@ -1,0 +1,12 @@
+{
+  "appId": "com.compsaan.fxmtglobal",
+  "appName": "FXMT Global",
+  "webDir": "www",
+  "backgroundColor": "#11091e",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#11091e"
+  }
+}
