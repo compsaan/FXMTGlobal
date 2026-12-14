@@ -756,9 +756,21 @@ const inject = `
         transfer:'transactions', price:'prices', session:'sessions',
         verification:'general', login:'general' }[String(data.type || '')] || 'general';
     }
+    // Exactly-once: deterministic id from the event content, so a
+    // duplicate delivery replaces the same notification instead of
+    // stacking a second copy; identical repost within 90s is skipped.
+    var hashSource = (n.title || '') + '|' + (n.body || '') + '|' +
+      String(data.type || '');
+    var hash = 0;
+    for (var hi = 0; hi < hashSource.length; hi++)
+      hash = ((hash << 5) - hash + hashSource.charCodeAt(hi)) | 0;
+    var dedupeKey = 'fxmt-notif-shown-' + (hash >>> 0);
+    var lastShown = Number(lsGet(dedupeKey) || 0);
+    if (Date.now() - lastShown < 90 * 1000) return;
+    lsSet(dedupeKey, String(Date.now()));
     try {
       Local.schedule({ notifications: [{
-        id: Math.floor(Math.random() * 2000000000),
+        id: (hash >>> 0) % 2000000000,
         title: n.title || 'FXMT Global',
         body: n.body || '',
         channelId: channel,
