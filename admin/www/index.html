@@ -107,7 +107,7 @@
 <div id="appView" class="hidden">
   <header>
     <h1>🔔 مدير إشعارات FXMT</h1>
-    <span class="ver">v1.0.8</span>
+    <span class="ver">v1.1.0</span>
     <button class="iconbtn" id="themeBtn" title="المظهر">◐</button>
   </header>
   <main>
@@ -129,6 +129,9 @@
         <label for="bodyInput">نص الإشعار</label>
         <textarea id="bodyInput" maxlength="300" placeholder="اكتب نص الإشعار هنا..."></textarea>
         <div class="count"><span id="bodyCount">0</span>/300</div>
+        <label for="linkInput">رابط اختياري داخل الإشعار</label>
+        <input id="linkInput" dir="ltr" placeholder="https://… أو fxmt://Markets">
+        <p class="hint">يظهر زر «فتح الرابط» في مركز إشعارات المستخدم. اتركه فارغاً إن لم تحتجه.</p>
         <label for="channelSelect">نوع الإشعار</label>
         <select id="channelSelect">
           <option value="general">إشعارات عامة</option>
@@ -482,6 +485,7 @@
     var title = $("titleInput").value.trim() || "FXMT Global";
     var body = $("bodyInput").value.trim();
     var channel = $("channelSelect").value;
+    var link = $("linkInput").value.trim();
     var users = parseUsers();
     if (!body) { toast("اكتب نص الإشعار أولاً"); return; }
     if (target === "some" && !users.length) { toast("اكتب أسماء المستخدمين"); return; }
@@ -495,7 +499,7 @@
       $("sendMsg").textContent = "";
       api({
         action: "adminSendPush", secret: secret, title: title, body: body,
-        channel: channel, target: target === "all" ? "all" : users
+        channel: channel, link: link, target: target === "all" ? "all" : users
       }, 120000).then(function(res){
         btn.disabled = false; btn.textContent = "إرسال الآن";
         if (res && res.success) {
