@@ -862,11 +862,37 @@ const inject = `
       }, 600);
     }).catch(function(){});
   }
+  // Account rows must survive platform rerenders/theme switches and
+  // must not depend on one single anchor existing.
+  function accountMenuList(){
+    return document.querySelector('#accountDrawer .account-menu-list') ||
+      document.querySelector('.account-menu-list');
+  }
+  function accountAnchor(){
+    return document.querySelector("[data-account-action='download']") ||
+      document.getElementById('assetsThemeToggle') ||
+      document.querySelector("[data-account-action='terms']") ||
+      document.querySelector("[data-account-action='logout']");
+  }
+  function insertAccountRow(row, afterEl){
+    var list = accountMenuList();
+    if (afterEl && afterEl.parentNode) {
+      if (row.parentNode !== afterEl.parentNode || row.previousSibling !== afterEl)
+        afterEl.parentNode.insertBefore(row, afterEl.nextSibling);
+      return true;
+    }
+    if (list) { if (row.parentNode !== list) list.appendChild(row); return true; }
+    return false;
+  }
   // Settings toggle row, cloned next to the «تحميل التطبيق» row.
   function addSettingsRow(){
-    if (document.getElementById('fxmtPushToggle')) return;
-    var anchor = document.querySelector("[data-account-action='download']");
-    if (!anchor || !anchor.parentNode) return;
+    var existing = document.getElementById('fxmtPushToggle');
+    if (existing) {
+      insertAccountRow(existing, document.getElementById('fxmtCenterRow') || accountAnchor());
+      return;
+    }
+    var anchor = document.getElementById('fxmtCenterRow') || accountAnchor();
+    if (!anchor && !accountMenuList()) return;
     var row = document.createElement('button');
     row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtPushToggle';
     row.setAttribute('aria-pressed', enabled() ? 'true' : 'false');
@@ -874,7 +900,7 @@ const inject = `
       '<span class="account-menu-copy"><strong>الإشعارات</strong>' +
       '<small id="fxmtPushState">' + (enabled() ? 'جارٍ التحقق…' : 'متوقفة') + '</small></span>' +
       '<span class="assets-theme-switch" aria-hidden="true"><span></span></span>';
-    anchor.parentNode.insertBefore(row, anchor.nextSibling);
+    if (!insertAccountRow(row, anchor)) return;
     if (enabled() && Push.checkPermissions) {
       Push.checkPermissions().then(function(res){
         var el = document.getElementById('fxmtPushState');
@@ -1001,16 +1027,20 @@ const inject = `
     };
   }
   function addAdminRow(){
-    if (!isAdminDevice() || document.getElementById('fxmtAdminPushRow')) return;
-    var anchor = document.getElementById('fxmtPushToggle') ||
-      document.querySelector("[data-account-action='download']");
-    if (!anchor || !anchor.parentNode) return;
+    if (!isAdminDevice()) return;
+    var existing = document.getElementById('fxmtAdminPushRow');
+    if (existing) {
+      insertAccountRow(existing, document.getElementById('fxmtPushToggle') || accountAnchor());
+      return;
+    }
+    var anchor = document.getElementById('fxmtPushToggle') || accountAnchor();
+    if (!anchor && !accountMenuList()) return;
     var row = document.createElement('button');
     row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtAdminPushRow';
     row.innerHTML = '<span class="account-menu-icon"><i class="fa-solid fa-paper-plane"></i></span>' +
       '<span class="account-menu-copy"><strong>إرسال إشعار</strong>' +
       '<small>للمستخدمين المحددين أو للكل</small></span>';
-    anchor.parentNode.insertBefore(row, anchor.nextSibling);
+    if (!insertAccountRow(row, anchor)) return;
     row.onclick = openAdminPush;
   }
   // ---- Bell sync: server notifications inside #notificationList ----
@@ -1266,8 +1296,8 @@ const inject = `
   }
   function safeNotifLink(link){
     var l = String(link || '').trim();
-    if (/^https:\/\/[^\s]+$/i.test(l)) return l;
-    if (/^fxmt:\/\/(Home|Markets|Assets|Sync|Account)$/.test(l)) return l;
+    if (l.indexOf('https://') === 0 && l.length > 8 && l.indexOf(' ') < 0) return l;
+    if (['fxmt://Home','fxmt://Markets','fxmt://Assets','fxmt://Sync','fxmt://Account'].indexOf(l) >= 0) return l;
     return '';
   }
   function openNotifLink(link){
@@ -1370,9 +1400,13 @@ const inject = `
     });
   }
   function addCenterRow(){
-    if (document.getElementById('fxmtCenterRow')) { updateCenterBadge(); return; }
-    var anchor = document.querySelector("[data-account-action='download']");
-    if (!anchor || !anchor.parentNode) return;
+    var existing = document.getElementById('fxmtCenterRow');
+    if (existing) {
+      insertAccountRow(existing, accountAnchor());
+      updateCenterBadge(); return;
+    }
+    var anchor = accountAnchor();
+    if (!anchor && !accountMenuList()) return;
     centerStyles();
     var row = document.createElement('button');
     row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtCenterRow';
@@ -1380,7 +1414,7 @@ const inject = `
       '<span class="account-menu-copy"><strong>مركز الإشعارات</strong>' +
       '<small>كل إشعاراتك وتفاصيلها</small></span>' +
       '<span id="fxmtCenterBadge" hidden></span>';
-    anchor.parentNode.insertBefore(row, anchor.nextSibling);
+    if (!insertAccountRow(row, anchor)) return;
     row.onclick = function(){ openNotificationCenter('', null); };
     updateCenterBadge();
   }
@@ -1415,7 +1449,40 @@ const inject = `
       renderBell(); applyBadge();
     }
   }, 60000);
-  function boot(){ addSettingsRow(); addCenterRow(); addAdminRow(); ensurePermissionAndRegister(); bellBoot(); }
+  var ensuringRows = false;
+  function ensureAccountRows(){
+    if (ensuringRows) return;
+    ensuringRows = true;
+    try {
+      // Order after «تحميل التطبيق»: center, notifications toggle, admin send.
+      try { addCenterRow(); } catch (e) {}
+      try { addSettingsRow(); } catch (e) {}
+      try { addAdminRow(); } catch (e) {}
+    } finally { ensuringRows = false; }
+  }
+  function boot(){
+    ensureAccountRows();
+    try { ensurePermissionAndRegister(); } catch (e) {}
+    try { bellBoot(); } catch (e) {}
+    // Platform may rerender the account drawer (login, theme, language):
+    // re-insert rows immediately instead of waiting for the heartbeat.
+    if (window.MutationObserver && document.body) {
+      var rowTimer = null;
+      new MutationObserver(function(){
+        if (ensuringRows) return;
+        if (document.getElementById('fxmtCenterRow') &&
+            document.getElementById('fxmtPushToggle') &&
+            (!isAdminDevice() || document.getElementById('fxmtAdminPushRow'))) return;
+        clearTimeout(rowTimer);
+        rowTimer = setTimeout(ensureAccountRows, 60);
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+    document.addEventListener('click', function(){
+      setTimeout(ensureAccountRows, 80);
+      setTimeout(ensureAccountRows, 450);
+    }, true);
+    setInterval(ensureAccountRows, 5000);
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   // v2.4.2: keep the device registered for the whole session, not just the
@@ -1423,7 +1490,7 @@ const inject = `
   // and the server row's last-seen/app-version feed the diagnostics.
   // sendToken throttles itself (30 min unless user/token changed).
   function heartbeat(){
-    addSettingsRow(); addCenterRow(); addAdminRow();
+    ensureAccountRows();
     ensurePermissionAndRegister();
     if (loggedIn()) {
       var bellWho = String(currentUser().username || currentUser().email || currentUser().id || '').toLowerCase();
@@ -1569,6 +1636,13 @@ const inject = `
 })();
 </script>
 `;
+// Fail the build if any injected script has a syntax error: a single
+// bad escape inside this template literal once silently killed the
+// whole push script (rows/center/bell vanished) in a published APK.
+for (const m of inject.matchAll(/<script id="(fxmt-[^"]+)">([\s\S]*?)<\/script>/g)) {
+  try { new Function(m[2]); }
+  catch (e) { throw new Error(`Injected script ${m[1]} has a syntax error: ${e.message}`); }
+}
 html = html.includes("</body>") ? html.replace("</body>", inject + "</body>") : html + inject;
 await writeFile(indexPath, html);
 console.log("injected Android safe-area + back-button fixes into www/index.html");
