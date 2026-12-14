@@ -101,3 +101,83 @@ if "fxmt-signing.keystore" not in gtext:
     gtext = re.sub(r"(\n\s*release \{\n)", r"\1            signingConfig signingConfigs.fxmt\n", gtext, count=1)
     gradle.write_text(gtext)
 print("fixed signing keystore applied")
+
+# Firebase Cloud Messaging (admin alerts for new deposit / withdrawal /
+# verification requests). The google-services Gradle plugin throws
+# "No matching client found for package name" at build time when the
+# config has no client entry for com.compsaan.fxmtadmin, so:
+#   1) Prefer admin/scripts/google-services.json (official config
+#      downloaded after registering the admin app in Firebase).
+#   2) Else use the repo-root scripts/google-services.json; if it only
+#      contains the main app (com.compsaan.fxmtglobal) client, add an
+#      admin client entry copied from it (same Firebase project, app id
+#      and API key) so the build succeeds and FCM can register.
+#      Registering com.compsaan.fxmtadmin in the Firebase console and
+#      dropping the official file at admin/scripts/google-services.json
+#      replaces this fallback automatically on the next build.
+import copy as _copy
+
+ADMIN_PACKAGE = "com.compsaan.fxmtadmin"
+_gs_candidates = [ROOT / "scripts/google-services.json",
+                  REPO / "scripts/google-services.json"]
+_gs_src = next((p for p in _gs_candidates if p.exists()), None)
+if _gs_src is not None:
+    _gs = json.loads(_gs_src.read_text())
+    _clients = _gs.get("client", [])
+    _packages = [c.get("client_info", {}).get("android_client_info", {})
+                 .get("package_name") for c in _clients]
+    if ADMIN_PACKAGE not in _packages and _clients:
+        _admin_client = _copy.deepcopy(_clients[0])
+        _admin_client["client_info"]["android_client_info"]["package_name"] = ADMIN_PACKAGE
+        _clients.append(_admin_client)
+        _gs["client"] = _clients
+        print("WARNING: google-services.json has no " + ADMIN_PACKAGE +
+              " client; synthesized one from the main app client. "
+              "Register the admin app in Firebase and save the official "
+              "file as admin/scripts/google-services.json.")
+    (ROOT / "android/app/google-services.json").write_text(
+        json.dumps(_gs, indent=2) + "\n")
+
+    _root_gradle = ROOT / "android/build.gradle"
+    _rg = _root_gradle.read_text()
+    if "com.google.gms:google-services" not in _rg:
+        _rg = _rg.replace(
+            "classpath 'com.android.tools.build:gradle:",
+            "classpath 'com.google.gms:google-services:4.4.2'\n        classpath 'com.android.tools.build:gradle:",
+            1,
+        )
+        _root_gradle.write_text(_rg)
+
+    _ag = gradle.read_text()
+    if "com.google.gms.google-services" not in _ag:
+        _ag = _ag.replace(
+            "apply plugin: 'com.android.application'",
+            "apply plugin: 'com.android.application'\napply plugin: 'com.google.gms.google-services'",
+            1,
+        )
+        gradle.write_text(_ag)
+    print("Firebase google-services applied for admin app")
+else:
+    print("WARNING: no google-services.json found; admin push disabled in this build")
+
+# Notification permission (Android 13+) + default FCM channel
+# «طلبات جديدة» (admin_requests), matching the channel the app creates
+# and the channel_id the backend sends admin alerts on.
+_manifest = ROOT / "android/app/src/main/AndroidManifest.xml"
+_mtext = _manifest.read_text()
+if "POST_NOTIFICATIONS" not in _mtext:
+    _mtext = _mtext.replace(
+        '<uses-permission android:name="android.permission.INTERNET" />',
+        '<uses-permission android:name="android.permission.INTERNET" />\n'
+        '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+        1,
+    )
+if "default_notification_channel_id" not in _mtext:
+    _mtext = re.sub(
+        r"(<application[^>]*>)",
+        '\\1\n        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="admin_requests" />',
+        _mtext,
+        count=1,
+    )
+_manifest.write_text(_mtext)
+print("POST_NOTIFICATIONS + default admin_requests channel applied")

@@ -84,7 +84,7 @@
 <div id="appView" class="hidden">
   <header>
     <h1>🔔 مدير إشعارات FXMT</h1>
-    <span class="ver">v1.0.5</span>
+    <span class="ver">v1.0.6</span>
     <button class="iconbtn" id="themeBtn" title="المظهر">◐</button>
   </header>
   <main>
@@ -177,8 +177,11 @@
           <div class="grow"><b>مسح سجل هذا الجهاز</b><p>يحذف سجل الإرسال المحفوظ محلياً فقط.</p></div>
           <button class="iconbtn" id="clearHistory">مسح</button>
         </div>
+        <div class="row">
+          <div class="grow"><b>تنبيهات الطلبات الجديدة</b><p id="pushStatus">جارٍ التحقق من حالة الإشعارات على هذا الجهاز…</p></div>
+        </div>
         <button class="ghost" id="logoutBtn">تسجيل الخروج (حذف كلمة السر من الجهاز)</button>
-        <p class="hint center">مدير إشعارات FXMT — v1.0.5</p>
+        <p class="hint center">مدير إشعارات FXMT — v1.0.6</p>
       </div>
     </section>
   </main>
@@ -204,6 +207,7 @@
   "use strict";
   var API = "https://script.google.com/macros/s/AKfycbwghouvy96CpKDUxUNIlDSYFFOacteOSxblynfEBnx-phH3aUu8pc2oKAtKBd0dIjseig/exec";
   var SECRET_KEY = "fxmt-admin-secret-v1";
+  var PUSH_TOKEN_KEY = "fxmt-admin-push-token-v1";
   var HISTORY_KEY = "fxmt-admin-history-v1";
   var THEME_KEY = "fxmt-admin-theme-v1";
   var $ = function(id){ return document.getElementById(id); };
@@ -247,6 +251,7 @@
     $("appView").classList.remove("hidden");
     renderHistory();
     loadAlertSettings();
+    registerAdminDevice();
   }
   function showLogin(){
     $("appView").classList.add("hidden");
@@ -291,6 +296,7 @@
   });
 
   $("logoutBtn").onclick = function(){
+    unregisterAdminDevice();
     secret = "";
     localStorage.removeItem(SECRET_KEY);
     showLogin();
@@ -675,7 +681,111 @@
   }
   $("refreshRequests").onclick = refreshRequests;
 
+  /* ---------- تنبيهات الطلبات الجديدة (Push) ----------
+   * إذن الإشعارات يُطلب بنافذة أندرويد الأصلية عند أول فتح للتطبيق
+   * (قبل تسجيل الدخول). رمز الجهاز يُرسل إلى الخادم فقط بعد تسجيل
+   * الدخول بكلمة سر الإدارة، ويُعاد إرساله عند تجدّد الرمز أو عند
+   * كل دخول، ويُلغى عند تسجيل الخروج. أي فشل هنا لا يعطّل التطبيق.
+   */
+  var pushToken = localStorage.getItem(PUSH_TOKEN_KEY) || "";
+  var pushRegistered = false;
+  function pushPlugin(){
+    return (window.Capacitor && window.Capacitor.Plugins &&
+      window.Capacitor.Plugins.PushNotifications) || null;
+  }
+  function setPushStatus(text){
+    var el = $("pushStatus");
+    if (el) el.textContent = text;
+  }
+  function registerAdminDevice(){
+    if (!secret || !pushToken) {
+      if (!secret) setPushStatus("سجّل الدخول بكلمة سر الإدارة لتفعيل تنبيهات الطلبات الجديدة على هذا الجهاز.");
+      return;
+    }
+    api({ action: "registerAdminPushToken", secret: secret, token: pushToken, platform: "android" }, 60000)
+      .then(function(res){
+        if (res && res.success) {
+          pushRegistered = true;
+          setPushStatus("مفعّلة ✅ سيصلك تنبيه فور وصول طلب إيداع أو سحب أو توثيق جديد.");
+        } else {
+          pushRegistered = false;
+          setPushStatus("لم تُفعّل بعد: الخادم لم يقبل تسجيل الجهاز. تأكد من تحديث كود الخادم ثم أعد فتح التطبيق.");
+        }
+      })
+      .catch(function(){
+        pushRegistered = false;
+        setPushStatus("لم تُفعّل بعد: تعذر الاتصال بالخادم لتسجيل الجهاز، وسيُعاد المحاولة عند فتح التطبيق.");
+      });
+  }
+  function unregisterAdminDevice(){
+    if (secret && pushToken) {
+      api({ action: "unregisterAdminPushToken", secret: secret, token: pushToken }, 30000)
+        .catch(function(){});
+    }
+    pushRegistered = false;
+  }
+  function openTab(name){
+    document.querySelectorAll("nav button").forEach(function(b){
+      if (b.dataset.tab === name) b.click();
+    });
+  }
+  function initPush(){
+    var Push = pushPlugin();
+    if (!Push) {
+      setPushStatus("الإشعارات غير متاحة في هذه النسخة من التطبيق.");
+      return;
+    }
+    try {
+      if (Push.createChannel) {
+        Push.createChannel({
+          id: "admin_requests", name: "طلبات جديدة",
+          description: "تنبيه فوري عند وصول طلب إيداع أو سحب أو توثيق جديد",
+          importance: 5, visibility: 1, vibration: true
+        }).catch(function(){});
+      }
+      Push.addListener("registration", function(t){
+        if (t && t.value) {
+          pushToken = t.value;
+          localStorage.setItem(PUSH_TOKEN_KEY, pushToken);
+          registerAdminDevice();
+        }
+      });
+      Push.addListener("registrationError", function(){
+        pushRegistered = false;
+        setPushStatus("تعذر تسجيل الجهاز للإشعارات. تحقق من اتصال الإنترنت وأعد فتح التطبيق.");
+      });
+      Push.addListener("pushNotificationReceived", function(n){
+        if (n && (n.title || n.body)) toast(((n.title || "") + " — " + (n.body || "")).trim());
+        var type = n && n.data && n.data.type;
+        if (type === "admin_verification" && !$("tab-verify").classList.contains("hidden")) refreshVerify();
+        if ((type === "admin_deposit" || type === "admin_withdrawal") &&
+            !$("tab-requests").classList.contains("hidden")) refreshRequests();
+      });
+      Push.addListener("pushNotificationActionPerformed", function(a){
+        var type = a && a.notification && a.notification.data && a.notification.data.type;
+        if (!secret) return;
+        if (type === "admin_verification") openTab("verify");
+        else if (type === "admin_deposit" || type === "admin_withdrawal") openTab("requests");
+      });
+      Push.checkPermissions().then(function(st){
+        if (st && st.receive === "granted") return Push.register();
+        if (st && (st.receive === "prompt" || st.receive === "prompt-with-rationale")) {
+          return Push.requestPermissions().then(function(r){
+            if (r && r.receive === "granted") return Push.register();
+            setPushStatus("الإشعارات غير مسموحة لهذا التطبيق. فعّلها من إعدادات أندرويد ← التطبيقات ← مدير إشعارات FXMT ← الإشعارات.");
+          });
+        }
+        setPushStatus("الإشعارات غير مسموحة لهذا التطبيق. فعّلها من إعدادات أندرويد ← التطبيقات ← مدير إشعارات FXMT ← الإشعارات.");
+      }).catch(function(){
+        setPushStatus("تعذر التحقق من إذن الإشعارات على هذا الجهاز.");
+      });
+    } catch (e) {
+      setPushStatus("تعذر تهيئة الإشعارات على هذا الجهاز.");
+    }
+  }
+
   if (secret) showApp(); else showLogin();
+  initPush();
 })();
 </script>
 </body>
