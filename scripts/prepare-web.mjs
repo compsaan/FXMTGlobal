@@ -204,6 +204,11 @@ const inject = `
   #identityVerificationLayer .iv-document-option{min-height:52px;border-radius:14px;font-size:14.5px;font-weight:750;padding:10px 12px}
   #identityVerificationLayer .iv-document-trigger-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:rgba(183,92,255,.16);color:#e4baff;font-size:17px}
   #identityVerificationLayer .iv-country-empty{font-size:13.5px;padding:26px 10px}
+  #identityVerificationLayer .iv-country-option-flag,#identityVerificationLayer .iv-country-flag{position:relative;flex:none;white-space:nowrap;overflow:hidden;line-height:1}
+  #identityVerificationLayer .iv-country-option-flag img.fxmt-flag-img,#identityVerificationLayer .iv-country-flag img.fxmt-flag-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  #identityVerificationLayer .fxmt-flag-code{font-size:12px;font-weight:900;letter-spacing:.05em;direction:ltr}
+  #identityVerificationLayer .iv-country-option-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #identityVerificationLayer .iv-country-option-code,#identityVerificationLayer .iv-country-option-check,#identityVerificationLayer .iv-country-chevron{flex:none}
   html[data-assets-theme="light"] #identityVerificationLayer .iv-country-menu-heading{color:#111}
   html[data-assets-theme="light"] #identityVerificationLayer .iv-country-search input{background:#f7f8fa;border:1.5px solid #dfe3e8;color:#111}
   html[data-assets-theme="light"] #identityVerificationLayer .iv-country-option{color:#222}
@@ -1083,33 +1088,45 @@ const inject = `
   // inputs have no capture attribute); offer camera or gallery instead.
   // The gallery path and the platform change-handler stay untouched.
 
-  // Flag emoji render as plain letters on some Android fonts; swap in
-  // real flag images (emoji stays as fallback if the image fails).
-  function flagImg(code){
-    var img = document.createElement('img');
+  // Real flag icon images, exactly one per country. The platform puts a
+  // flag emoji in each slot; on some Android fonts it renders as stacked
+  // letters, and appending an <img> beside it showed both. Replace the
+  // slot content entirely; if the image cannot load (offline), fall back
+  // to the two-letter country code as plain text.
+  function setFlag(slot, code){
+    if (!slot) return;
+    code = String(code || '').toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code)) return;
+    var img = slot.querySelector('img.fxmt-flag-img');
+    if (slot.getAttribute('data-fxmt-flag') === code && img) return;
+    slot.setAttribute('data-fxmt-flag', code);
+    slot.textContent = '';
+    img = document.createElement('img');
+    img.className = 'fxmt-flag-img';
     img.alt = '';
     img.loading = 'lazy';
+    img.decoding = 'async';
+    img.onerror = function(){
+      if (slot.getAttribute('data-fxmt-flag') !== code) return;
+      slot.textContent = code;
+      slot.classList.add('fxmt-flag-code');
+    };
     img.src = 'https://flagcdn.com/w80/' + code.toLowerCase() + '.png';
-    img.onerror = function(){ img.remove(); };
-    return img;
+    slot.classList.remove('fxmt-flag-code');
+    slot.appendChild(img);
   }
   function decorateFlags(){
     document.querySelectorAll('#identityVerificationLayer .iv-country-option').forEach(function(opt){
-      var code = opt.getAttribute('data-code') || '';
-      var slot = opt.querySelector('.iv-country-option-flag');
-      if (!slot || !/^[A-Za-z]{2}$/.test(code) || slot.getAttribute('data-fxmt-flag') === code) return;
-      slot.setAttribute('data-fxmt-flag', code);
-      slot.appendChild(flagImg(code));
+      setFlag(opt.querySelector('.iv-country-option-flag'), opt.getAttribute('data-code'));
     });
-    var trigger = document.getElementById('ivCountryFlag');
     var codeEl = document.getElementById('ivCountryCode');
     var code = codeEl ? codeEl.textContent.trim() : '';
-    if (trigger && /^[A-Za-z]{2}$/.test(code) && trigger.getAttribute('data-fxmt-flag') !== code) {
-      trigger.setAttribute('data-fxmt-flag', code);
-      trigger.appendChild(flagImg(code));
-    } else if (trigger && !/^[A-Za-z]{2}$/.test(code) && trigger.getAttribute('data-fxmt-flag')) {
+    var trigger = document.getElementById('ivCountryFlag');
+    if (/^[A-Za-z]{2}$/.test(code)) setFlag(trigger, code);
+    else if (trigger && trigger.getAttribute('data-fxmt-flag')) {
       trigger.removeAttribute('data-fxmt-flag');
-      var old = trigger.querySelector('img'); if (old) old.remove();
+      trigger.classList.remove('fxmt-flag-code');
+      trigger.textContent = '\uD83C\uDF10';
     }
   }
   var layer = document.getElementById('identityVerificationLayer');
