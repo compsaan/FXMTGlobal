@@ -178,6 +178,14 @@
         </div>
         <p class="hint" id="alertsMsg"></p>
       </div>
+      <div class="card">
+        <b>📡 تشخيص وصول الإشعارات</b>
+        <p class="hint">الإشعار يصل فقط للأجهزة المسجلة هنا. الجهاز غير المسجل لم يثبّت التطبيق أو لم يحدّثه أو لم يسمح بالإشعارات أو لم يفتحه بعد التحديث.</p>
+        <div id="diagBox"><p class="hint">جارٍ جلب بيانات الأجهزة…</p></div>
+        <button class="ghost" id="refreshDiag">تحديث التشخيص</button>
+        <button class="ghost" id="testPushBtn">إرسال إشعار تجريبي لكل الأجهزة</button>
+        <p class="hint" id="testPushMsg"></p>
+      </div>
     </section>
 
     <section id="tab-verify" class="hidden">
@@ -218,7 +226,7 @@
           <div class="grow"><b>تنبيهات الطلبات الجديدة</b><p id="pushStatus">جارٍ التحقق من حالة الإشعارات على هذا الجهاز…</p></div>
         </div>
         <button class="ghost" id="logoutBtn">تسجيل الخروج (حذف كلمة السر من الجهاز)</button>
-        <p class="hint center">مدير إشعارات FXMT — v1.0.8</p>
+        <p class="hint center">مدير إشعارات FXMT — v1.1.1</p>
       </div>
     </section>
   </main>
@@ -351,6 +359,7 @@
       if (btn.dataset.tab === "history") refreshHistory();
       if (btn.dataset.tab === "verify") refreshVerify();
       if (btn.dataset.tab === "requests") refreshRequests();
+      if (btn.dataset.tab === "alerts") { loadAlertSettings(); loadDiagnostics(); }
     };
   });
 
@@ -603,6 +612,70 @@
   }
   $("coinToggle").onchange = saveAlertSettings;
   $("sessionToggle").onchange = saveAlertSettings;
+
+  function loadDiagnostics(){
+    var box = $("diagBox");
+    api({ action: "adminPushDiagnostics", secret: secret }, 60000)
+      .then(function(res){
+        if (!res || !res.success) {
+          box.innerHTML = '<p class="hint">التشخيص يحتاج تحديث ملفي السكربت في Apps Script ونشر إصدار جديد أولاً.</p>';
+          return;
+        }
+        var versions = Object.keys(res.versions || {}).map(function(v){
+          return esc(v) + ': ' + res.versions[v];
+        }).join(' · ');
+        var html = '<div class="logitem"><b>الأجهزة المسجلة: ' + res.totalDevices + '</b>' +
+          '<p>مستخدمون مرتبطون: ' + res.uniqueUsers + ' · أجهزة بلا حساب: ' + res.anonymousDevices +
+          ' · أجهزة إدارة: ' + res.adminDevices + '</p>' +
+          '<p>ظهرت آخر 24 ساعة: ' + res.seen24h + ' · آخر 7 أيام: ' + res.seen7d +
+          ' · قديمة/خاملة: ' + res.stale + '</p>' +
+          '<p>إصدارات التطبيق: ' + versions + '</p>' +
+          '<p>تنبيهات الجلسات: ' + (res.sessionAlertsEnabled ? 'مفعّلة ✅' : 'متوقفة ⛔') +
+          ' · تنبيهات العملات: ' + (res.coinAlertsEnabled ? 'مفعّلة ✅' : 'متوقفة ⛔') + '</p></div>';
+        (res.recentDeliveries || []).forEach(function(d){
+          var when = d.at ? new Date(d.at).toLocaleString("ar") : "";
+          html += '<div class="logitem"><b>' + esc(d.title) + '</b>' +
+            '<p>أجهزة: ' + d.devices + ' · وصل FCM: ' + d.sent + ' · فشل: ' + d.failed +
+            (d.pruned ? ' · حُذف ميت: ' + d.pruned : '') +
+            (d.failed ? ' · الأخطاء: ' + esc(d.errors) : '') + '</p>' +
+            '<small>' + esc(when) + '</small></div>';
+        });
+        html += '<p class="hint">أحدث الأجهزة المسجلة:</p>';
+        (res.devices || []).slice(0, 20).forEach(function(d){
+          var when = d.updatedAt ? new Date(d.updatedAt).toLocaleString("ar") : "—";
+          html += '<div class="logitem"><b>' + esc(d.username) + '</b>' +
+            '<span class="badge">v' + esc(d.appVersion) + '</span>' +
+            '<p>آخر ظهور: ' + esc(when) + '</p></div>';
+        });
+        box.innerHTML = html;
+      })
+      .catch(function(){
+        box.innerHTML = '<p class="hint">تعذر جلب بيانات التشخيص من الخادم.</p>';
+      });
+  }
+  $("refreshDiag").onclick = loadDiagnostics;
+  $("testPushBtn").onclick = function(){
+    var btn = $("testPushBtn");
+    btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
+    $("testPushMsg").textContent = "";
+    api({ action: "adminTestPush", secret: secret }, 120000)
+      .then(function(res){
+        btn.disabled = false; btn.textContent = "إرسال إشعار تجريبي لكل الأجهزة";
+        if (res && res.success) {
+          $("testPushMsg").textContent = "أجهزة مسجلة: " + res.devices +
+            " · قبل FCM: " + res.sent + " · فشل: " + res.failed +
+            (res.failed ? " · الأخطاء: " + JSON.stringify(res.errors || {}) : "") +
+            ". من لم يصله رغم نجاح FCM فمشكلته في جهازه (بطارية/خلفية/خدمات Google).";
+          loadDiagnostics();
+        } else {
+          $("testPushMsg").textContent = "الإرسال التجريبي يحتاج تحديث ملفي السكربت ونشر إصدار جديد أولاً.";
+        }
+      })
+      .catch(function(){
+        btn.disabled = false; btn.textContent = "إرسال إشعار تجريبي لكل الأجهزة";
+        $("testPushMsg").textContent = "تعذر الاتصال بالخادم.";
+      });
+  };
 
 
   function refreshVerify(){
