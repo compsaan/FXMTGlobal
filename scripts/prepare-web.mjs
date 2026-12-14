@@ -789,10 +789,7 @@ const inject = `
         title: n.title || 'FXMT Global',
         body: n.body || '',
         channelId: channel,
-        smallIcon: 'ic_stat_fxmt',
-        largeIcon: 'ic_notification_large',
-        iconColor: '#9355E8',
-        extra: data
+        extra: Object.assign({}, data, { title: n.title || '', body: n.body || '' })
       }] }).catch(function(){});
     } catch (e) {}
   }
@@ -806,28 +803,14 @@ const inject = `
   if (Local && Local.addListener) {
     Local.addListener('localNotificationActionPerformed', function(ev){
       var data = (ev && ev.notification && ev.notification.extra) || {};
-      var type = String(data.type || data.channel || 'general');
-      var nav = { prices: 'Markets', transactions: 'Assets', sessions: 'Sync',
-        deposit: 'Assets', withdraw: 'Assets', session: 'Sync', price: 'Markets' }[type] || 'Home';
-      var tries = 0;
-      (function go(){
-        var el = document.querySelector('[data-nav="' + nav + '"]');
-        if (el) { el.click(); return; }
-        if (++tries < 20) setTimeout(go, 500);
-      })();
+      openNotificationCenter(data.eventId || '', data);
     });
   }
   Push.addListener('pushNotificationActionPerformed', function(ev){
-    var data = (ev && ev.notification && ev.notification.data) || {};
-    var type = String(data.type || data.channel || 'general');
-    var nav = { prices: 'Markets', transactions: 'Assets', sessions: 'Sync',
-      deposit: 'Assets', withdraw: 'Assets', session: 'Sync', price: 'Markets' }[type] || 'Home';
-    var tries = 0;
-    (function go(){
-      var el = document.querySelector('[data-nav="' + nav + '"]');
-      if (el) { el.click(); return; }
-      if (++tries < 20) setTimeout(go, 500);
-    })();
+    var n = (ev && ev.notification) || {};
+    var data = Object.assign({}, n.data || {},
+      { title: n.title || '', body: n.body || '' });
+    openNotificationCenter(data.eventId || '', data);
   });
   // Ask for the native notification permission immediately on first
   // app open after install, before login (owner request). Native
@@ -1173,7 +1156,7 @@ const inject = `
         });
         bellItems = items;
         bellUnread = items.filter(function(n){ return !n.read; }).length;
-        observeBell(); renderBell(); applyBadge(); reconcileBell();
+        observeBell(); renderBell(); applyBadge(); updateCenterBadge(); reconcileBell();
       })
       .catch(function(){ bellFetching = false; });
   }
@@ -1185,9 +1168,191 @@ const inject = `
     });
     if (!changed) return;
     bellUnread = bellItems.filter(function(n){ return !n.read; }).length;
-    renderBell(); applyBadge();
+    renderBell(); applyBadge(); updateCenterBadge();
     fetchRetry(bellPayload('markNotificationsRead',
       ids ? { ids: ids } : { all: true }), null, 2, 30000).catch(function(){});
+  }
+
+  // ---- Notification center (مركز الإشعارات) in Account ----
+  var centerFilter = 'all', centerOpenId = '';
+  function centerStyles(){
+    if (document.getElementById('fxmt-center-style')) return;
+    var st = document.createElement('style'); st.id = 'fxmt-center-style';
+    st.textContent =
+      '#fxmt-center{position:fixed;inset:0;z-index:2147483646;direction:rtl;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
+      '#fxmt-center .sheet{width:100%;max-width:520px;max-height:92vh;display:flex;flex-direction:column;color:#fff7ff;background:#1d102f;border:1px solid rgba(218,139,255,.3);border-radius:26px 26px 0 0;box-shadow:0 -24px 56px rgba(0,0,0,.55);padding:16px 16px calc(16px + env(safe-area-inset-bottom))}' +
+      '#fxmt-center .head{display:flex;align-items:center;gap:10px}' +
+      '#fxmt-center h2{margin:0;font-size:19px;font-weight:900;flex:1}' +
+      '#fxmt-center .x{width:36px;height:36px;border-radius:12px;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:inherit;font-size:16px}' +
+      '#fxmt-center .readall{border:0;background:none;color:#e9b8ff;font-weight:800;font-size:13px;font-family:inherit}' +
+      '#fxmt-center .chips{display:flex;gap:7px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}' +
+      '#fxmt-center .chip{flex:0 0 auto;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:inherit;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:800;font-family:inherit}' +
+      '#fxmt-center .chip.on{background:linear-gradient(135deg,#8b3dff,#e93fd8);border-color:transparent;color:#fff}' +
+      '#fxmt-center .list{overflow-y:auto;padding-top:8px}' +
+      '#fxmt-center .item{width:100%;text-align:right;display:flex;gap:10px;padding:12px;border:1px solid rgba(218,139,255,.18);background:rgba(255,255,255,.045);color:inherit;border-radius:18px;margin-bottom:9px;font-family:inherit;box-sizing:border-box}' +
+      '#fxmt-center .item.unread{border-color:rgba(233,63,216,.55)}' +
+      '#fxmt-center .ic{flex:0 0 40px;width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:rgba(139,61,255,.22);color:#e9b8ff}' +
+      '#fxmt-center .copy{flex:1;min-width:0}' +
+      '#fxmt-center .t{font-weight:900;font-size:14px;line-height:1.4}' +
+      '#fxmt-center .b{font-size:13px;line-height:1.55;opacity:.86;word-break:break-word;margin-top:2px}' +
+      '#fxmt-center .d{font-size:11.5px;opacity:.6;margin-top:4px}' +
+      '#fxmt-center .dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#e93fd8;margin-top:6px}' +
+      '#fxmt-center .detail{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(218,139,255,.3)}' +
+      '#fxmt-center .linkbtn{display:inline-block;margin-top:9px;border:0;border-radius:12px;padding:9px 16px;background:linear-gradient(135deg,#8b3dff,#e93fd8);color:#fff;font-weight:900;font-size:13px;font-family:inherit}' +
+      '#fxmt-center .empty{text-align:center;opacity:.65;padding:34px 0;font-size:14px}' +
+      'html[data-assets-theme="light"] #fxmt-center{background:rgba(15,23,42,.45)}' +
+      'html[data-assets-theme="light"] #fxmt-center .sheet{color:#111;background:#fff;border-color:#eceef0;box-shadow:0 -24px 56px rgba(15,23,42,.22)}' +
+      'html[data-assets-theme="light"] #fxmt-center .x{border-color:#eceef0;background:#f2f4f3}' +
+      'html[data-assets-theme="light"] #fxmt-center .readall{color:#0147ff}' +
+      'html[data-assets-theme="light"] #fxmt-center .chip{border-color:#e3e6ea;background:#f2f4f3}' +
+      'html[data-assets-theme="light"] #fxmt-center .chip.on{background:#0147ff;color:#fff;border-color:transparent}' +
+      'html[data-assets-theme="light"] #fxmt-center .item{border-color:#eceef0;background:#fbfbfc}' +
+      'html[data-assets-theme="light"] #fxmt-center .item.unread{border-color:#bcd2ff;background:#f4f8ff}' +
+      'html[data-assets-theme="light"] #fxmt-center .ic{background:#eef3ff;color:#0147ff}' +
+      'html[data-assets-theme="light"] #fxmt-center .dot{background:#0147ff}' +
+      'html[data-assets-theme="light"] #fxmt-center .detail{border-top-color:#e3e6ea}' +
+      'html[data-assets-theme="light"] #fxmt-center .linkbtn{background:#0147ff}' +
+      '#fxmtCenterBadge{background:#e93fd8;color:#fff;border-radius:999px;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;padding:0 6px}' +
+      'html[data-assets-theme="light"] #fxmtCenterBadge{background:#0147ff}';
+    document.head.appendChild(st);
+  }
+  function centerTypeLabel(type){
+    return { deposit:'إيداع', withdraw:'سحب', transfer:'تحويل داخلي',
+      transactions:'معاملة', verification:'توثيق', identity:'توثيق',
+      login:'تسجيل دخول', security:'أمان', session:'جلسة تزامن',
+      sessions:'جلسة تزامن', price:'تنبيه سعر', prices:'تنبيه سعر' }[type] || 'إشعار عام';
+  }
+  function centerGroup(type){
+    if (['deposit','withdraw','transfer','transactions'].indexOf(type) >= 0) return 'transactions';
+    if (['price','prices'].indexOf(type) >= 0) return 'prices';
+    if (['session','sessions'].indexOf(type) >= 0) return 'sessions';
+    return 'general';
+  }
+  function safeNotifLink(link){
+    var l = String(link || '').trim();
+    if (/^https:\/\/[^\s]+$/i.test(l)) return l;
+    if (/^fxmt:\/\/(Home|Markets|Assets|Sync|Account)$/.test(l)) return l;
+    return '';
+  }
+  function openNotifLink(link){
+    var l = safeNotifLink(link);
+    if (!l) return;
+    if (l.indexOf('fxmt://') === 0) {
+      closeNotificationCenter();
+      var nav = l.slice(7);
+      var el = document.querySelector('[data-nav="' + nav + '"]');
+      if (el) el.click();
+      return;
+    }
+    var Browser = Cap.Plugins && Cap.Plugins.Browser;
+    if (Browser && Browser.open) Browser.open({ url: l }).catch(function(){});
+    else window.open(l, '_blank');
+  }
+  function renderCenter(){
+    var box = document.getElementById('fxmt-center');
+    if (!box) return;
+    var filters = [['all','الكل'],['unread','غير المقروء'],
+      ['transactions','معاملات'],['prices','أسعار'],
+      ['sessions','جلسات'],['general','عام']];
+    var items = bellItems.filter(function(n){
+      if (centerFilter === 'all') return true;
+      if (centerFilter === 'unread') return !n.read;
+      return centerGroup(String(n.type || 'general')) === centerFilter;
+    });
+    var html = '<div class="sheet"><div class="head"><h2>مركز الإشعارات</h2>' +
+      (bellUnread ? '<button class="readall" data-act="readall">قراءة الكل</button>' : '') +
+      '<button class="x" data-act="close" aria-label="إغلاق">✕</button></div>' +
+      '<div class="chips">' + filters.map(function(f){
+        return '<button class="chip' + (centerFilter === f[0] ? ' on' : '') +
+          '" data-filter="' + f[0] + '">' + f[1] + '</button>';
+      }).join('') + '</div><div class="list">';
+    if (!items.length) html += '<div class="empty">لا توجد إشعارات هنا بعد</div>';
+    html += items.map(function(n){
+      var type = String(n.type || 'general');
+      var open = centerOpenId && String(n.id) === centerOpenId;
+      var link = safeNotifLink(n.link);
+      return '<button class="item' + (n.read ? '' : ' unread') + '" data-id="' +
+        bellEsc(n.id) + '"><span class="ic"><i class="fa-solid ' + bellIcon(type) +
+        '"></i></span><span class="copy"><span class="t">' + bellEsc(n.title) +
+        '</span><span class="b" style="display:block">' + bellEsc(n.body) + '</span>' +
+        '<span class="d" style="display:block">' + bellEsc(centerTypeLabel(type)) +
+        ' · ' + bellEsc(bellDate(n.createdAt)) + '</span>' +
+        (open ? '<span class="detail" style="display:block"><span class="b" style="display:block">' +
+          bellEsc(n.body) + '</span><span class="d" style="display:block">' +
+          bellEsc(bellDate(n.createdAt)) + '</span>' +
+          (link ? '<span class="linkbtn" data-link="' + bellEsc(link) + '">فتح الرابط</span>' : '') +
+          '</span>' : '') +
+        '</span>' + (n.read ? '' : '<span class="dot"></span>') + '</button>';
+    }).join('');
+    box.innerHTML = html + '</div></div>';
+  }
+  function closeNotificationCenter(){
+    var box = document.getElementById('fxmt-center');
+    if (box) box.remove();
+    centerOpenId = '';
+  }
+  function openNotificationCenter(eventId, data){
+    centerStyles();
+    var box = document.getElementById('fxmt-center');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'fxmt-center';
+      document.body.appendChild(box);
+      box.addEventListener('click', function(e){
+        if (e.target === box) { closeNotificationCenter(); return; }
+        var linkEl = e.target.closest && e.target.closest('[data-link]');
+        if (linkEl) { e.stopPropagation(); openNotifLink(linkEl.getAttribute('data-link')); return; }
+        var act = e.target.closest && e.target.closest('[data-act]');
+        if (act) {
+          if (act.getAttribute('data-act') === 'close') closeNotificationCenter();
+          else { markBellRead(null); setTimeout(renderCenter, 50); }
+          return;
+        }
+        var chip = e.target.closest && e.target.closest('[data-filter]');
+        if (chip) { centerFilter = chip.getAttribute('data-filter'); renderCenter(); return; }
+        var item = e.target.closest && e.target.closest('.item');
+        if (item) {
+          var id = item.getAttribute('data-id');
+          centerOpenId = centerOpenId === id ? '' : id;
+          if (centerOpenId) markBellRead([id]);
+          renderCenter();
+        }
+      });
+    }
+    centerFilter = 'all';
+    centerOpenId = eventId ? String(eventId) : '';
+    renderCenter();
+    fetchBell().then(function(){
+      if (centerOpenId && !bellItems.some(function(n){
+          return String(n.id) === centerOpenId; }) && data && (data.title || data.body)) {
+        bellItems.unshift({ id: centerOpenId, title: data.title || 'FXMT Global',
+          body: data.body || '', type: data.type || data.channel || 'general',
+          createdAt: new Date().toISOString(), read: false,
+          link: safeNotifLink(data.link) });
+      }
+      if (centerOpenId) markBellRead([centerOpenId]);
+      renderCenter();
+    });
+  }
+  function addCenterRow(){
+    if (document.getElementById('fxmtCenterRow')) { updateCenterBadge(); return; }
+    var anchor = document.querySelector("[data-account-action='download']");
+    if (!anchor || !anchor.parentNode) return;
+    centerStyles();
+    var row = document.createElement('button');
+    row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtCenterRow';
+    row.innerHTML = '<span class="account-menu-icon"><i class="fa-solid fa-inbox"></i></span>' +
+      '<span class="account-menu-copy"><strong>مركز الإشعارات</strong>' +
+      '<small>كل إشعاراتك وتفاصيلها</small></span>' +
+      '<span id="fxmtCenterBadge" hidden></span>';
+    anchor.parentNode.insertBefore(row, anchor.nextSibling);
+    row.onclick = function(){ openNotificationCenter('', null); };
+    updateCenterBadge();
+  }
+  function updateCenterBadge(){
+    var b = document.getElementById('fxmtCenterBadge');
+    if (!b) return;
+    b.hidden = !bellUnread;
+    b.textContent = bellUnread > 9 ? '9+' : String(bellUnread);
   }
   function bellBoot(){
     observeBell();
@@ -1199,15 +1364,12 @@ const inject = `
   document.addEventListener('click', function(e){
     if (!e.target || !e.target.closest) return;
     if (e.target.closest('#notificationButton')) {
-      fetchBell().then(function(){
-        if (bellMarkTimer) clearTimeout(bellMarkTimer);
-        bellMarkTimer = setTimeout(function(){ markBellRead(null); }, 1500);
-      });
+      fetchBell();
     } else if (e.target.closest('#notificationReadAll')) {
       markBellRead(null);
     } else {
       var item = e.target.closest('.fxmt-server-notif');
-      if (item) markBellRead([item.getAttribute('data-server-id')]);
+      if (item) openNotificationCenter(item.getAttribute('data-server-id'), null);
     }
   }, true);
   setInterval(function(){
@@ -1217,13 +1379,13 @@ const inject = `
       renderBell(); applyBadge();
     }
   }, 60000);
-  function boot(){ addSettingsRow(); addAdminRow(); ensurePermissionAndRegister(); bellBoot(); }
+  function boot(){ addSettingsRow(); addCenterRow(); addAdminRow(); ensurePermissionAndRegister(); bellBoot(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
   // Login may complete after boot; re-check periodically (cheap, idempotent).
   var checks = 0;
   var iv = setInterval(function(){
-    addSettingsRow(); addAdminRow();
+    addSettingsRow(); addCenterRow(); addAdminRow();
     if (loggedIn()) {
       ensurePermissionAndRegister();
       var bellWho = String(currentUser().username || currentUser().email || currentUser().id || '').toLowerCase();
