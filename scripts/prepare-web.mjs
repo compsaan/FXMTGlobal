@@ -1256,7 +1256,7 @@ const inject = `
       '#fxmt-center .top{flex:0 0 auto;background:rgba(29,16,47,.96);border-bottom:1px solid rgba(218,139,255,.16);padding:calc(env(safe-area-inset-top) + 10px) 16px 4px}' +
       '#fxmt-center .head{display:flex;align-items:center;gap:10px;min-height:44px}' +
       '#fxmt-center h2{margin:0;font-size:20px;font-weight:900;flex:1;letter-spacing:-.2px}' +
-      '#fxmt-center .x{flex:0 0 40px;width:40px;height:40px;border-radius:13px;border:1px solid rgba(218,139,255,.3);background:rgba(255,255,255,.06);color:inherit;font-size:19px;display:flex;align-items:center;justify-content:center}' +
+      '#fxmt-center .x{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(218,139,255,.38);background:linear-gradient(145deg,rgba(139,61,255,.32),rgba(233,63,216,.16));color:#f3d9ff;box-shadow:0 4px 14px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,background .12s ease}#fxmt-center .x:active{transform:scale(.92)}#fxmt-center .x svg{display:block}' +
       '#fxmt-center .readall{border:0;background:none;color:#e9b8ff;font-weight:800;font-size:13px;font-family:inherit}' +
       '#fxmt-center .chips{display:flex;gap:7px;overflow-x:auto;padding:10px 0 10px;scrollbar-width:none}' +
       '#fxmt-center .chip{flex:0 0 auto;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:inherit;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:800;font-family:inherit}' +
@@ -1276,7 +1276,7 @@ const inject = `
       'html[data-assets-theme="light"] #fxmt-center{background:#f6f7f9}' +
       'html[data-assets-theme="light"] #fxmt-center .sheet{color:#111;background:#f6f7f9}' +
       'html[data-assets-theme="light"] #fxmt-center .top{background:#fff;border-bottom-color:#eceef0}' +
-      'html[data-assets-theme="light"] #fxmt-center .x{border-color:#eceef0;background:#f2f4f3}' +
+      'html[data-assets-theme="light"] #fxmt-center .x{border-color:#dbe6ff;background:linear-gradient(145deg,#eef3ff,#e2ebff);color:#0147ff;box-shadow:0 3px 10px rgba(1,71,255,.13),inset 0 1px 0 #fff}' +
       'html[data-assets-theme="light"] #fxmt-center .readall{color:#0147ff}' +
       'html[data-assets-theme="light"] #fxmt-center .chip{border-color:#e3e6ea;background:#f2f4f3}' +
       'html[data-assets-theme="light"] #fxmt-center .chip.on{background:#0147ff;color:#fff;border-color:transparent}' +
@@ -1347,7 +1347,7 @@ const inject = `
       return centerGroup(String(n.type || 'general')) === centerFilter;
     });
     var html = '<div class="sheet"><div class="top"><div class="head">' +
-      '<button class="x" data-act="close" aria-label="رجوع">→</button><h2>مركز الإشعارات</h2>' +
+      '<button class="x" data-act="close" aria-label="رجوع"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 4.5 16.5 12l-7 7.5" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>مركز الإشعارات</h2>' +
       (bellUnread ? '<button class="readall" data-act="readall">قراءة الكل</button>' : '') +
       '</div>' +
       '<div class="chips">' + filters.map(function(f){
