@@ -1,6 +1,6 @@
 {
   "name": "fxmt-global",
-  "version": "2.3.4",
+  "version": "2.3.5",
   "private": true,
   "description": "FXMT Global Android app (Capacitor wrapper around the FXMT platform)",
   "scripts": {
@@ -17,6 +17,7 @@
     "@capacitor/camera": "^7.0.5",
     "@capacitor/core": "^7.4.0",
     "@capacitor/filesystem": "^7.1.9",
+    "@capacitor/local-notifications": "^7.0.7",
     "@capacitor/push-notifications": "^7.0.0",
     "@capacitor/status-bar": "^7.0.0"
   },

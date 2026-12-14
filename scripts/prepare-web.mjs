@@ -648,6 +648,7 @@ const inject = `
   var Cap = window.Capacitor;
   if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
   var Push = Cap.Plugins && Cap.Plugins.PushNotifications;
+  var Local = Cap.Plugins && Cap.Plugins.LocalNotifications;
   if (!Push) return;
   var API = 'https://script.google.com/macros/s/AKfycbwghouvy96CpKDUxUNIlDSYFFOacteOSxblynfEBnx-phH3aUu8pc2oKAtKBd0dIjseig/exec';
   var TOKEN_KEY = 'fxmt-push-token-v1', ENABLED_KEY = 'fxmt-push-enabled-v1',
@@ -736,14 +737,50 @@ const inject = `
     if (lsGet(SENT_KEY) !== token + '|' + (u.id || u.username || u.email)) sendToken(token);
   });
   Push.addListener('registrationError', function(){ registering = false; });
+  // FCM notification messages arriving while the app is in the
+  // foreground are NOT shown by Android in the tray/lock screen;
+  // Capacitor only emits pushNotificationReceived. Login alerts
+  // always arrive in the foreground, so re-post every foreground
+  // push as a real system notification (same channel) so the user
+  // also gets the external notification, not only bell + toast.
+  function showSystemNotification(n){
+    if (!Local || !Local.schedule) return;
+    var data = (n && n.data) || {};
+    var channel = String(data.channel || data.type || 'general');
+    if (['prices','transactions','sessions','general'].indexOf(channel) < 0)
+      channel = 'general';
+    try {
+      Local.schedule({ notifications: [{
+        id: Math.floor(Math.random() * 2000000000),
+        title: n.title || 'FXMT Global',
+        body: n.body || '',
+        channelId: channel,
+        extra: data
+      }] }).catch(function(){});
+    } catch (e) {}
+  }
   Push.addListener('pushNotificationReceived', function(n){
     if (!n) return;
     var title = n.title || 'FXMT Global', body = n.body || '';
     toast(body ? title + ' — ' + body : title);
- 
+    showSystemNotification(n);
     // Server stored it in the bell before sending; refresh shortly.
     setTimeout(function(){ fetchBell(); }, 1500);
   });
+  if (Local && Local.addListener) {
+    Local.addListener('localNotificationActionPerformed', function(ev){
+      var data = (ev && ev.notification && ev.notification.extra) || {};
+      var type = String(data.type || data.channel || 'general');
+      var nav = { prices: 'Markets', transactions: 'Assets', sessions: 'Sync',
+        deposit: 'Assets', withdraw: 'Assets', session: 'Sync', price: 'Markets' }[type] || 'Home';
+      var tries = 0;
+      (function go(){
+        var el = document.querySelector('[data-nav="' + nav + '"]');
+        if (el) { el.click(); return; }
+        if (++tries < 20) setTimeout(go, 500);
+      })();
+    });
+  }
   Push.addListener('pushNotificationActionPerformed', function(ev){
     var data = (ev && ev.notification && ev.notification.data) || {};
     var type = String(data.type || data.channel || 'general');
