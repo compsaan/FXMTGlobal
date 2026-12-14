@@ -52,12 +52,12 @@ const inject = `
   #fxmt-exit-toast .tic svg{width:11px;height:11px}
   #fxmt-update,#fxmt-dl{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fxmt-fade .25s ease both;transition:opacity .2s}
   #fxmt-update.closing,#fxmt-dl.closing{opacity:0}
-  #fxmt-update .card,#fxmt-dl .card{width:100%;max-width:318px;text-align:center;color:#fff7ff;padding:20px 18px 16px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55);animation:fxmt-pop .35s cubic-bezier(.2,.9,.3,1.1) both}
-  #fxmt-update .iconwrap,#fxmt-dl .iconwrap{width:54px;height:54px;margin:0 auto 10px;border-radius:16px;overflow:hidden;border:1px solid rgba(218,139,255,.35)}
+  #fxmt-update .card,#fxmt-dl .card{width:100%;max-width:300px;text-align:center;color:#fff7ff;padding:16px 14px 14px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55);animation:fxmt-pop .35s cubic-bezier(.2,.9,.3,1.1) both}
+  #fxmt-update .iconwrap,#fxmt-dl .iconwrap{width:46px;height:46px;margin:0 auto 6px;border-radius:16px;overflow:hidden;border:1px solid rgba(218,139,255,.35)}
   #fxmt-update .iconwrap img,#fxmt-dl .iconwrap img{width:100%;height:100%;display:block;background:#11091e}
   #fxmt-update .badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:800;color:#f178dc;background:rgba(241,120,220,.12);border:1px solid rgba(241,120,220,.4)}
-  #fxmt-update h2,#fxmt-dl h2{margin:8px 0 4px;font-size:20px;font-weight:900;line-height:1.3;color:#fff7ff}
-  #fxmt-update .sub,#fxmt-dl .sub{margin:0;font-size:13px;line-height:1.7;color:#c6aed8}
+  #fxmt-update h2,#fxmt-dl h2{margin:6px 0 2px;font-size:18px;font-weight:900;line-height:1.3;color:#fff7ff}
+  #fxmt-update .sub,#fxmt-dl .sub{margin:0;font-size:12px;line-height:1.5;color:#c6aed8}
   #fxmt-update .vers{display:flex;align-items:stretch;gap:8px;margin:14px 0 2px}
   #fxmt-update .vbox{flex:1;padding:8px 6px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(218,139,255,.22)}
   #fxmt-update .vbox.new{background:rgba(183,92,255,.14);border:1px solid rgba(183,92,255,.55)}
@@ -74,10 +74,10 @@ const inject = `
   #fxmt-update .dl,#fxmt-dl .main{flex:1.5;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px;border-radius:14px;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(125deg,#b75cff,#9355e8);box-shadow:0 10px 24px rgba(147,85,232,.4)}
   #fxmt-update .dl svg{width:16px;height:16px}
   #fxmt-update .later,#fxmt-dl .ghost{flex:1;padding:11px;border-radius:14px;font-size:14px;font-weight:700;color:#e8dcf5;background:rgba(255,255,255,.06);border:1px solid rgba(218,139,255,.28)}
-  #fxmt-dl .bar{position:relative;height:10px;margin:18px 0 10px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+  #fxmt-dl .bar{position:relative;height:8px;margin:12px 0 8px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
   #fxmt-dl .fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#9355e8,#f178dc);transition:width .25s ease}
   #fxmt-dl .bar.indet .fill{width:38%!important;animation:fxmt-indet 1.15s ease-in-out infinite}
-  #fxmt-dl .pct{font-size:26px;font-weight:900;direction:ltr;color:#fff7ff;line-height:1.15}
+  #fxmt-dl .pct{font-size:22px;font-weight:900;direction:ltr;color:#fff7ff;line-height:1.15}
   #fxmt-dl .mb{font-size:12px;color:#c6aed8;direction:ltr;margin-top:2px}
   #fxmt-dl .alt{display:block;width:100%;margin-top:12px;padding:5px;font-size:13px;font-weight:700;color:#f178dc;background:none;text-decoration:underline}
   /* Light mode: clean platform light palette, solid blue accent. */
@@ -306,8 +306,7 @@ const inject = `
     window.__fxmtReadyShown = version;
     closeDl();
     var d = dlCard('التحديث جاهز للتثبيت',
-      'اكتمل تنزيل الإصدار <span dir="ltr">v' + version + '</span>.<br>' +
-      'ثبّته الآن، أو لاحقاً — سيبقى جاهزاً عند عودتك.');
+      '<span dir="ltr">v' + version + '</span> جاهز — ثبّته الآن أو لاحقاً.');
     d.querySelector('.bar').classList.remove('indet');
     d.querySelector('.fill').style.width = '100%';
     d.querySelector('.pct').textContent = '100%';
@@ -322,8 +321,7 @@ const inject = `
   function watchBgDownload(remote, info){
     var UP = updatePlugin();
     var d = dlCard('جارٍ تنزيل التحديث',
-      'يُنزَّل الإصدار <span dir="ltr">v' + (remote || '') + '</span> في الخلفية — غادِر التطبيق متى شئت، ' +
-      'وسيكون جاهزاً للتثبيت عند عودتك.');
+      '<span dir="ltr">v' + (remote || '') + '</span> يُنزَّل في الخلفية — جاهز عند عودتك.');
     var bar = d.querySelector('.bar'), fill = d.querySelector('.fill'),
         pct = d.querySelector('.pct'), mb = d.querySelector('.mb'),
         title = d.querySelector('.t'), sub = d.querySelector('.sub'),
@@ -428,7 +426,7 @@ const inject = `
     d.innerHTML = '<div class="card">' +
       '<div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
       '<h2 class="t">جارٍ تنزيل التحديث</h2>' +
-      '<p class="sub">الإصدار الجديد <span dir="ltr">v' + (remote || '') + '</span> — لا تغلق التطبيق أثناء التنزيل.</p>' +
+      '<p class="sub"><span dir="ltr">v' + (remote || '') + '</span> يُنزَّل الآن — أبقِ التطبيق مفتوحاً.</p>' +
       '<div class="bar indet"><div class="fill"></div></div>' +
       '<div class="pct">…</div><div class="mb">جارٍ الاتصال…</div>' +
       '<div class="row"><button class="ghost cancel">إلغاء</button></div>' +
