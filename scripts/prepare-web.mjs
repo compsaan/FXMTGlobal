@@ -712,13 +712,16 @@ const inject = `
       }).catch(function(){});
   }
   function createChannels(){
-    if (!Push.createChannel) return;
+    if (!Push.createChannel && !(Local && Local.createChannel)) return;
     [['prices','تنبيهات الأسعار','إشعارات وصول الأسعار إلى الهدف'],
      ['transactions','الإيداع والسحب','إشعارات عمليات الإيداع والسحب'],
      ['sessions','جلسات التزامن','إشعارات بدء جلسات التزامن'],
      ['general','إشعارات عامة','أخبار وإعلانات FXMT Global']].forEach(function(c){
-      try { Push.createChannel({ id: c[0], name: c[1], description: c[2],
-        importance: 5, visibility: 1, vibration: true }); } catch (e) {}
+      try { if (Push.createChannel) Push.createChannel({ id: c[0], name: c[1],
+        description: c[2], importance: 5, visibility: 1, vibration: true }); } catch (e) {}
+      try { if (Local && Local.createChannel) Local.createChannel({ id: c[0],
+        name: c[1], description: c[2], importance: 5, visibility: 1,
+        vibration: true }); } catch (e) {}
     });
   }
   var registering = false;
@@ -733,8 +736,9 @@ const inject = `
     var token = ev && ev.value;
     if (!token) return;
     lsSet(TOKEN_KEY, token);
-    var u = currentUser();
-    if (lsGet(SENT_KEY) !== token + '|' + (u.id || u.username || u.email)) sendToken(token);
+    // Always re-send: if the server ever pruned this token, the old
+    // SENT_KEY gate would silence the device forever.
+    sendToken(token);
   });
   Push.addListener('registrationError', function(){ registering = false; });
   // FCM notification messages arriving while the app is in the
@@ -746,9 +750,12 @@ const inject = `
   function showSystemNotification(n){
     if (!Local || !Local.schedule) return;
     var data = (n && n.data) || {};
-    var channel = String(data.channel || data.type || 'general');
-    if (['prices','transactions','sessions','general'].indexOf(channel) < 0)
-      channel = 'general';
+    var channel = String(data.channel || '');
+    if (['prices','transactions','sessions','general'].indexOf(channel) < 0) {
+      channel = { deposit:'transactions', withdraw:'transactions',
+        transfer:'transactions', price:'prices', session:'sessions',
+        verification:'general', login:'general' }[String(data.type || '')] || 'general';
+    }
     try {
       Local.schedule({ notifications: [{
         id: Math.floor(Math.random() * 2000000000),
@@ -1192,7 +1199,7 @@ const inject = `
       var bellWho = String(currentUser().username || currentUser().email || currentUser().id || '').toLowerCase();
       if (bellWho && bellWho !== bellUser) fetchBell();
       var token = lsGet(TOKEN_KEY), u = currentUser();
-      if (token && enabled() && lsGet(SENT_KEY) !== token + '|' + (u.id || u.username || u.email))
+      if (token && enabled())
         sendToken(token);
     }
     if (++checks > 60) clearInterval(iv);
