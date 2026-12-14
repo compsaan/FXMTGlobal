@@ -896,7 +896,7 @@ const inject = `
     var row = document.createElement('button');
     row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtPushToggle';
     row.setAttribute('aria-pressed', enabled() ? 'true' : 'false');
-    row.innerHTML = '<span class="account-menu-icon"><i class="fa-solid fa-bell"></i></span>' +
+    row.innerHTML = '<span class="account-menu-icon"><svg class="account-menu-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg></span>' +
       '<span class="account-menu-copy"><strong>الإشعارات</strong>' +
       '<small id="fxmtPushState">' + (enabled() ? 'جارٍ التحقق…' : 'متوقفة') + '</small></span>' +
       '<span class="assets-theme-switch" aria-hidden="true"><span></span></span>';
@@ -1037,7 +1037,7 @@ const inject = `
     if (!anchor && !accountMenuList()) return;
     var row = document.createElement('button');
     row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtAdminPushRow';
-    row.innerHTML = '<span class="account-menu-icon"><i class="fa-solid fa-paper-plane"></i></span>' +
+    row.innerHTML = '<span class="account-menu-icon"><svg class="account-menu-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-9.5 9.5"/><path d="M21 3 14 21l-2.5-8.5L3 10z"/></svg></span>' +
       '<span class="account-menu-copy"><strong>إرسال إشعار</strong>' +
       '<small>للمستخدمين المحددين أو للكل</small></span>';
     if (!insertAccountRow(row, anchor)) return;
@@ -1246,15 +1246,15 @@ const inject = `
     var st = document.createElement('style'); st.id = 'fxmt-center-style';
     st.textContent =
       '#fxmt-center{position:fixed;inset:0;z-index:2147483646;direction:rtl;display:flex;align-items:flex-end;justify-content:center;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
-      '#fxmt-center .sheet{width:100%;max-width:520px;max-height:92vh;display:flex;flex-direction:column;color:#fff7ff;background:#1d102f;border:1px solid rgba(218,139,255,.3);border-radius:26px 26px 0 0;box-shadow:0 -24px 56px rgba(0,0,0,.55);padding:16px 16px calc(16px + env(safe-area-inset-bottom))}' +
-      '#fxmt-center .head{display:flex;align-items:center;gap:10px}' +
+      '#fxmt-center .sheet{width:100%;max-width:520px;height:min(85dvh,760px);max-height:calc(100dvh - env(safe-area-inset-top) - 12px);display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;color:#fff7ff;background:#1d102f;border:1px solid rgba(218,139,255,.3);border-radius:26px 26px 0 0;box-shadow:0 -24px 56px rgba(0,0,0,.55);padding:16px 16px calc(16px + env(safe-area-inset-bottom))}' +
+      '#fxmt-center .head{display:flex;align-items:center;gap:10px;flex:0 0 auto;padding-top:env(safe-area-inset-top)}' +
       '#fxmt-center h2{margin:0;font-size:19px;font-weight:900;flex:1}' +
       '#fxmt-center .x{width:36px;height:36px;border-radius:12px;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:inherit;font-size:16px}' +
       '#fxmt-center .readall{border:0;background:none;color:#e9b8ff;font-weight:800;font-size:13px;font-family:inherit}' +
-      '#fxmt-center .chips{display:flex;gap:7px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}' +
+      '#fxmt-center .chips{display:flex;gap:7px;overflow-x:auto;padding:12px 0 8px;scrollbar-width:none;flex:0 0 auto}' +
       '#fxmt-center .chip{flex:0 0 auto;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:inherit;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:800;font-family:inherit}' +
       '#fxmt-center .chip.on{background:linear-gradient(135deg,#8b3dff,#e93fd8);border-color:transparent;color:#fff}' +
-      '#fxmt-center .list{overflow-y:auto;padding-top:8px}' +
+      '#fxmt-center .list{overflow-y:auto;padding-top:8px;flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}' +
       '#fxmt-center .item{width:100%;text-align:right;display:flex;gap:10px;padding:12px;border:1px solid rgba(218,139,255,.18);background:rgba(255,255,255,.045);color:inherit;border-radius:18px;margin-bottom:9px;font-family:inherit;box-sizing:border-box}' +
       '#fxmt-center .item.unread{border-color:rgba(233,63,216,.55)}' +
       '#fxmt-center .ic{flex:0 0 40px;width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:rgba(139,61,255,.22);color:#e9b8ff}' +
@@ -1410,7 +1410,7 @@ const inject = `
     centerStyles();
     var row = document.createElement('button');
     row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtCenterRow';
-    row.innerHTML = '<span class="account-menu-icon"><i class="fa-solid fa-inbox"></i></span>' +
+    row.innerHTML = '<span class="account-menu-icon"><svg class="account-menu-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg></span>' +
       '<span class="account-menu-copy"><strong>مركز الإشعارات</strong>' +
       '<small>كل إشعاراتك وتفاصيلها</small></span>' +
       '<span id="fxmtCenterBadge" hidden></span>';
