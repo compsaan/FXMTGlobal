@@ -64,6 +64,8 @@
   .btnrow button{flex:1;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:14px}
   .btnrow .approve{background:linear-gradient(135deg,#0ea968,#12c48a);color:#fff;border:0;font-weight:700}
   .btnrow .reject{background:linear-gradient(135deg,#e14e6e,#c2183f);color:#fff;border:0;font-weight:700}
+  .verifyitem .amount{font-size:22px;font-weight:800;margin:2px 0 6px}
+  .verifyitem .amount small{font-size:13px;color:var(--muted);font-weight:600}
 </style>
 </head>
 <body>
@@ -82,7 +84,7 @@
 <div id="appView" class="hidden">
   <header>
     <h1>🔔 مدير إشعارات FXMT</h1>
-    <span class="ver">v1.0.4</span>
+    <span class="ver">v1.0.5</span>
     <button class="iconbtn" id="themeBtn" title="المظهر">◐</button>
   </header>
   <main>
@@ -151,6 +153,19 @@
       </div>
     </section>
 
+    <section id="tab-requests" class="hidden">
+      <div class="card">
+        <b>💸 طلبات الإيداع والسحب</b>
+        <p class="hint">الطلبات المعلّقة بانتظار المراجعة. الاعتماد يضيف الإيداع إلى رصيد المستخدم أو يخصم السحب منه فوراً، والرفض لا يغيّر الرصيد. ملاحظة الإدارة تصل للمستخدم في الإشعار والجرس.</p>
+        <div class="seg">
+          <button id="reqKindDeposit" class="on" type="button">إيداعات</button>
+          <button id="reqKindWithdrawal" type="button">سحوبات</button>
+        </div>
+        <div id="requestsList"></div>
+        <button class="ghost" id="refreshRequests">تحديث الطلبات</button>
+      </div>
+    </section>
+
     <section id="tab-settings" class="hidden">
       <div class="card">
         <b>الإعدادات</b>
@@ -163,7 +178,7 @@
           <button class="iconbtn" id="clearHistory">مسح</button>
         </div>
         <button class="ghost" id="logoutBtn">تسجيل الخروج (حذف كلمة السر من الجهاز)</button>
-        <p class="hint center">مدير إشعارات FXMT — v1.0.4</p>
+        <p class="hint center">مدير إشعارات FXMT — v1.0.5</p>
       </div>
     </section>
   </main>
@@ -172,6 +187,7 @@
     <button data-tab="history"><span class="ic">🕘</span>السجل</button>
     <button data-tab="alerts"><span class="ic">⚙️</span>التنبيهات</button>
     <button data-tab="verify"><span class="ic">🪪</span>التوثيق</button>
+    <button data-tab="requests"><span class="ic">💸</span>الطلبات</button>
     <button data-tab="settings"><span class="ic">👤</span>الإعدادات</button>
   </nav>
 </div>
@@ -284,11 +300,12 @@
     btn.onclick = function(){
       document.querySelectorAll("nav button").forEach(function(b){ b.classList.remove("on"); });
       btn.classList.add("on");
-      ["send","history","alerts","verify","settings"].forEach(function(name){
+      ["send","history","alerts","verify","requests","settings"].forEach(function(name){
         $("tab-" + name).classList.toggle("hidden", name !== btn.dataset.tab);
       });
       if (btn.dataset.tab === "history") refreshHistory();
       if (btn.dataset.tab === "verify") refreshVerify();
+      if (btn.dataset.tab === "requests") refreshRequests();
     };
   });
 
@@ -327,9 +344,10 @@
   }
 
   var modalResolve = null;
-  function confirmModal(title, body){
+  function confirmModal(title, body, okLabel){
     $("modalTitle").textContent = title;
     $("modalBody").textContent = body;
+    $("modalOk").textContent = okLabel || "تأكيد الإرسال";
     $("modal").classList.remove("hidden");
     return new Promise(function(resolve){ modalResolve = resolve; });
   }
@@ -549,6 +567,113 @@
       });
   }
   $("refreshVerify").onclick = refreshVerify;
+
+  var reqKind = "deposit";
+  function setReqKind(kind){
+    reqKind = kind;
+    $("reqKindDeposit").classList.toggle("on", kind === "deposit");
+    $("reqKindWithdrawal").classList.toggle("on", kind === "withdrawal");
+    refreshRequests();
+  }
+  $("reqKindDeposit").onclick = function(){ setReqKind("deposit"); };
+  $("reqKindWithdrawal").onclick = function(){ setReqKind("withdrawal"); };
+
+  function refreshRequests(){
+    var box = $("requestsList");
+    var isDeposit = reqKind === "deposit";
+    box.innerHTML = '<p class="hint">جارٍ جلب الطلبات المعلّقة...</p>';
+    api({ action: "adminListPendingTransactions", secret: secret, kind: reqKind }, 60000)
+      .then(function(res){
+        if (!res || !res.success) {
+          box.innerHTML = '<p class="hint">تعذر جلب الطلبات. حدّث ملفي السكربت في Apps Script وانشر إصداراً جديداً من نفس عملية النشر أولاً.</p>';
+          return;
+        }
+        if (!res.items.length) {
+          box.innerHTML = '<p class="hint">لا توجد طلبات ' + (isDeposit ? "إيداع" : "سحب") + ' معلّقة حالياً 🎉</p>';
+          return;
+        }
+        box.innerHTML = res.items.map(function(it){
+          var when = it.submittedAt ? new Date(it.submittedAt).toLocaleString("ar") : "";
+          return '<div class="verifyitem">' +
+            '<div class="amount">' + esc(it.amount) + ' <small>USDT</small>' +
+            '<span class="badge">قيد المعالجة</span></div>' +
+            '<p>المستخدم: <b>' + esc(it.username) + '</b></p>' +
+            '<p>' + (isDeposit ? "رقم المعاملة (TXID)" : "المحفظة · الشبكة " + esc(it.method || "")) +
+            ': <span dir="ltr">' + esc(it.refMasked || "—") + '</span></p>' +
+            (it.balanceEffect === "held" ? '<p>المبلغ محجوز من رصيد المستخدم مسبقاً؛ الرفض يعيده إليه.</p>' : '') +
+            '<p>أُرسل: ' + esc(when) + '</p>' +
+            '<label>ملاحظة الإدارة (تصل للمستخدم في الإشعار)</label>' +
+            '<textarea class="noteInput" maxlength="500" style="min-height:64px" placeholder="مثال: تم الاستلام، شكراً لك">' + esc(it.adminNote || '') + '</textarea>' +
+            '<div class="btnrow">' +
+              '<button type="button" class="approve" data-decision="approved">✅ اعتماد</button>' +
+              '<button type="button" class="reject" data-decision="rejected">رفض</button>' +
+            '</div></div>';
+        }).join("");
+        box.querySelectorAll(".verifyitem").forEach(function(card, idx){
+          var item = res.items[idx];
+          card.querySelectorAll("[data-decision]").forEach(function(btn){
+            btn.onclick = function(){
+              var decision = btn.dataset.decision;
+              var note = card.querySelector(".noteInput").value.trim();
+              var approve = decision === "approved";
+              var kindLabel = isDeposit ? "الإيداع" : "السحب";
+              var effect = approve
+                ? (isDeposit
+                    ? "ستُضاف " + item.amount + " USDT إلى رصيد " + item.username + " فوراً."
+                    : "سيُخصم " + item.amount + " USDT من رصيد " + item.username + " فوراً.")
+                : (isDeposit
+                    ? "لن يُضاف أي مبلغ إلى رصيد " + item.username + "."
+                    : "لن يُخصم أي مبلغ من رصيد " + item.username + "، وسيبقى المبلغ في حسابه.");
+              confirmModal("تأكيد " + (approve ? "اعتماد" : "رفض") + " " + kindLabel,
+                "المبلغ: " + item.amount + " USDT\nالمستخدم: " + item.username + "\n" + effect +
+                "\nسيصل المستخدم إشعار فوري" + (note ? " يتضمن ملاحظة الإدارة: " + note : " بدون ملاحظة") + ".",
+                approve ? "✅ تأكيد الاعتماد" : "تأكيد الرفض")
+              .then(function(ok){
+                if (!ok) return;
+                card.querySelectorAll("button").forEach(function(b){ b.disabled = true; });
+                api({
+                  action: "adminReviewTransaction", secret: secret, kind: reqKind,
+                  decision: decision, note: note,
+                  txid: item.txid || "", row: item.row,
+                  expectedUsername: item.username, expectedAmount: item.amount,
+                  expectedSubmittedAt: item.submittedAt || ""
+                }, 120000).then(function(res2){
+                  if (res2 && res2.success) {
+                    toast(approve
+                      ? "تم اعتماد " + kindLabel + " وإشعار المستخدم ✅"
+                      : "تم رفض " + kindLabel + " وإشعار المستخدم");
+                    refreshRequests();
+                  } else if (res2 && res2.error === "already_reviewed") {
+                    toast("هذا الطلب رُوجع من قبل، لم يتغيّر الرصيد");
+                    refreshRequests();
+                  } else if (res2 && res2.error === "changed") {
+                    toast("تغيّر هذا الطلب منذ فتح القائمة، حدّث القائمة وراجعه من جديد");
+                    refreshRequests();
+                  } else if (res2 && res2.error === "unauthorized") {
+                    toast("كلمة سر الإدارة غير صحيحة، سجّل الدخول من جديد");
+                    secret = ""; localStorage.removeItem(SECRET_KEY); showLogin();
+                  } else if (res2 && res2.error === "sync_failed") {
+                    toast("حُفظ القرار لكن مزامنة الرصيد لم تكتمل؛ حدّث القائمة وحاول مجدداً");
+                    refreshRequests();
+                  } else {
+                    toast("فشلت المراجعة، حاول مرة أخرى");
+                    card.querySelectorAll("button").forEach(function(b){ b.disabled = false; });
+                  }
+                }).catch(function(){
+                  // لا إعادة تلقائية: قد يكون القرار وصل الخادم. التحديث يبيّن الحقيقة.
+                  toast("تعذر التأكد من النتيجة، حدّث القائمة قبل أي محاولة جديدة");
+                  card.querySelectorAll("button").forEach(function(b){ b.disabled = false; });
+                });
+              });
+            };
+          });
+        });
+      })
+      .catch(function(){
+        box.innerHTML = '<p class="hint">تعذر الاتصال بالخادم، تحقق من الإنترنت.</p>';
+      });
+  }
+  $("refreshRequests").onclick = refreshRequests;
 
   if (secret) showApp(); else showLogin();
 })();
