@@ -252,7 +252,8 @@ public class FxmtUpdatePlugin extends Plugin {
         // Reuse an in-flight download of the same version instead of
         // enqueueing a duplicate.
         JSObject current = statusObject();
-        if ("running".equals(current.getString("state")) &&
+        if (("running".equals(current.getString("state"))
+                || "paused".equals(current.getString("state"))) &&
                 version.equals(current.getString("version"))) {
             call.resolve(current);
             return;
@@ -266,14 +267,22 @@ public class FxmtUpdatePlugin extends Plugin {
         req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
         req.setAllowedOverMetered(true);
         req.setAllowedOverRoaming(true);
-        req.setDestinationUri(Uri.fromFile(target));
+        req.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI
+            | DownloadManager.Request.NETWORK_MOBILE);
+        // Scoped-storage-safe destination (Uri.fromFile into the app
+        // external dir can be refused/paused by DownloadManager).
+        req.setDestinationInExternalFilesDir(getContext(),
+            Environment.DIRECTORY_DOWNLOADS, fileName);
         long id = dm().enqueue(req);
         prefs().edit()
             .putLong("id", id)
             .putString("version", version)
             .putString("fileName", fileName)
             .putString("url", url)
-            .apply();
+            // commit, not apply: if the user closes/kills the app right
+            // after starting, the download id must already be on disk
+            // or the ready card can never find the finished APK.
+            .commit();
         call.resolve(statusObject());
     }
 

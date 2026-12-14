@@ -602,6 +602,9 @@ const inject = `
       .catch(function(){ if (manual) toast('تعذر التحقق من التحديثات، تحقق من الاتصال'); });
   }
   setTimeout(checkPendingDownload, 900);
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden) checkPendingDownload();
+  });
   checkUpdate(false);
   // Inside the app, download/install entry points must never open the
   // PWA install modal: intercept in capture phase and check for an
