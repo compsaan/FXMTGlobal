@@ -1418,7 +1418,7 @@ const inject = `
   function boot(){ addSettingsRow(); addCenterRow(); addAdminRow(); ensurePermissionAndRegister(); bellBoot(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
-  // Keep the device registered for the whole session, not just the
+  // v2.4.2: keep the device registered for the whole session, not just the
   // first 5 minutes: login may happen later, the token may rotate,
   // and the server row's last-seen/app-version feed the diagnostics.
   // sendToken throttles itself (30 min unless user/token changed).
