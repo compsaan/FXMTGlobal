@@ -273,6 +273,128 @@ const inject = `
     if (!FO || !FO.open) return Promise.reject(new Error('no-file-opener'));
     return FO.open({ filePath: path, contentType: 'application/vnd.android.package-archive', openWithDefault: true });
   }
+
+  // Background update download via the native FxmtUpdate plugin
+  // (Android DownloadManager): keeps downloading after the app is
+  // closed, resumes after connection loss, and on next open a finished
+  // APK is offered as «التحديث جاهز للتثبيت». Install is always manual.
+  function updatePlugin(){ return Cap.Plugins && Cap.Plugins.FxmtUpdate; }
+  function saveDlState(st){
+    try { localStorage.setItem('fxmt-update-download', JSON.stringify(st)); } catch (e) {}
+  }
+  function clearDlState(){
+    try { localStorage.removeItem('fxmt-update-download'); } catch (e) {}
+  }
+  function dlCard(titleText, subHtml){
+    closeDl();
+    var upd = document.getElementById('fxmt-update');
+    if (upd) upd.remove();
+    var d = document.createElement('div'); d.id = 'fxmt-dl';
+    d.innerHTML = '<div class="card">' +
+      '<div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
+      '<h2 class="t"></h2><p class="sub"></p>' +
+      '<div class="bar indet"><div class="fill"></div></div>' +
+      '<div class="pct">…</div><div class="mb">جارٍ الاتصال…</div>' +
+      '<div class="row"></div></div>';
+    d.querySelector('.t').textContent = titleText;
+    d.querySelector('.sub').innerHTML = subHtml;
+    document.body.appendChild(d);
+    return d;
+  }
+  function showReadyCard(version, path){
+    if (document.getElementById('fxmt-dl')) return;
+    var d = dlCard('التحديث جاهز للتثبيت',
+      'اكتمل تنزيل الإصدار <span dir="ltr">v' + version + '</span> بالخلفية.<br>' +
+      'اضغط «تثبيت الآن» لإكمال التحديث، أو «لاحقاً» وسيبقى جاهزاً عند فتح التطبيق.');
+    d.querySelector('.bar').classList.remove('indet');
+    d.querySelector('.fill').style.width = '100%';
+    d.querySelector('.pct').textContent = '100%';
+    d.querySelector('.mb').textContent = 'تم التنزيل بنجاح';
+    var row = d.querySelector('.row');
+    row.innerHTML = '<button class="main install">تثبيت الآن</button><button class="ghost later">لاحقاً</button>';
+    row.querySelector('.later').onclick = closeDl;
+    row.querySelector('.install').onclick = function(){
+      installApk(path).catch(function(){ toast('تعذر فتح مثبّت الحزم، اسمح بتثبيت التطبيقات لـ FXMT Global ثم حاول مجدداً'); });
+    };
+  }
+  function watchBgDownload(remote, info){
+    var UP = updatePlugin();
+    var d = dlCard('جارٍ تنزيل التحديث',
+      'الإصدار الجديد <span dir="ltr">v' + (remote || '') + '</span> — يمكنك الخروج من التطبيق، ' +
+      'وسيستمر التنزيل بالخلفية. عند فتح التطبيق ستجده جاهزاً للتثبيت.');
+    var bar = d.querySelector('.bar'), fill = d.querySelector('.fill'),
+        pct = d.querySelector('.pct'), mb = d.querySelector('.mb'),
+        title = d.querySelector('.t'), sub = d.querySelector('.sub'),
+        row = d.querySelector('.row');
+    row.innerHTML = '<button class="main hide">متابعة بالخلفية</button><button class="ghost cancel">إلغاء التنزيل</button>';
+    var timer = null, stopped = false;
+    function stop(){ stopped = true; if (timer) clearInterval(timer); }
+    row.querySelector('.hide').onclick = function(){ stop(); closeDl(); toast('يستمر تنزيل التحديث بالخلفية'); };
+    row.querySelector('.cancel').onclick = function(){
+      stop(); clearDlState();
+      UP.cancel().catch(function(){});
+      closeDl(); toast('تم إلغاء التنزيل');
+    };
+    function poll(){
+      UP.status().then(function(st){
+        if (stopped || !st) return;
+        if (st.state === 'complete') {
+          stop();
+          if (st.valid && st.path) { closeDl(); showReadyCard(st.version || remote, st.path); }
+          else { clearDlState(); UP.cancel().catch(function(){}); showBgError(remote, info); }
+          return;
+        }
+        if (st.state === 'failed' || st.state === 'none') {
+          stop(); showBgError(remote, info); return;
+        }
+        var done = st.bytes || st.fileSize || 0, total = st.total || 0;
+        if (done > 0) {
+          bar.classList.remove('indet');
+          if (total > 0) {
+            var pc = Math.min(100, Math.round(done * 100 / total));
+            fill.style.width = pc + '%'; pct.textContent = pc + '%';
+            mb.textContent = fmtMb(done) + ' / ' + fmtMb(total);
+          } else { pct.textContent = fmtMb(done).replace(' MB',''); mb.textContent = fmtMb(done); }
+        }
+        if (st.state === 'paused') mb.textContent = 'متوقف مؤقتاً بانتظار الاتصال… سيستأنف تلقائياً';
+      }).catch(function(){});
+    }
+    poll();
+    timer = setInterval(poll, 900);
+  }
+  function showBgError(remote, info){
+    var d = dlCard('تعذر تنزيل التحديث',
+      'حدث خطأ أثناء التنزيل بالخلفية، تحقق من اتصال الإنترنت وحاول مرة أخرى.');
+    d.querySelector('.bar').classList.remove('indet');
+    d.querySelector('.pct').textContent = '';
+    d.querySelector('.mb').textContent = '';
+    var row = d.querySelector('.row');
+    row.innerHTML = '<button class="main retry">إعادة المحاولة</button><button class="ghost close">إغلاق</button>';
+    row.querySelector('.close').onclick = closeDl;
+    row.querySelector('.retry').onclick = function(){ startDownload(remote, info); };
+  }
+  function startBgDownload(remote, info, url, saveName){
+    var UP = updatePlugin();
+    saveDlState({ version: remote, fileName: saveName, url: url, startedAt: Date.now() });
+    UP.start({ url: url, fileName: saveName, version: remote || '' })
+      .then(function(){ watchBgDownload(remote, info); })
+      .catch(function(){ showBgError(remote, info); });
+  }
+  // On app open: a download finished in the background is offered for
+  // install; one still running reopens its progress card. A finished
+  // file for the already-installed version is cleaned up silently.
+  function checkPendingDownload(){
+    var UP = updatePlugin();
+    if (!UP || !UP.status) return;
+    UP.status().then(function(st){
+      if (!st || st.state === 'none' || !st.version) return;
+      if (!newer(st.version, CURRENT)) {
+        clearDlState(); UP.cancel().catch(function(){}); return;
+      }
+      if (st.state === 'complete' && st.valid && st.path) showReadyCard(st.version, st.path);
+      else if (st.state === 'running' || st.state === 'paused') watchBgDownload(st.version, latestInfo);
+    }).catch(function(){});
+  }
   function startDownload(remote, info){
     var FS = Cap.Plugins && Cap.Plugins.Filesystem;
     var FO = Cap.Plugins && Cap.Plugins.FileOpener;
@@ -280,6 +402,7 @@ const inject = `
     var versionedUrl = versionedApkUrl(remote, info);
     if (!FS || !FS.downloadFile || !FO || !FO.open) { browserDownload(versionedUrl); return; }
     var saveName = (info && info.apkFileName) || (remote ? apkFileName(remote) : 'fxmt-update.apk');
+    if (updatePlugin()) { startBgDownload(remote, info, versionedUrl, saveName); return; }
     var upd = document.getElementById('fxmt-update');
     if (upd) upd.remove();
     closeDl();
@@ -422,7 +545,7 @@ const inject = `
   }
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
   function show(remote, info){
-    if (document.getElementById('fxmt-update')) return;
+    if (document.getElementById('fxmt-update') || document.getElementById('fxmt-dl')) return;
     var d = document.createElement('div'); d.id='fxmt-update';
     d.innerHTML = '<div class="card">' +
       '<div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
@@ -463,6 +586,7 @@ const inject = `
       })
       .catch(function(){ if (manual) toast('تعذر التحقق من التحديثات، تحقق من الاتصال'); });
   }
+  setTimeout(checkPendingDownload, 900);
   checkUpdate(false);
   // Inside the app, download/install entry points must never open the
   // PWA install modal: intercept in capture phase and check for an

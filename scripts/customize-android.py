@@ -167,3 +167,182 @@ if "android.permission.CAMERA" not in _mtext:
     )
     _manifest.write_text(_mtext)
 print("CAMERA permission applied")
+
+# Background update download (FxmtUpdate plugin). Uses Android's own
+# DownloadManager so the APK keeps downloading after the user leaves or
+# closes the app, with a system notification, automatic resume/retry on
+# connection loss, and persisted state the app reads on next open to show
+# «التحديث جاهز للتثبيت». Installing stays manual (user tap only).
+_java_dir = ROOT / "android/app/src/main/java/com/compsaan/fxmtglobal"
+_java_dir.mkdir(parents=True, exist_ok=True)
+(_java_dir / "FxmtUpdatePlugin.java").write_text('''package com.compsaan.fxmtglobal;
+
+import android.app.DownloadManager;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Environment;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.io.File;
+
+@CapacitorPlugin(name = "FxmtUpdate")
+public class FxmtUpdatePlugin extends Plugin {
+    private static final String PREFS = "fxmt_update_download";
+
+    private SharedPreferences prefs() {
+        return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    private DownloadManager dm() {
+        return (DownloadManager) getContext().getSystemService(Context.DOWNLOAD_SERVICE);
+    }
+
+    private File targetFile(String fileName) {
+        File dir = getContext().getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+        if (dir == null) dir = getContext().getFilesDir();
+        return new File(dir, fileName);
+    }
+
+    @PluginMethod
+    public void start(PluginCall call) {
+        String url = call.getString("url");
+        String fileName = call.getString("fileName", "fxmt-update.apk");
+        String version = call.getString("version", "");
+        if (url == null || url.isEmpty()) { call.reject("missing url"); return; }
+        // Reuse an in-flight download of the same version instead of
+        // enqueueing a duplicate.
+        JSObject current = statusObject();
+        if ("running".equals(current.getString("state")) &&
+                version.equals(current.getString("version"))) {
+            call.resolve(current);
+            return;
+        }
+        File target = targetFile(fileName);
+        if (target.exists()) target.delete();
+        DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+        req.setTitle("FXMT Global");
+        req.setDescription("جارٍ تنزيل التحديث v" + version);
+        req.setMimeType("application/vnd.android.package-archive");
+        req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+        req.setAllowedOverMetered(true);
+        req.setAllowedOverRoaming(true);
+        req.setDestinationUri(Uri.fromFile(target));
+        long id = dm().enqueue(req);
+        prefs().edit()
+            .putLong("id", id)
+            .putString("version", version)
+            .putString("fileName", fileName)
+            .putString("url", url)
+            .apply();
+        call.resolve(statusObject());
+    }
+
+    @PluginMethod
+    public void status(PluginCall call) {
+        call.resolve(statusObject());
+    }
+
+    @PluginMethod
+    public void cancel(PluginCall call) {
+        long id = prefs().getLong("id", -1);
+        if (id >= 0) dm().remove(id);
+        String fileName = prefs().getString("fileName", null);
+        if (fileName != null) {
+            File f = targetFile(fileName);
+            if (f.exists()) f.delete();
+        }
+        prefs().edit().clear().apply();
+        JSObject ret = new JSObject();
+        ret.put("state", "none");
+        call.resolve(ret);
+    }
+
+    private JSObject statusObject() {
+        JSObject ret = new JSObject();
+        SharedPreferences p = prefs();
+        long id = p.getLong("id", -1);
+        String version = p.getString("version", "");
+        String fileName = p.getString("fileName", "");
+        ret.put("version", version);
+        ret.put("fileName", fileName);
+        if (id < 0 || fileName.isEmpty()) { ret.put("state", "none"); return ret; }
+        File target = targetFile(fileName);
+        ret.put("path", target.getAbsolutePath());
+        long fileSize = target.exists() ? target.length() : 0;
+        ret.put("fileSize", fileSize);
+        Cursor c = dm().query(new DownloadManager.Query().setFilterById(id));
+        if (c == null || !c.moveToFirst()) {
+            if (c != null) c.close();
+            // DownloadManager forgot it (e.g. cleared): fall back to file.
+            ret.put("state", fileSize > 1048576 ? "complete" : "none");
+            addArchiveInfo(ret, target);
+            return ret;
+        }
+        int status = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+        long done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+        long total = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+        int reason = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON));
+        c.close();
+        ret.put("bytes", done);
+        ret.put("total", total);
+        ret.put("reason", reason);
+        switch (status) {
+            case DownloadManager.STATUS_SUCCESSFUL:
+                ret.put("state", "complete");
+                break;
+            case DownloadManager.STATUS_FAILED:
+                ret.put("state", "failed");
+                break;
+            case DownloadManager.STATUS_PAUSED:
+                ret.put("state", "paused");
+                break;
+            default:
+                ret.put("state", "running");
+        }
+        addArchiveInfo(ret, target);
+        return ret;
+    }
+
+    // Verify the finished file really is our APK and report its version,
+    // so the UI never offers to install a truncated/error-page file.
+    private void addArchiveInfo(JSObject ret, File target) {
+        if (!"complete".equals(ret.getString("state")) || !target.exists()) return;
+        try {
+            PackageManager pm = getContext().getPackageManager();
+            PackageInfo info = pm.getPackageArchiveInfo(target.getAbsolutePath(), 0);
+            if (info != null) {
+                ret.put("archiveVersion", info.versionName);
+                ret.put("valid", "com.compsaan.fxmtglobal".equals(info.packageName));
+            } else {
+                ret.put("valid", false);
+            }
+        } catch (Exception e) {
+            ret.put("valid", false);
+        }
+    }
+}
+''')
+(_java_dir / "MainActivity.java").write_text('''package com.compsaan.fxmtglobal;
+
+import android.os.Bundle;
+
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(FxmtUpdatePlugin.class);
+        super.onCreate(savedInstanceState);
+    }
+}
+''')
+print("FxmtUpdate background-download plugin applied")
