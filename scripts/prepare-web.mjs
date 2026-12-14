@@ -651,7 +651,7 @@ const inject = `
   var Local = Cap.Plugins && Cap.Plugins.LocalNotifications;
   if (!Push) return;
   var API = 'https://script.google.com/macros/s/AKfycbwghouvy96CpKDUxUNIlDSYFFOacteOSxblynfEBnx-phH3aUu8pc2oKAtKBd0dIjseig/exec';
-  var TOKEN_KEY = 'fxmt-push-token-v1', ENABLED_KEY = 'fxmt-push-enabled-v1',
+  var TOKEN_KEY = 'fxmt-push-token-v1', ENABLED_KEY = 'fxmt-push-enabled-v1', DEVICE_KEY = 'fxmt-device-id-v1', SEEN_KEY = 'fxmt-notif-seen-v1',
       ASKED_KEY = 'fxmt-push-asked-v1', SENT_KEY = 'fxmt-push-sent-v1';
   function lsGet(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function lsSet(k,v){ try { localStorage.setItem(k,v); } catch (e) {} }
@@ -700,10 +700,15 @@ const inject = `
     }
     return tryOnce();
   }
+  function deviceId(){
+    var d = lsGet(DEVICE_KEY);
+    if (!d) { d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); lsSet(DEVICE_KEY, d); }
+    return d;
+  }
   function sendToken(token, action){
     var u = currentUser();
     if (!token || !loggedIn()) return Promise.resolve();
-    var body = { action: action || 'registerPushToken', token: token, platform: 'android',
+    var body = { action: action || 'registerPushToken', token: token, platform: 'android', deviceId: deviceId(),
       userId: String(u.id || ''), username: u.username, email: u.email,
       sessionToken: lsGet('fxmt-auth-session-v1') };
     return fetchRetry(body).then(function(){
@@ -756,18 +761,28 @@ const inject = `
         transfer:'transactions', price:'prices', session:'sessions',
         verification:'general', login:'general' }[String(data.type || '')] || 'general';
     }
-    // Exactly-once: deterministic id from the event content, so a
-    // duplicate delivery replaces the same notification instead of
-    // stacking a second copy; identical repost within 90s is skipped.
-    var hashSource = (n.title || '') + '|' + (n.body || '') + '|' +
-      String(data.type || '');
+    // Exactly-once: server eventId is the identity. A persistent
+    // seen-list drops any second delivery of the same event; the
+    // local notification id derives from it so reposts replace.
+    var eventId = String(data.eventId || '');
+    if (eventId) {
+      var seen = [];
+      try { seen = JSON.parse(lsGet(SEEN_KEY) || '[]'); } catch (e) {}
+      if (seen.indexOf(eventId) >= 0) return;
+      seen.push(eventId);
+      lsSet(SEEN_KEY, JSON.stringify(seen.slice(-100)));
+    }
+    var hashSource = eventId || ((n.title || '') + '|' + (n.body || '') + '|' +
+      String(data.type || ''));
     var hash = 0;
     for (var hi = 0; hi < hashSource.length; hi++)
       hash = ((hash << 5) - hash + hashSource.charCodeAt(hi)) | 0;
-    var dedupeKey = 'fxmt-notif-shown-' + (hash >>> 0);
-    var lastShown = Number(lsGet(dedupeKey) || 0);
-    if (Date.now() - lastShown < 90 * 1000) return;
-    lsSet(dedupeKey, String(Date.now()));
+    if (!eventId) {
+      var dedupeKey = 'fxmt-notif-shown-' + (hash >>> 0);
+      var lastShown = Number(lsGet(dedupeKey) || 0);
+      if (Date.now() - lastShown < 90 * 1000) return;
+      lsSet(dedupeKey, String(Date.now()));
+    }
     try {
       Local.schedule({ notifications: [{
         id: (hash >>> 0) % 2000000000,
@@ -994,10 +1009,11 @@ const inject = `
     if (document.getElementById('fxmt-bell-style')) return;
     var st = document.createElement('style'); st.id = 'fxmt-bell-style';
     st.textContent =
-      '.fxmt-server-notif .account-notification-title{white-space:normal;text-overflow:clip}' +
+      '.fxmt-server-notif{padding:8px 10px!important;gap:8px!important}' +
+      '.fxmt-server-notif .account-notification-title{white-space:normal;text-overflow:clip;font-size:13px!important;line-height:1.35!important}' +
       '.fxmt-server-notif .account-notification-meta{display:block}' +
-      '.fxmt-server-notif .account-notification-description{display:block;white-space:normal;word-break:break-word}' +
-      '.fxmt-server-notif .fxmt-notif-date{display:block;margin-top:2px;opacity:.75}';
+      '.fxmt-server-notif .account-notification-description{display:block;white-space:normal;word-break:break-word;font-size:12px!important;line-height:1.4!important;opacity:.85}' +
+      '.fxmt-server-notif .fxmt-notif-date{display:block;margin-top:1px;opacity:.65;font-size:11px!important}';
     document.head.appendChild(st);
   }
   function bellIcon(type){
