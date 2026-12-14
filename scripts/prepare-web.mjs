@@ -302,7 +302,9 @@ const inject = `
     return d;
   }
   function showReadyCard(version, path){
-    if (document.getElementById('fxmt-dl')) return;
+    if (window.__fxmtReadyShown === version) return;
+    window.__fxmtReadyShown = version;
+    closeDl();
     var d = dlCard('التحديث جاهز للتثبيت',
       'اكتمل تنزيل الإصدار <span dir="ltr">v' + version + '</span>.<br>' +
       'ثبّته الآن، أو لاحقاً — سيبقى جاهزاً عند عودتك.');
@@ -329,7 +331,7 @@ const inject = `
     row.innerHTML = '<button class="main hide">متابعة بالخلفية</button><button class="ghost cancel">إلغاء التنزيل</button>';
     var timer = null, stopped = false;
     function stop(){ stopped = true; if (timer) clearInterval(timer); }
-    row.querySelector('.hide').onclick = function(){ stop(); closeDl(); toast('يستمر التنزيل في الخلفية'); };
+    row.querySelector('.hide').onclick = function(){ stop(); closeDl(); toast('يستمر التنزيل في الخلفية'); startReadyWatcher(); };
     row.querySelector('.cancel').onclick = function(){
       stop(); clearDlState();
       UP.cancel().catch(function(){});
@@ -377,12 +379,27 @@ const inject = `
     var UP = updatePlugin();
     saveDlState({ version: remote, fileName: saveName, url: url, startedAt: Date.now() });
     UP.start({ url: url, fileName: saveName, version: remote || '' })
-      .then(function(){ watchBgDownload(remote, info); })
+      .then(function(){ watchBgDownload(remote, info); startReadyWatcher(); })
       .catch(function(){ showBgError(remote, info); });
   }
   // On app open: a download finished in the background is offered for
   // install; one still running reopens its progress card. A finished
   // file for the already-installed version is cleaned up silently.
+  var readyWatcher = null;
+  function startReadyWatcher(){
+    if (readyWatcher) return;
+    readyWatcher = setInterval(function(){
+      var UP = updatePlugin();
+      if (!UP || !UP.status) return;
+      UP.status().then(function(st){
+        if (!st || st.state === 'none') { clearInterval(readyWatcher); readyWatcher = null; return; }
+        if (st.state === 'complete' && st.valid && st.path && newer(st.version, CURRENT)) {
+          clearInterval(readyWatcher); readyWatcher = null;
+          showReadyCard(st.version, st.path);
+        } else if (st.state === 'failed') { clearInterval(readyWatcher); readyWatcher = null; }
+      }).catch(function(){});
+    }, 2500);
+  }
   function checkPendingDownload(){
     var UP = updatePlugin();
     if (!UP || !UP.status) return;
@@ -392,7 +409,7 @@ const inject = `
         clearDlState(); UP.cancel().catch(function(){}); return;
       }
       if (st.state === 'complete' && st.valid && st.path) showReadyCard(st.version, st.path);
-      else if (st.state === 'running' || st.state === 'paused') watchBgDownload(st.version, latestInfo);
+      else if (st.state === 'running' || st.state === 'paused') { watchBgDownload(st.version, latestInfo); startReadyWatcher(); }
     }).catch(function(){});
   }
   function startDownload(remote, info){
