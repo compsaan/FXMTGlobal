@@ -304,8 +304,8 @@ const inject = `
   function showReadyCard(version, path){
     if (document.getElementById('fxmt-dl')) return;
     var d = dlCard('التحديث جاهز للتثبيت',
-      'اكتمل تنزيل الإصدار <span dir="ltr">v' + version + '</span> بالخلفية.<br>' +
-      'اضغط «تثبيت الآن» لإكمال التحديث، أو «لاحقاً» وسيبقى جاهزاً عند فتح التطبيق.');
+      'اكتمل تنزيل الإصدار <span dir="ltr">v' + version + '</span>.<br>' +
+      'ثبّته الآن، أو لاحقاً — سيبقى جاهزاً عند عودتك.');
     d.querySelector('.bar').classList.remove('indet');
     d.querySelector('.fill').style.width = '100%';
     d.querySelector('.pct').textContent = '100%';
@@ -320,8 +320,8 @@ const inject = `
   function watchBgDownload(remote, info){
     var UP = updatePlugin();
     var d = dlCard('جارٍ تنزيل التحديث',
-      'الإصدار الجديد <span dir="ltr">v' + (remote || '') + '</span> — يمكنك الخروج من التطبيق، ' +
-      'وسيستمر التنزيل بالخلفية. عند فتح التطبيق ستجده جاهزاً للتثبيت.');
+      'يُنزَّل الإصدار <span dir="ltr">v' + (remote || '') + '</span> في الخلفية — غادِر التطبيق متى شئت، ' +
+      'وسيكون جاهزاً للتثبيت عند عودتك.');
     var bar = d.querySelector('.bar'), fill = d.querySelector('.fill'),
         pct = d.querySelector('.pct'), mb = d.querySelector('.mb'),
         title = d.querySelector('.t'), sub = d.querySelector('.sub'),
@@ -329,7 +329,7 @@ const inject = `
     row.innerHTML = '<button class="main hide">متابعة بالخلفية</button><button class="ghost cancel">إلغاء التنزيل</button>';
     var timer = null, stopped = false;
     function stop(){ stopped = true; if (timer) clearInterval(timer); }
-    row.querySelector('.hide').onclick = function(){ stop(); closeDl(); toast('يستمر تنزيل التحديث بالخلفية'); };
+    row.querySelector('.hide').onclick = function(){ stop(); closeDl(); toast('يستمر التنزيل في الخلفية'); };
     row.querySelector('.cancel').onclick = function(){
       stop(); clearDlState();
       UP.cancel().catch(function(){});
@@ -364,7 +364,7 @@ const inject = `
   }
   function showBgError(remote, info){
     var d = dlCard('تعذر تنزيل التحديث',
-      'حدث خطأ أثناء التنزيل بالخلفية، تحقق من اتصال الإنترنت وحاول مرة أخرى.');
+      'تعذّر إكمال التنزيل في الخلفية. تحقق من اتصالك بالإنترنت وحاول مجدداً.');
     d.querySelector('.bar').classList.remove('indet');
     d.querySelector('.pct').textContent = '';
     d.querySelector('.mb').textContent = '';
