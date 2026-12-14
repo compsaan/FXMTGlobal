@@ -1371,6 +1371,11 @@ const inject = `
     centerOpenId = '';
   }
   function openNotificationCenter(eventId, data){
+    // Close the platform bell panel first so the center opens on top.
+    var pop = document.getElementById('notificationPopover');
+    if (pop && !pop.hidden) pop.hidden = true;
+    var bellBtn = document.getElementById('notificationButton');
+    if (bellBtn) { bellBtn.setAttribute('aria-expanded', 'false'); bellBtn.classList.remove('is-active'); }
     centerStyles();
     var box = document.getElementById('fxmt-center');
     if (!box) {
