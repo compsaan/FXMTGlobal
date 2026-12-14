@@ -629,6 +629,19 @@
   $("coinToggle").onchange = saveAlertSettings;
   $("sessionToggle").onchange = saveAlertSettings;
 
+
+  // Legacy rows: Sheets stored "2.4.4" as a date (Apr 4 2002) — map back
+  // textually (Date.parse would shift the day across timezones).
+  function cleanVer(v){
+    var s = String(v == null ? "" : v).trim().replace(/^'/, "").replace(/^v/i, "");
+    if (/^\d+\.\d+\.\d+$/.test(s)) return s;
+    var m = s.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})\s+(20\d\d)/i);
+    if (m) {
+      var months = {jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+      return (Number(m[3]) - 2000) + "." + months[m[1].slice(0,3).toLowerCase()] + "." + Number(m[2]);
+    }
+    return s || "غير معروف";
+  }
   function loadDiagnostics(){
     var box = $("diagBox");
     api({ action: "adminPushDiagnostics", secret: secret }, 60000)
@@ -638,7 +651,7 @@
           return;
         }
         var versions = Object.keys(res.versions || {}).map(function(v){
-          return esc(v) + ': ' + res.versions[v];
+          return 'v' + esc(cleanVer(v)) + ': ' + res.versions[v];
         }).join(' · ');
         var html = '<div class="logitem"><b>الأجهزة المسجلة: ' + res.totalDevices + '</b>' +
           '<p>مستخدمون مرتبطون: ' + res.uniqueUsers + ' · أجهزة بلا حساب: ' + res.anonymousDevices +
@@ -660,7 +673,7 @@
         (res.devices || []).slice(0, 20).forEach(function(d){
           var when = d.updatedAt ? new Date(d.updatedAt).toLocaleString("ar") : "—";
           html += '<div class="logitem"><b>' + esc(d.username) + '</b>' +
-            '<span class="badge">v' + esc(d.appVersion) + '</span>' +
+            '<span class="badge">v' + esc(cleanVer(d.appVersion)) + '</span>' +
             '<p>آخر ظهور: ' + esc(when) + '</p></div>';
         });
         box.innerHTML = html;
@@ -672,11 +685,11 @@
   $("refreshDiag").onclick = loadDiagnostics;
   $("testPushBtn").onclick = function(){
     var btn = $("testPushBtn");
+    if (btn.disabled) return;
     btn.disabled = true; btn.textContent = "جارٍ الإرسال…";
     $("testPushMsg").textContent = "";
     api({ action: "adminTestPush", secret: secret }, 120000)
       .then(function(res){
-        btn.disabled = false; btn.textContent = "إرسال إشعار تجريبي لكل الأجهزة";
         if (res && res.success) {
           $("testPushMsg").textContent = "أجهزة مسجلة: " + res.devices +
             " · قبل FCM: " + res.sent + " · فشل: " + res.failed +
@@ -688,8 +701,11 @@
         }
       })
       .catch(function(){
-        btn.disabled = false; btn.textContent = "إرسال إشعار تجريبي لكل الأجهزة";
         $("testPushMsg").textContent = "تعذر الاتصال بالخادم.";
+      })
+      .finally(function(){
+        btn.disabled = false;
+        btn.textContent = "إرسال إشعار تجريبي لكل الأجهزة";
       });
   };
 
