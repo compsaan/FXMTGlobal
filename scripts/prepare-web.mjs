@@ -1264,7 +1264,7 @@ const inject = `
       '#fxmt-center .d{font-size:11.5px;opacity:.6;margin-top:4px}' +
       '#fxmt-center .dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#e93fd8;margin-top:6px}' +
       '#fxmt-center .detail{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(218,139,255,.3)}' +
-      '#fxmt-center .linkbtn{display:inline-block;margin-top:9px;border:0;border-radius:12px;padding:9px 16px;background:linear-gradient(135deg,#8b3dff,#e93fd8);color:#fff;font-weight:900;font-size:13px;font-family:inherit}' +
+      '#fxmt-center .linkbtn{display:inline-block;margin-top:9px;color:#7cc4ff;font-weight:800;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;word-break:break-all}' +
       '#fxmt-center .empty{text-align:center;opacity:.65;padding:34px 0;font-size:14px}' +
       'html[data-assets-theme="light"] #fxmt-center{background:rgba(15,23,42,.45)}' +
       'html[data-assets-theme="light"] #fxmt-center .sheet{color:#111;background:#fff;border-color:#eceef0;box-shadow:0 -24px 56px rgba(15,23,42,.22)}' +
@@ -1277,7 +1277,7 @@ const inject = `
       'html[data-assets-theme="light"] #fxmt-center .ic{background:#eef3ff;color:#0147ff}' +
       'html[data-assets-theme="light"] #fxmt-center .dot{background:#0147ff}' +
       'html[data-assets-theme="light"] #fxmt-center .detail{border-top-color:#e3e6ea}' +
-      'html[data-assets-theme="light"] #fxmt-center .linkbtn{background:#0147ff}' +
+      'html[data-assets-theme="light"] #fxmt-center .linkbtn{color:#0147ff}' +
       '#fxmtCenterBadge{background:#e93fd8;color:#fff;border-radius:999px;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;padding:0 6px}' +
       'html[data-assets-theme="light"] #fxmtCenterBadge{background:#0147ff}';
     document.head.appendChild(st);
@@ -1314,6 +1314,19 @@ const inject = `
     if (Browser && Browser.open) Browser.open({ url: l }).catch(function(){});
     else window.open(l, '_blank');
   }
+  function centerLinkLabel(link){
+    var names = { 'fxmt://Home':'الرئيسية', 'fxmt://Markets':'الأسواق',
+      'fxmt://Assets':'الأصول', 'fxmt://Sync':'التزامن', 'fxmt://Account':'الحساب' };
+    return names[link] ? 'فتح قسم ' + names[link] : link;
+  }
+  function linkifyBody(text){
+    return bellEsc(text).replace(/https:\\/\\/[^\\s<]+/g, function(u){
+      var trail = '';
+      while (/[.,;:!?)]$/.test(u)) { trail = u.slice(-1) + trail; u = u.slice(0, -1); }
+      var l = safeNotifLink(u.replace(/&amp;/g, '&'));
+      return l ? '<span class="linkbtn" data-link="' + bellEsc(l) + '">' + u + '</span>' + trail : u + trail;
+    });
+  }
   function renderCenter(){
     var box = document.getElementById('fxmt-center');
     if (!box) return;
@@ -1344,9 +1357,9 @@ const inject = `
         '<span class="d" style="display:block">' + bellEsc(centerTypeLabel(type)) +
         ' · ' + bellEsc(bellDate(n.createdAt)) + '</span>' +
         (open ? '<span class="detail" style="display:block"><span class="b" style="display:block">' +
-          bellEsc(n.body) + '</span><span class="d" style="display:block">' +
+          linkifyBody(n.body) + '</span><span class="d" style="display:block">' +
           bellEsc(bellDate(n.createdAt)) + '</span>' +
-          (link ? '<span class="linkbtn" data-link="' + bellEsc(link) + '">فتح الرابط</span>' : '') +
+          (link ? '<span class="linkbtn" data-link="' + bellEsc(link) + '">' + bellEsc(centerLinkLabel(link)) + '</span>' : '') +
           '</span>' : '') +
         '</span>' + (n.read ? '' : '<span class="dot"></span>') + '</button>';
     }).join('');
