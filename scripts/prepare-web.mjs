@@ -705,16 +705,30 @@ const inject = `
     if (!d) { d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); lsSet(DEVICE_KEY, d); }
     return d;
   }
-  function sendToken(token, action){
+  var APP_VERSION = ${JSON.stringify(appVersion)};
+  var lastTokenSentAt = 0, lastTokenSentKey = '';
+  function sendToken(token, action, force){
     var u = currentUser();
-    if (!token || !loggedIn()) return Promise.resolve();
+    if (!token) return Promise.resolve();
+    // Register even before login (anonymous device): broadcasts such
+    // as session reminders must reach every installed phone, not only
+    // phones that happened to log in after updating. On login the same
+    // deviceId row is re-sent with the account linked.
+    var who = String(u.id || u.username || u.email || '');
+    var key = token + '|' + who;
+    if (!force && action !== 'unregisterPushToken' &&
+        key === lastTokenSentKey && Date.now() - lastTokenSentAt < 30 * 60 * 1000)
+      return Promise.resolve();
     var body = { action: action || 'registerPushToken', token: token, platform: 'android', deviceId: deviceId(),
+      appVersion: APP_VERSION,
       userId: String(u.id || ''), username: u.username, email: u.email,
       sessionToken: lsGet('fxmt-auth-session-v1') };
-    return fetchRetry(body).then(function(){
+    return fetchRetry(body).then(function(res){
+        if (res && res.success === false) throw new Error(res.error || 'register_failed');
+        lastTokenSentAt = Date.now(); lastTokenSentKey = key;
         if ((action || 'registerPushToken') === 'registerPushToken')
-          lsSet(SENT_KEY, token + '|' + (u.id || u.username || u.email));
-      }).catch(function(){});
+          lsSet(SENT_KEY, key);
+      }).catch(function(){ lastTokenSentAt = 0; });
   }
   function createChannels(){
     if (!Push.createChannel && !(Local && Local.createChannel)) return;
@@ -729,23 +743,37 @@ const inject = `
         vibration: true }); } catch (e) {}
     });
   }
-  var registering = false;
+  var registering = false, registerAttempts = 0, lastRegisterAt = 0;
   function register(){
     if (registering || !enabled()) return;
-    registering = true;
+    // Heartbeat calls this often; only re-register with FCM hourly
+    // (token rotation) or when retrying a failure / no token yet.
+    if (lsGet(TOKEN_KEY) && registerAttempts === 0 &&
+        Date.now() - lastRegisterAt < 60 * 60 * 1000) return;
+    registering = true; lastRegisterAt = Date.now();
     createChannels();
-    Push.register().catch(function(){ registering = false; });
+    Push.register().catch(function(){ registering = false; scheduleRegisterRetry(); });
+  }
+  // FCM registration can fail transiently (Play services busy, network
+  // down, VPN switching). Retry with backoff instead of giving up
+  // until the next app open — a silent failure here means this phone
+  // receives nothing at all.
+  function scheduleRegisterRetry(){
+    if (registerAttempts >= 6) return;
+    registerAttempts++;
+    setTimeout(function(){ ensurePermissionAndRegister(); },
+      Math.min(60000, registerAttempts * 10000));
   }
   Push.addListener('registration', function(ev){
-    registering = false;
+    registering = false; registerAttempts = 0;
     var token = ev && ev.value;
     if (!token) return;
     lsSet(TOKEN_KEY, token);
     // Always re-send: if the server ever pruned this token, the old
     // SENT_KEY gate would silence the device forever.
-    sendToken(token);
+    sendToken(token, 'registerPushToken', true);
   });
-  Push.addListener('registrationError', function(){ registering = false; });
+  Push.addListener('registrationError', function(){ registering = false; scheduleRegisterRetry(); });
   // FCM notification messages arriving while the app is in the
   // foreground are NOT shown by Android in the tray/lock screen;
   // Capacitor only emits pushNotificationReceived. Login alerts
@@ -844,9 +872,17 @@ const inject = `
     row.setAttribute('aria-pressed', enabled() ? 'true' : 'false');
     row.innerHTML = '<span class="account-menu-icon"><i class="fa-solid fa-bell"></i></span>' +
       '<span class="account-menu-copy"><strong>الإشعارات</strong>' +
-      '<small id="fxmtPushState">' + (enabled() ? 'مفعّلة' : 'متوقفة') + '</small></span>' +
+      '<small id="fxmtPushState">' + (enabled() ? 'جارٍ التحقق…' : 'متوقفة') + '</small></span>' +
       '<span class="assets-theme-switch" aria-hidden="true"><span></span></span>';
     anchor.parentNode.insertBefore(row, anchor.nextSibling);
+    if (enabled() && Push.checkPermissions) {
+      Push.checkPermissions().then(function(res){
+        var el = document.getElementById('fxmtPushState');
+        if (!el) return;
+        el.textContent = res && res.receive === 'granted' ? 'مفعّلة'
+          : 'غير مسموحة — فعّلها من إعدادات الهاتف';
+      }).catch(function(){});
+    }
     row.onclick = function(){
       var stateEl = document.getElementById('fxmtPushState');
       if (enabled()) {
@@ -1382,20 +1418,24 @@ const inject = `
   function boot(){ addSettingsRow(); addCenterRow(); addAdminRow(); ensurePermissionAndRegister(); bellBoot(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
-  // Login may complete after boot; re-check periodically (cheap, idempotent).
-  var checks = 0;
-  var iv = setInterval(function(){
+  // Keep the device registered for the whole session, not just the
+  // first 5 minutes: login may happen later, the token may rotate,
+  // and the server row's last-seen/app-version feed the diagnostics.
+  // sendToken throttles itself (30 min unless user/token changed).
+  function heartbeat(){
     addSettingsRow(); addCenterRow(); addAdminRow();
+    ensurePermissionAndRegister();
     if (loggedIn()) {
-      ensurePermissionAndRegister();
       var bellWho = String(currentUser().username || currentUser().email || currentUser().id || '').toLowerCase();
       if (bellWho && bellWho !== bellUser) fetchBell();
-      var token = lsGet(TOKEN_KEY), u = currentUser();
-      if (token && enabled())
-        sendToken(token);
     }
-    if (++checks > 60) clearInterval(iv);
-  }, 5000);
+    var token = lsGet(TOKEN_KEY);
+    if (token && enabled()) sendToken(token);
+  }
+  setInterval(heartbeat, 30000);
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden) heartbeat();
+  });
 })();
 </script>
 <script id="fxmt-android-camera">
