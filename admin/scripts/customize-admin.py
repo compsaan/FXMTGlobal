@@ -41,6 +41,36 @@ for name, scale in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 
     canvas.paste(src.resize((inner, inner), Image.LANCZOS), ((fg - inner) // 2, (fg - inner) // 2))
     canvas.save(d / "ic_launcher_foreground.png")
 
+
+# Notification small icon (ic_stat_fxmt): Android renders the small icon
+# as a monochrome silhouette tinted by the brand colour. Without a
+# dedicated resource FCM/local notifications fall back to a generic
+# system icon (the "!" the owner saw) instead of the FXMT logo.
+# Derive a white-on-transparent silhouette from the bright logo artwork
+# on its dark background, plus a full-colour large icon.
+from PIL import ImageFilter as _ImageFilter
+_rgb = src.convert("RGB")
+_w, _h = _rgb.size
+_crop = _rgb.crop((int(_w * 0.09), int(_h * 0.10), int(_w * 0.91), int(_h * 0.70)))
+_side = max(_crop.size)
+_sq = Image.new("RGB", (_side, _side), (10, 5, 20))
+_sq.paste(_crop, ((_side - _crop.size[0]) // 2, (_side - _crop.size[1]) // 2))
+_sq = _sq.resize((256, 256), Image.LANCZOS)
+_stat = Image.new("RGBA", (256, 256), (255, 255, 255, 0))
+_sp, _cp = _stat.load(), _sq.load()
+for _y in range(256):
+    for _x in range(256):
+        _r, _g, _b = _cp[_x, _y]
+        _lum = 0.299 * _r + 0.587 * _g + 0.114 * _b
+        _sp[_x, _y] = (255, 255, 255, max(0, min(255, int((_lum - 35) * 3.2))))
+_stat = _stat.filter(_ImageFilter.GaussianBlur(0.6))
+for _name, _scale in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}.items():
+    _d = RES / f"drawable-{_name}"
+    _d.mkdir(parents=True, exist_ok=True)
+    _stat.resize((int(24 * _scale), int(24 * _scale)), Image.LANCZOS).save(_d / "ic_stat_fxmt.png")
+    src.resize((int(64 * _scale), int(64 * _scale)), Image.LANCZOS).save(_d / "ic_notification_large.png")
+print("notification icons (ic_stat_fxmt + large) applied")
+
 for path in glob.glob(str(RES / "drawable*/splash.png")):
     with Image.open(path) as old:
         w, h = old.size
@@ -53,7 +83,8 @@ for path in glob.glob(str(RES / "drawable*/splash.png")):
     '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
     '    <color name="colorPrimary">#11091E</color>\n'
     '    <color name="colorPrimaryDark">#11091E</color>\n'
-    '    <color name="colorAccent">#11091E</color>\n</resources>\n'
+    '    <color name="colorAccent">#11091E</color>\n'
+    '    <color name="fxmt_notification_color">#9355E8</color>\n</resources>\n'
 )
 bg = RES / "values/ic_launcher_background.xml"
 if bg.exists():
@@ -181,3 +212,18 @@ if "default_notification_channel_id" not in _mtext:
     )
 _manifest.write_text(_mtext)
 print("POST_NOTIFICATIONS + default admin_requests channel applied")
+
+# FCM default notification icon/colour: background/closed-app pushes
+# (sessions, prices, admin sends...) must carry the FXMT logo, not the
+# generic system icon. Idempotent meta-data inside <application>.
+_mtext = _manifest.read_text()
+if "default_notification_icon" not in _mtext:
+    _mtext = re.sub(
+        r"(<application[^>]*>)",
+        r'\1\n        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_fxmt" />'
+        r'\n        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/fxmt_notification_color" />',
+        _mtext,
+        count=1,
+    )
+    _manifest.write_text(_mtext)
+print("FCM default notification icon/colour applied")
