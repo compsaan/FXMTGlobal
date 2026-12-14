@@ -66,6 +66,20 @@
   .btnrow .reject{background:linear-gradient(135deg,#e14e6e,#c2183f);color:#fff;border:0;font-weight:700}
   .verifyitem .amount{font-size:22px;font-weight:800;margin:2px 0 6px}
   .verifyitem .amount small{font-size:13px;color:var(--muted);font-weight:600}
+  .reqitem{cursor:pointer}
+  .reqitem:active{opacity:.85}
+  .reqitem .tapHint{color:var(--accent);font-weight:700}
+  #detail{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+  #detail .sheet{background:var(--bg);border-top:1px solid var(--border);border-radius:22px 22px 0 0;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+  #detail h2{margin:0 0 4px;font-size:19px}
+  .detailAmount{font-size:30px;font-weight:800;margin:8px 0 2px}
+  .detailAmount small{font-size:14px;color:var(--muted);font-weight:600}
+  .drow{border-bottom:1px solid var(--border);padding:11px 0}
+  .drow:last-of-type{border-bottom:0}
+  .drow .k{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .drow .v{font-size:15px;line-height:1.7;word-break:break-all}
+  .drow .v.ltr{direction:ltr;text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px}
+  .copybtn{margin-top:7px;padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
@@ -84,7 +98,7 @@
 <div id="appView" class="hidden">
   <header>
     <h1>🔔 مدير إشعارات FXMT</h1>
-    <span class="ver">v1.0.6</span>
+    <span class="ver">v1.0.7</span>
     <button class="iconbtn" id="themeBtn" title="المظهر">◐</button>
   </header>
   <main>
@@ -155,11 +169,12 @@
 
     <section id="tab-requests" class="hidden">
       <div class="card">
-        <b>💸 طلبات الإيداع والسحب</b>
-        <p class="hint">الطلبات المعلّقة بانتظار المراجعة. الاعتماد يضيف الإيداع إلى رصيد المستخدم أو يخصم السحب منه فوراً، والرفض لا يغيّر الرصيد. ملاحظة الإدارة تصل للمستخدم في الإشعار والجرس.</p>
+        <b>💸 طلبات الإيداع والسحب والتحويل الداخلي</b>
+        <p class="hint">الطلبات المعلّقة بانتظار المراجعة. اضغط على أي طلب لعرض تفاصيله الكاملة (رقم المعاملة، المبلغ، المستخدم، الوقت، الشبكة والمحفظة) ثم الاعتماد أو الرفض مع ملاحظة الإدارة.</p>
         <div class="seg">
           <button id="reqKindDeposit" class="on" type="button">إيداعات</button>
           <button id="reqKindWithdrawal" type="button">سحوبات</button>
+          <button id="reqKindTransfer" type="button">تحويلات</button>
         </div>
         <div id="requestsList"></div>
         <button class="ghost" id="refreshRequests">تحديث الطلبات</button>
@@ -181,7 +196,7 @@
           <div class="grow"><b>تنبيهات الطلبات الجديدة</b><p id="pushStatus">جارٍ التحقق من حالة الإشعارات على هذا الجهاز…</p></div>
         </div>
         <button class="ghost" id="logoutBtn">تسجيل الخروج (حذف كلمة السر من الجهاز)</button>
-        <p class="hint center">مدير إشعارات FXMT — v1.0.6</p>
+        <p class="hint center">مدير إشعارات FXMT — v1.0.7</p>
       </div>
     </section>
   </main>
@@ -194,6 +209,8 @@
     <button data-tab="settings"><span class="ic">👤</span>الإعدادات</button>
   </nav>
 </div>
+
+<div id="detail" class="hidden"><div class="sheet" id="detailSheet"></div></div>
 
 <div id="toast"></div>
 <div id="modal" class="hidden"><div class="box">
@@ -579,100 +596,211 @@
     reqKind = kind;
     $("reqKindDeposit").classList.toggle("on", kind === "deposit");
     $("reqKindWithdrawal").classList.toggle("on", kind === "withdrawal");
+    $("reqKindTransfer").classList.toggle("on", kind === "transfer");
     refreshRequests();
   }
   $("reqKindDeposit").onclick = function(){ setReqKind("deposit"); };
   $("reqKindWithdrawal").onclick = function(){ setReqKind("withdrawal"); };
+  $("reqKindTransfer").onclick = function(){ setReqKind("transfer"); };
+
+  function fmtWhen(iso){
+    if (!iso) return "—";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    try {
+      return d.toLocaleString("ar", { weekday: "long", year: "numeric", month: "long",
+        day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
+    } catch(e){ return d.toLocaleString("ar"); }
+  }
+  function copyText(text, label){
+    function done(){ toast("تم نسخ " + label + " ✅"); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch(e){ toast("تعذر النسخ، انسخه يدوياً من التفاصيل"); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    } else fallback();
+  }
+  function detailRow(key, value, ltr, copyLabel){
+    if (value === undefined || value === null || value === "") value = "—";
+    return '<div class="drow"><div class="k">' + esc(key) + '</div>' +
+      '<div class="v' + (ltr ? " ltr" : "") + '">' + esc(value) + '</div>' +
+      (copyLabel && value !== "—"
+        ? '<button type="button" class="copybtn" data-copy="' + esc(value) +
+          '" data-copylabel="' + esc(copyLabel) + '">📋 نسخ ' + esc(copyLabel) + '</button>'
+        : '') + '</div>';
+  }
+  function closeDetail(){ $("detail").classList.add("hidden"); $("detailSheet").innerHTML = ""; }
+  $("detail").onclick = function(e){ if (e.target === $("detail")) closeDetail(); };
+
+  function openRequestDetail(item, kind){
+    var isDeposit = kind === "deposit";
+    var isTransfer = kind === "transfer";
+    var title = isDeposit ? "💰 تفاصيل طلب الإيداع"
+      : isTransfer ? "🔁 تفاصيل التحويل الداخلي" : "💸 تفاصيل طلب السحب";
+    var rows = "";
+    if (isTransfer) {
+      rows += detailRow("المرسل (اسم المستخدم)", item.senderUsername || item.username, false, "اسم المرسل");
+      rows += detailRow("المستلم (اسم المستخدم)", item.recipientUsername, false, "اسم المستلم");
+      if (item.recipientUID) rows += detailRow("معرف المستلم (UID)", item.recipientUID, true, "UID");
+      rows += detailRow("رقم طلب التحويل", item.requestId || item.ref, true, "رقم الطلب");
+      if (item.note) rows += detailRow("ملاحظة المرسل", item.note);
+    } else if (isDeposit) {
+      rows += detailRow("اسم المستخدم", item.username, false, "اسم المستخدم");
+      rows += detailRow("رقم المعاملة الكامل (TXID)", item.txid || item.ref, true, "رقم المعاملة");
+    } else {
+      rows += detailRow("اسم المستخدم", item.username, false, "اسم المستخدم");
+      rows += detailRow("عنوان المحفظة الكامل", item.walletAddress || item.ref, true, "عنوان المحفظة");
+      rows += detailRow("الشبكة", item.network || item.method);
+      if (item.requestId) rows += detailRow("رقم الطلب", item.requestId, true, "رقم الطلب");
+    }
+    rows += detailRow("المبلغ", item.amount + " " + (item.currency || "USDT"));
+    rows += detailRow("نوع الطلب", isDeposit ? "إيداع" : isTransfer ? "تحويل داخلي" : "سحب");
+    rows += detailRow("الحالة", (item.status || "قيد المعالجة") +
+      (item.balanceEffect === "held" ? " — المبلغ محجوز من رصيد المستخدم، والرفض يعيده إليه" : ""));
+    rows += detailRow("تاريخ ووقت الطلب", fmtWhen(item.submittedAt));
+
+    $("detailSheet").innerHTML =
+      '<h2>' + title + '<span class="badge">قيد المعالجة</span></h2>' +
+      '<div class="detailAmount">' + esc(item.amount) + ' <small>' +
+        esc(item.currency || "USDT") + '</small></div>' + rows +
+      '<label>ملاحظة الإدارة (تصل للمستخدم في الإشعار والجرس)</label>' +
+      '<textarea id="detailNote" maxlength="500" style="min-height:64px" ' +
+        'placeholder="مثال: تم الاستلام، شكراً لك">' + esc(item.adminNote || "") + '</textarea>' +
+      '<div class="btnrow">' +
+        '<button type="button" class="approve" data-decision="approved">✅ اعتماد</button>' +
+        '<button type="button" class="reject" data-decision="rejected">رفض</button>' +
+      '</div>' +
+      '<button type="button" class="ghost" id="detailClose">إغلاق التفاصيل</button>';
+    $("detail").classList.remove("hidden");
+    $("detailSheet").querySelectorAll("[data-copy]").forEach(function(btn){
+      btn.onclick = function(){ copyText(btn.dataset.copy, btn.dataset.copylabel); };
+    });
+    $("detailClose").onclick = closeDetail;
+    $("detailSheet").querySelectorAll("[data-decision]").forEach(function(btn){
+      btn.onclick = function(){
+        reviewRequest(item, kind, btn.dataset.decision,
+          $("detailNote").value.trim(),
+          $("detailSheet").querySelectorAll("button"));
+      };
+    });
+  }
+
+  function reviewRequest(item, kind, decision, note, buttons){
+    var isDeposit = kind === "deposit";
+    var isTransfer = kind === "transfer";
+    var approve = decision === "approved";
+    var kindLabel = isDeposit ? "الإيداع" : isTransfer ? "التحويل الداخلي" : "السحب";
+    var who = isTransfer
+      ? "من " + (item.senderUsername || item.username) + " إلى " + item.recipientUsername
+      : "المستخدم: " + item.username;
+    var effect = approve
+      ? (isDeposit
+          ? "ستُضاف " + item.amount + " USDT إلى رصيد " + item.username + " فوراً."
+          : isTransfer
+            ? "سيُخصم " + item.amount + " USDT من رصيد " + (item.senderUsername || item.username) +
+              " ويُضاف إلى رصيد " + item.recipientUsername + " فوراً."
+            : "سيُخصم " + item.amount + " USDT من رصيد " + item.username + " فوراً.")
+      : (isDeposit
+          ? "لن يُضاف أي مبلغ إلى رصيد " + item.username + "."
+          : isTransfer
+            ? "لن يتحرك أي مبلغ؛ يبقى " + item.amount + " USDT في حساب " +
+              (item.senderUsername || item.username) + "."
+            : "لن يُخصم أي مبلغ من رصيد " + item.username + "، وسيبقى المبلغ في حسابه.");
+    confirmModal("تأكيد " + (approve ? "اعتماد" : "رفض") + " " + kindLabel,
+      "المبلغ: " + item.amount + " USDT\n" + who + "\n" + effect +
+      "\nسيصل المستخدم إشعار فوري" + (note ? " يتضمن ملاحظة الإدارة: " + note : " بدون ملاحظة") + ".",
+      approve ? "✅ تأكيد الاعتماد" : "تأكيد الرفض")
+    .then(function(ok){
+      if (!ok) return;
+      buttons.forEach(function(b){ b.disabled = true; });
+      api({
+        action: "adminReviewTransaction", secret: secret, kind: kind,
+        decision: decision, note: note,
+        txid: item.txid || "", row: item.row, requestId: item.requestId || "",
+        expectedUsername: item.senderUsername || item.username,
+        expectedRecipient: item.recipientUsername || "",
+        expectedAmount: item.amount,
+        expectedSubmittedAt: item.submittedAt || ""
+      }, 120000).then(function(res2){
+        if (res2 && res2.success) {
+          toast(approve
+            ? "تم اعتماد " + kindLabel + " وإشعار المستخدم ✅"
+            : "تم رفض " + kindLabel + " وإشعار المستخدم");
+          closeDetail();
+          refreshRequests();
+        } else if (res2 && res2.error === "already_reviewed") {
+          toast("هذا الطلب رُوجع من قبل، لم يتغيّر الرصيد");
+          closeDetail(); refreshRequests();
+        } else if (res2 && res2.error === "changed") {
+          toast("تغيّر هذا الطلب منذ فتح القائمة، حدّث القائمة وراجعه من جديد");
+          closeDetail(); refreshRequests();
+        } else if (res2 && res2.error === "insufficient_balance") {
+          toast(res2.message || "رصيد المرسل المتاح غير كافٍ الآن، بقي الطلب قيد المعالجة");
+          buttons.forEach(function(b){ b.disabled = false; });
+          refreshRequests();
+        } else if (res2 && res2.error === "unauthorized") {
+          toast("كلمة سر الإدارة غير صحيحة، سجّل الدخول من جديد");
+          closeDetail();
+          secret = ""; localStorage.removeItem(SECRET_KEY); showLogin();
+        } else if (res2 && res2.error === "sync_failed") {
+          toast("حُفظ القرار لكن مزامنة الرصيد لم تكتمل؛ حدّث القائمة وحاول مجدداً");
+          closeDetail(); refreshRequests();
+        } else {
+          toast("فشلت المراجعة، حاول مرة أخرى");
+          buttons.forEach(function(b){ b.disabled = false; });
+        }
+      }).catch(function(){
+        // لا إعادة تلقائية: قد يكون القرار وصل الخادم. التحديث يبيّن الحقيقة.
+        toast("تعذر التأكد من النتيجة، حدّث القائمة قبل أي محاولة جديدة");
+        buttons.forEach(function(b){ b.disabled = false; });
+      });
+    });
+  }
 
   function refreshRequests(){
     var box = $("requestsList");
-    var isDeposit = reqKind === "deposit";
+    var kind = reqKind;
+    var isDeposit = kind === "deposit";
+    var isTransfer = kind === "transfer";
     box.innerHTML = '<p class="hint">جارٍ جلب الطلبات المعلّقة...</p>';
-    api({ action: "adminListPendingTransactions", secret: secret, kind: reqKind }, 60000)
+    api({ action: "adminListPendingTransactions", secret: secret, kind: kind }, 60000)
       .then(function(res){
+        if (kind !== reqKind) return;
         if (!res || !res.success) {
           box.innerHTML = '<p class="hint">تعذر جلب الطلبات. حدّث ملفي السكربت في Apps Script وانشر إصداراً جديداً من نفس عملية النشر أولاً.</p>';
           return;
         }
         if (!res.items.length) {
-          box.innerHTML = '<p class="hint">لا توجد طلبات ' + (isDeposit ? "إيداع" : "سحب") + ' معلّقة حالياً 🎉</p>';
+          box.innerHTML = '<p class="hint">لا توجد طلبات ' +
+            (isDeposit ? "إيداع" : isTransfer ? "تحويل داخلي" : "سحب") +
+            ' معلّقة حالياً 🎉</p>';
           return;
         }
         box.innerHTML = res.items.map(function(it){
-          var when = it.submittedAt ? new Date(it.submittedAt).toLocaleString("ar") : "";
-          return '<div class="verifyitem">' +
+          var refLabel = isDeposit ? "رقم المعاملة (TXID)"
+            : isTransfer ? "رقم طلب التحويل"
+            : "المحفظة · الشبكة " + esc(it.network || it.method || "");
+          var who = isTransfer
+            ? 'من <b>' + esc(it.senderUsername || it.username) + '</b> إلى <b>' +
+              esc(it.recipientUsername) + '</b>'
+            : 'المستخدم: <b>' + esc(it.username) + '</b>';
+          return '<div class="verifyitem reqitem" role="button">' +
             '<div class="amount">' + esc(it.amount) + ' <small>USDT</small>' +
             '<span class="badge">قيد المعالجة</span></div>' +
-            '<p>المستخدم: <b>' + esc(it.username) + '</b></p>' +
-            '<p>' + (isDeposit ? "رقم المعاملة (TXID)" : "المحفظة · الشبكة " + esc(it.method || "")) +
-            ': <span dir="ltr">' + esc(it.refMasked || "—") + '</span></p>' +
-            (it.balanceEffect === "held" ? '<p>المبلغ محجوز من رصيد المستخدم مسبقاً؛ الرفض يعيده إليه.</p>' : '') +
-            '<p>أُرسل: ' + esc(when) + '</p>' +
-            '<label>ملاحظة الإدارة (تصل للمستخدم في الإشعار)</label>' +
-            '<textarea class="noteInput" maxlength="500" style="min-height:64px" placeholder="مثال: تم الاستلام، شكراً لك">' + esc(it.adminNote || '') + '</textarea>' +
-            '<div class="btnrow">' +
-              '<button type="button" class="approve" data-decision="approved">✅ اعتماد</button>' +
-              '<button type="button" class="reject" data-decision="rejected">رفض</button>' +
-            '</div></div>';
+            '<p>' + who + '</p>' +
+            '<p>' + refLabel + ': <span dir="ltr">' + esc(it.refMasked || "—") + '</span></p>' +
+            '<p>أُرسل: ' + esc(fmtWhen(it.submittedAt)) + '</p>' +
+            '<p class="tapHint">اضغط لعرض التفاصيل الكاملة والاعتماد أو الرفض ›</p>' +
+            '</div>';
         }).join("");
-        box.querySelectorAll(".verifyitem").forEach(function(card, idx){
-          var item = res.items[idx];
-          card.querySelectorAll("[data-decision]").forEach(function(btn){
-            btn.onclick = function(){
-              var decision = btn.dataset.decision;
-              var note = card.querySelector(".noteInput").value.trim();
-              var approve = decision === "approved";
-              var kindLabel = isDeposit ? "الإيداع" : "السحب";
-              var effect = approve
-                ? (isDeposit
-                    ? "ستُضاف " + item.amount + " USDT إلى رصيد " + item.username + " فوراً."
-                    : "سيُخصم " + item.amount + " USDT من رصيد " + item.username + " فوراً.")
-                : (isDeposit
-                    ? "لن يُضاف أي مبلغ إلى رصيد " + item.username + "."
-                    : "لن يُخصم أي مبلغ من رصيد " + item.username + "، وسيبقى المبلغ في حسابه.");
-              confirmModal("تأكيد " + (approve ? "اعتماد" : "رفض") + " " + kindLabel,
-                "المبلغ: " + item.amount + " USDT\nالمستخدم: " + item.username + "\n" + effect +
-                "\nسيصل المستخدم إشعار فوري" + (note ? " يتضمن ملاحظة الإدارة: " + note : " بدون ملاحظة") + ".",
-                approve ? "✅ تأكيد الاعتماد" : "تأكيد الرفض")
-              .then(function(ok){
-                if (!ok) return;
-                card.querySelectorAll("button").forEach(function(b){ b.disabled = true; });
-                api({
-                  action: "adminReviewTransaction", secret: secret, kind: reqKind,
-                  decision: decision, note: note,
-                  txid: item.txid || "", row: item.row,
-                  expectedUsername: item.username, expectedAmount: item.amount,
-                  expectedSubmittedAt: item.submittedAt || ""
-                }, 120000).then(function(res2){
-                  if (res2 && res2.success) {
-                    toast(approve
-                      ? "تم اعتماد " + kindLabel + " وإشعار المستخدم ✅"
-                      : "تم رفض " + kindLabel + " وإشعار المستخدم");
-                    refreshRequests();
-                  } else if (res2 && res2.error === "already_reviewed") {
-                    toast("هذا الطلب رُوجع من قبل، لم يتغيّر الرصيد");
-                    refreshRequests();
-                  } else if (res2 && res2.error === "changed") {
-                    toast("تغيّر هذا الطلب منذ فتح القائمة، حدّث القائمة وراجعه من جديد");
-                    refreshRequests();
-                  } else if (res2 && res2.error === "unauthorized") {
-                    toast("كلمة سر الإدارة غير صحيحة، سجّل الدخول من جديد");
-                    secret = ""; localStorage.removeItem(SECRET_KEY); showLogin();
-                  } else if (res2 && res2.error === "sync_failed") {
-                    toast("حُفظ القرار لكن مزامنة الرصيد لم تكتمل؛ حدّث القائمة وحاول مجدداً");
-                    refreshRequests();
-                  } else {
-                    toast("فشلت المراجعة، حاول مرة أخرى");
-                    card.querySelectorAll("button").forEach(function(b){ b.disabled = false; });
-                  }
-                }).catch(function(){
-                  // لا إعادة تلقائية: قد يكون القرار وصل الخادم. التحديث يبيّن الحقيقة.
-                  toast("تعذر التأكد من النتيجة، حدّث القائمة قبل أي محاولة جديدة");
-                  card.querySelectorAll("button").forEach(function(b){ b.disabled = false; });
-                });
-              });
-            };
-          });
+        box.querySelectorAll(".reqitem").forEach(function(card, idx){
+          card.onclick = function(){ openRequestDetail(res.items[idx], kind); };
         });
       })
       .catch(function(){
@@ -706,7 +834,7 @@
       .then(function(res){
         if (res && res.success) {
           pushRegistered = true;
-          setPushStatus("مفعّلة ✅ سيصلك تنبيه فور وصول طلب إيداع أو سحب أو توثيق جديد.");
+          setPushStatus("مفعّلة ✅ سيصلك تنبيه فور وصول طلب إيداع أو سحب أو تحويل داخلي أو توثيق جديد.");
         } else {
           pushRegistered = false;
           setPushStatus("لم تُفعّل بعد: الخادم لم يقبل تسجيل الجهاز. تأكد من تحديث كود الخادم ثم أعد فتح التطبيق.");
@@ -739,7 +867,7 @@
       if (Push.createChannel) {
         Push.createChannel({
           id: "admin_requests", name: "طلبات جديدة",
-          description: "تنبيه فوري عند وصول طلب إيداع أو سحب أو توثيق جديد",
+          description: "تنبيه فوري عند وصول طلب إيداع أو سحب أو تحويل داخلي أو توثيق جديد",
           importance: 5, visibility: 1, vibration: true
         }).catch(function(){});
       }
@@ -758,14 +886,14 @@
         if (n && (n.title || n.body)) toast(((n.title || "") + " — " + (n.body || "")).trim());
         var type = n && n.data && n.data.type;
         if (type === "admin_verification" && !$("tab-verify").classList.contains("hidden")) refreshVerify();
-        if ((type === "admin_deposit" || type === "admin_withdrawal") &&
+        if ((type === "admin_deposit" || type === "admin_withdrawal" || type === "admin_transfer") &&
             !$("tab-requests").classList.contains("hidden")) refreshRequests();
       });
       Push.addListener("pushNotificationActionPerformed", function(a){
         var type = a && a.notification && a.notification.data && a.notification.data.type;
         if (!secret) return;
         if (type === "admin_verification") openTab("verify");
-        else if (type === "admin_deposit" || type === "admin_withdrawal") openTab("requests");
+        else if (type === "admin_deposit" || type === "admin_withdrawal" || type === "admin_transfer") { reqKind = type === "admin_transfer" ? "transfer" : type === "admin_deposit" ? "deposit" : "withdrawal"; $("reqKindDeposit").classList.toggle("on", reqKind === "deposit"); $("reqKindWithdrawal").classList.toggle("on", reqKind === "withdrawal"); $("reqKindTransfer").classList.toggle("on", reqKind === "transfer"); openTab("requests"); }
       });
       Push.checkPermissions().then(function(st){
         if (st && st.receive === "granted") return Push.register();
