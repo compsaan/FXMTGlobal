@@ -26,6 +26,17 @@ while len(parts) < 3:
     parts.append(0)
 version_code = parts[0] * 10000 + parts[1] * 100 + parts[2]
 
+
+# Stamp displayed version into www/index.html from package.json (single source
+# of truth) so in-app version can never drift from the APK again.
+_www = ROOT / "www/index.html"
+_html = _www.read_text().replace("__FXMT_ADMIN_VERSION__", version)
+_html = re.sub(r'(id="verBadge">v)[0-9]+\.[0-9]+\.[0-9]+', r"\g<1>" + version, _html)
+_html = re.sub(r"(id=\"verFooter\">[^<]*?v)[0-9]+\.[0-9]+\.[0-9]+", r"\g<1>" + version, _html)
+_html = re.sub(r"(var stamped = ')[0-9]+\.[0-9]+\.[0-9]+(')", r"\g<1>" + version + r"\g<2>", _html)
+_www.write_text(_html)
+print(f"version stamped into www/index.html: v{version}")
+
 src = Image.open(REPO / "fxmt-512.png").convert("RGBA")
 for name, scale in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}.items():
     d = RES / f"mipmap-{name}"

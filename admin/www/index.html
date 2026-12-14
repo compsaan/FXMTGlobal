@@ -107,7 +107,7 @@
 <div id="appView" class="hidden">
   <header>
     <h1>🔔 مدير إشعارات FXMT</h1>
-    <span class="ver">v1.1.0</span>
+    <span class="ver" id="verBadge">v__FXMT_ADMIN_VERSION__</span>
     <button class="iconbtn" id="themeBtn" title="المظهر">◐</button>
   </header>
   <main>
@@ -226,7 +226,7 @@
           <div class="grow"><b>تنبيهات الطلبات الجديدة</b><p id="pushStatus">جارٍ التحقق من حالة الإشعارات على هذا الجهاز…</p></div>
         </div>
         <button class="ghost" id="logoutBtn">تسجيل الخروج (حذف كلمة السر من الجهاز)</button>
-        <p class="hint center">مدير إشعارات FXMT — v1.1.1</p>
+        <p class="hint center" id="verFooter">مدير إشعارات FXMT — v__FXMT_ADMIN_VERSION__</p>
       </div>
     </section>
   </main>
@@ -258,6 +258,22 @@
   var HISTORY_KEY = "fxmt-admin-history-v1";
   var THEME_KEY = "fxmt-admin-theme-v1";
   var $ = function(id){ return document.getElementById(id); };
+  // Version display: always the actually-installed app version (native),
+  // falling back to the build-stamped version from admin/package.json.
+  (function(){
+    var stamped = '__FXMT_ADMIN_VERSION__';
+    function show(v){
+      if (!v) return;
+      var b = $('verBadge'); if (b) b.textContent = 'v' + v;
+      var f = $('verFooter');
+      if (f) f.textContent = f.textContent.replace(/v[0-9]+\.[0-9]+\.[0-9]+/, 'v' + v);
+    }
+    show(stamped);
+    try {
+      var App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+      if (App && App.getInfo) App.getInfo().then(function(i){ show(i && i.version); }).catch(function(){});
+    } catch(e){}
+  })();
   var secret = localStorage.getItem(SECRET_KEY) || "";
   var target = "all";
 
