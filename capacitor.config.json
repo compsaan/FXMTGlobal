@@ -20,6 +20,10 @@
         "badge",
         "sound"
       ]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_fxmt",
+      "iconColor": "#9355E8"
     }
   }
 }

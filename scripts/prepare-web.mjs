@@ -789,6 +789,9 @@ const inject = `
         title: n.title || 'FXMT Global',
         body: n.body || '',
         channelId: channel,
+        smallIcon: 'ic_stat_fxmt',
+        largeIcon: 'ic_notification_large',
+        iconColor: '#9355E8',
         extra: data
       }] }).catch(function(){});
     } catch (e) {}
