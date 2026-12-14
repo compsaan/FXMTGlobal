@@ -746,7 +746,7 @@ const inject = `
   // Capacitor only emits pushNotificationReceived. Login alerts
   // always arrive in the foreground, so re-post every foreground
   // push as a real system notification (same channel) so the user
-  // also gets the external notification, not only bell + toast.
+  // also gets the external notification, not only the bell.
   function showSystemNotification(n){
     if (!Local || !Local.schedule) return;
     var data = (n && n.data) || {};
@@ -780,8 +780,7 @@ const inject = `
   }
   Push.addListener('pushNotificationReceived', function(n){
     if (!n) return;
-    var title = n.title || 'FXMT Global', body = n.body || '';
-    toast(body ? title + ' — ' + body : title);
+    // No in-app toast: external system notification + bell only.
     showSystemNotification(n);
     // Server stored it in the bell before sending; refresh shortly.
     setTimeout(function(){ fetchBell(); }, 1500);
