@@ -741,19 +741,26 @@ const inject = `
       if (++tries < 20) setTimeout(go, 500);
     })();
   });
+  // Ask for the native notification permission immediately on first
+  // app open after install, before login (owner request). Native
+  // system dialog only, no custom modal. The token is stored on
+  // registration and sent to the backend once the user logs in
+  // (periodic check below). If denied, never nag on later opens;
+  // the settings row can re-request.
   function ensurePermissionAndRegister(){
-    if (!enabled() || !loggedIn()) return;
+    if (!enabled()) return;
     Push.checkPermissions().then(function(res){
       var state = res && res.receive;
       if (state === 'granted') { register(); return; }
       if (state === 'denied') return;
-      if (window.__fxmtPushAsked) return;
+      if (window.__fxmtPushAsked || lsGet(ASKED_KEY)) return;
       window.__fxmtPushAsked = true;
       setTimeout(function(){
         Push.requestPermissions().then(function(r){
+          lsSet(ASKED_KEY, '1');
           if (r && r.receive === 'granted') { lsSet(ENABLED_KEY, '1'); register(); }
         }).catch(function(){});
-      }, 1500);
+      }, 600);
     }).catch(function(){});
   }
   // Settings toggle row, cloned next to the «تحميل التطبيق» row.
