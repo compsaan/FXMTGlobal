@@ -156,6 +156,17 @@ if "windowOptOutEdgeToEdgeEnforcement" not in stext:
     )
     styles.write_text(stext)
 print("status bar / edge-to-edge opt-out applied")
+for _dir, _bg in (("values-v31", "#FFFFFF"), ("values-night-v31", "#11091E")):
+    _d = RES / _dir
+    _d.mkdir(parents=True, exist_ok=True)
+    (_d / "styles.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+        '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n'
+        f'        <item name="android:windowSplashScreenBackground">{_bg}</item>\n'
+        '        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>\n'
+        f'        <item name="android:windowSplashScreenIconBackgroundColor">{_bg}</item>\n'
+        '    </style>\n</resources>\n')
+print("Android 12 splash icon applied")
 print("splash ready")
 
 # Fixed signing key for every build. CI debug keystores are random per
