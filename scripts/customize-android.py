@@ -88,11 +88,6 @@ def _splash_font(size, bold=True):
     return _ImageFont.load_default()
 
 _logo = src.crop((28, 28, 484, 484))
-for _p in glob.glob(str(RES / "drawable-port-*/splash.png")):
-    _night = Path(_p.replace("drawable-port-", "drawable-night-port-"))
-    _night.parent.mkdir(parents=True, exist_ok=True)
-    if not _night.exists():
-        _night.write_bytes(Path(_p).read_bytes())
 for path in glob.glob(str(RES / "drawable*/splash.png")):
     with Image.open(path) as old:
         w, h = old.size
