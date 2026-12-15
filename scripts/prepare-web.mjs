@@ -1301,7 +1301,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
         var seen = {}, items = [];
         res.notifications.forEach(function(n){
           if (!n || !n.id || seen[n.id]) return;
-          seen[n.id] = true; items.push(n);
+          seen[n.id] = true; try{if((JSON.parse(localStorage.getItem('fxmt-read-ids')||'[]')).indexOf(n.id)>=0)n.read=true}catch(e){} items.push(n);
         });
         bellItems = items;
         bellUnread = items.filter(function(n){ return !n.read; }).length;
@@ -1313,7 +1313,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
     if (!loggedIn() || !bellUnread) return;
     var changed = false;
     bellItems.forEach(function(n){
-      if (!n.read && (!ids || ids.indexOf(n.id) >= 0)) { n.read = true; changed = true; }
+      if (!n.read && (!ids || ids.indexOf(n.id) >= 0)) { n.read = true; changed = true; try{var r=JSON.parse(localStorage.getItem('fxmt-read-ids')||'[]'); if(r.indexOf(n.id)<0)r.push(n.id); localStorage.setItem('fxmt-read-ids',JSON.stringify(r.slice(-200)))}catch(e){} }
     });
     if (!changed) return;
     bellUnread = bellItems.filter(function(n){ return !n.read; }).length;
