@@ -96,11 +96,6 @@ for path in glob.glob(str(RES / "drawable*/splash.png")):
     u = min(w, h) / 540.0
     size = int(180 * u)
     cy = int(h * 0.30)
-    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    ImageDraw.Draw(shadow).rounded_rectangle(
-        [(w - size) // 2, cy + int(15 * u), (w + size) // 2, cy + size + int(15 * u)],
-        int(48 * u), fill=(76, 29, 149, 70))
-    img.alpha_composite(shadow.filter(_ImageFilter.GaussianBlur(max(2, int(22 * u)))))
     mask = Image.new("L", (size, size), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, size - 1, size - 1], int(48 * u), fill=255)
     icon = Image.new("RGBA", (size, size), (0, 0, 0, 0))
@@ -160,10 +155,6 @@ print("status bar / edge-to-edge opt-out applied")
 _sd = RES / "drawable-xxxhdpi"
 _sd.mkdir(parents=True, exist_ok=True)
 _splash_icon = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
-_smask = Image.new("L", (288, 288), 0)
-ImageDraw.Draw(_smask).rounded_rectangle([0, 0, 287, 287], 66, fill=255)
-_splash_icon.paste(_logo.resize((288, 288), Image.LANCZOS), (72, 72), _smask)
-ImageDraw.Draw(_splash_icon).rounded_rectangle([66, 66, 366, 366], 72, outline=(1, 71, 255, 255), width=8)
 _splash_icon.save(_sd / "ic_splash.png")
 for _dir, _bg in (("values-v31", "#FFFFFF"), ("values-night-v31", "#FFFFFF")):
     _d = RES / _dir
