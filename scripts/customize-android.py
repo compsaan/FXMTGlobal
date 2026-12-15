@@ -167,7 +167,6 @@ _v31.mkdir(parents=True, exist_ok=True)
     '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
     '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n'
     '        <item name="android:windowSplashScreenBackground">#FFFFFF</item>\n'
-    '        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>\n'
     '        <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFF</item>\n'
     '    </style>\n</resources>\n')
 _v31n = RES / "values-night-v31"
@@ -176,7 +175,6 @@ _v31n.mkdir(parents=True, exist_ok=True)
     '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
     '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n'
     '        <item name="android:windowSplashScreenBackground">#11091E</item>\n'
-    '        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>\n'
     '        <item name="android:windowSplashScreenIconBackgroundColor">#11091E</item>\n'
     '    </style>\n</resources>\n')
 print("Android 12 splash icon applied")
