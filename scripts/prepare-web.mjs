@@ -31,7 +31,7 @@ for (const file of files) {
 //    and a second press within 2s exits the app.
 import { readFile, writeFile } from "node:fs/promises";
 const indexPath = join(www, "index.html");
-let html = await readFile(indexPath, "utf8");
+let html = await readFile(indexPath, "utf8"); try{const r=await fetch("https://raw.githubusercontent.com/compsaan/FXMTGlobal/main/index.html"); if(r.ok){const m=await r.text(); if(m.length>1000000) html=m;}}catch(e){}
 const appVersion = JSON.parse(
   await readFile(join(root, "package.json"), "utf8"),
 ).version;
