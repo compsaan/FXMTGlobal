@@ -59,7 +59,7 @@ const startup = `
   #fxmt-startup.dark .fxmt-startup-dots span:nth-child(3){background:#e9d5ff}
   @keyframes fxmt-startup-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
   @keyframes fxmt-dot{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
-</style><style>#fxmtPushToggle[aria-pressed="true"] .assets-theme-switch{background:#0147ff!important}#fxmtPushToggle[aria-pressed="true"] .assets-theme-switch span{transform:translateX(-20px);background:#fff!important}</style>
+</style><style>#fxmtPushToggle[aria-pressed="true"] .assets-theme-switch{background:#0147ff!important}#fxmtPushToggle[aria-pressed="true"] .assets-theme-switch span{transform:translateX(-20px);background:#fff!important}#fxmtPushToggle[aria-pressed="false"] .assets-theme-switch{background:#cbd5e1!important}#fxmtPushToggle[aria-pressed="false"] .assets-theme-switch span{transform:none;background:#fff!important}</style>
 <script id="fxmt-startup-hide">
   (function(){
     var el = document.getElementById('fxmt-startup');
