@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - android-app
+    paths-ignore:
+      - app-version.json
 
 permissions:
   contents: write
@@ -95,3 +97,36 @@ jobs:
                 ;;
             esac
           done
+      # Mirror the APK on a downloads branch served by jsDelivr, which is
+      # reachable on networks where github.com needs a proxy. The app
+      # tries this mirror first and falls back to the GitHub release.
+      - name: Publish APK mirror and update info
+        env:
+          VERSION: ${{ steps.versioned.outputs.version }}
+        run: |
+          VERSIONED="FXMT-Global-$VERSION.apk"
+          MIRROR="https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads/$VERSIONED"
+          GITHUB_URL="https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/$VERSIONED"
+          STABLE_URL="https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp "$VERSIONED" /tmp/"$VERSIONED"
+          git checkout --orphan downloads-tmp
+          git rm -rf . >/dev/null 2>&1 || true
+          cp /tmp/"$VERSIONED" "$VERSIONED"
+          git add "$VERSIONED"
+          git commit -m "mirror $VERSIONED"
+          git push -f origin HEAD:downloads
+          git checkout android-app
+          cat > app-version.json <<EOF
+          {
+            "version": "$VERSION",
+            "apkUrl": "$MIRROR",
+            "apkFileName": "$VERSIONED",
+            "versionedApkUrl": "$MIRROR",
+            "apkUrls": ["$MIRROR", "$GITHUB_URL", "$STABLE_URL"]
+          }
+          EOF
+          git add app-version.json
+          git commit -m "update info v$VERSION [skip ci]" || true
+          git push origin android-app || true
