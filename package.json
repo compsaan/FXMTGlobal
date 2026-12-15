@@ -1,6 +1,6 @@
 {
   "name": "fxmt-global",
-  "version": "2.4.52",
+  "version": "2.4.53",
   "private": true,
   "description": "FXMT Global Android app (Capacitor wrapper around the FXMT platform)",
   "scripts": {
