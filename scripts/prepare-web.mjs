@@ -35,9 +35,11 @@ let html = await readFile(indexPath, "utf8");
 const appVersion = JSON.parse(
   await readFile(join(root, "package.json"), "utf8"),
 ).version;
+const startupIcon = "data:image/png;base64," +
+  (await readFile(join(root, "fxmt-192.png"))).toString("base64");
 const startup = `
 <div id="fxmt-startup" aria-hidden="true">
-  <img src="fxmt-512.png" alt="">
+  <img src="${startupIcon}" alt="">
   <div class="fxmt-startup-name">FXMT Global</div>
   <div class="fxmt-startup-dots"><span></span><span></span><span></span></div>
 </div>

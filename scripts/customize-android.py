@@ -156,6 +156,13 @@ if "windowOptOutEdgeToEdgeEnforcement" not in stext:
     )
     styles.write_text(stext)
 print("status bar / edge-to-edge opt-out applied")
+_sd = RES / "drawable-xxxhdpi"
+_sd.mkdir(parents=True, exist_ok=True)
+_splash_icon = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
+_smask = Image.new("L", (432, 432), 0)
+ImageDraw.Draw(_smask).rounded_rectangle([0, 0, 431, 431], 100, fill=255)
+_splash_icon.paste(_logo.resize((432, 432), Image.LANCZOS), (0, 0), _smask)
+_splash_icon.save(_sd / "ic_splash.png")
 for _dir, _bg in (("values-v31", "#FFFFFF"), ("values-night-v31", "#11091E")):
     _d = RES / _dir
     _d.mkdir(parents=True, exist_ok=True)
@@ -163,7 +170,7 @@ for _dir, _bg in (("values-v31", "#FFFFFF"), ("values-night-v31", "#11091E")):
         '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
         '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n'
         f'        <item name="android:windowSplashScreenBackground">{_bg}</item>\n'
-        '        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>\n'
+        '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>\n'
         f'        <item name="android:windowSplashScreenIconBackgroundColor">{_bg}</item>\n'
         '    </style>\n</resources>\n')
 print("Android 12 splash icon applied")
