@@ -167,6 +167,8 @@ for _dir, _bg in (("values-v31", "#FFFFFF"), ("values-night-v31", "#FFFFFF")):
         f'        <item name="android:windowSplashScreenIconBackgroundColor">{_bg}</item>\n'
         '        <item name="android:windowBackground">#FFFFFF</item>\n'
         '    </style>\n</resources>\n')
+_dd = RES / "drawable"; _dd.mkdir(parents=True, exist_ok=True)
+(_dd / "splash_bg.xml").write_text('<?xml version="1.0" encoding="utf-8"?>\n<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n    <item android:drawable="@android:color/white" />\n    <item><bitmap android:src="@drawable/splash" android:gravity="center" /></item>\n</layer-list>\n')
 print("Android 12 splash icon applied")
 print("splash ready")
 
