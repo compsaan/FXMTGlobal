@@ -1752,5 +1752,7 @@ for (const m of (startup + inject).matchAll(/<script id="(fxmt-[^"]+)">([\s\S]*?
 }
 html = html.replace(/<body[^>]*>/i, function(m){ return m + startup; });
 html = html.includes("</body>") ? html.replace("</body>", inject + "</body>") : html + inject;
-await writeFile(indexPath, html);
+await writeFile(join(www, "platform.html"), html);
+const startupPage = `<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FXMT Global</title><style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}img{width:min(44vw,168px);border:3px solid #0147ff;border-radius:24%}.name{margin-top:38px;font-size:27px;font-weight:700;color:#000}.dots{margin-top:64px;display:flex;gap:14px}.dots span{width:14px;height:14px;border-radius:50%;background:#0147ff;animation:b 1s infinite}.dots span:nth-child(1){background:#bfdbfe}.dots span:nth-child(2){background:#3b82f6;animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}@keyframes b{0%,100%{opacity:.25}50%{opacity:1}}</style></head><body><img src="${startupIcon}" alt=""><div class="name">FXMT Global</div><div class="dots"><span></span><span></span><span></span></div><script>setTimeout(function(){location.replace("platform.html")},3500);</script></body></html>`;
+await writeFile(indexPath, startupPage);
 console.log("injected Android safe-area + back-button fixes into www/index.html");
