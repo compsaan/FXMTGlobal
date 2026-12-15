@@ -152,7 +152,8 @@ if "windowOptOutEdgeToEdgeEnforcement" not in stext:
         '<item name="android:background">@null</item>\n'
         '        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>\n'
         '        <item name="android:statusBarColor">#11091E</item>\n'
-        '        <item name="android:navigationBarColor">#11091E</item>',
+        '        <item name="android:navigationBarColor">#11091E</item>\n'
+        '        <item name="android:windowBackground">@drawable/splash</item>',
     )
     styles.write_text(stext)
 print("status bar / edge-to-edge opt-out applied")
