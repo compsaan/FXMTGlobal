@@ -39446,7 +39446,7 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
   }
 </style>
 
-<!-- FXMT app download reminder banner (browser link only) -->
+<!-- FXMT app download reminder banner (browser + old PWA; hidden only in APK) -->
 <style id="fxmt-app-banner-style">
   #fxmtAppBanner{position:fixed;top:0;left:0;right:0;z-index:99990;display:flex;align-items:center;gap:10px;direction:rtl;padding:7px 12px;min-height:44px;box-sizing:border-box;font-family:inherit;background:linear-gradient(90deg,#2a1450,#1d102f);color:#fff7ff;border-bottom:1px solid rgba(183,92,255,.35);box-shadow:0 6px 18px rgba(0,0,0,.25);transform:translateY(-110%);transition:transform .35s ease}
   #fxmtAppBanner.fxmt-show{transform:translateY(0)}
@@ -39464,12 +39464,12 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
 <script id="fxmt-app-banner">
 (function(){
   try{
-    var KEY="fxmt-app-banner-dismissed-until";
-    var inApp=(window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform())
-      ||(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)
-      ||window.navigator.standalone===true
+    var KEY="fxmt-app-banner-v2-dismissed-until";
+    // Hide only inside the real APK. Browser and old PWA (standalone) users
+    // must see this so they learn the APK has notifications.
+    var inApk=(window.Capacitor&&typeof window.Capacitor.isNativePlatform==="function"&&window.Capacitor.isNativePlatform())
       ||(document.referrer||"").indexOf("android-app://")===0;
-    if(inApp)return;
+    if(inApk)return;
     var until=0;
     try{until=parseInt(localStorage.getItem(KEY)||"0",10)||0;}catch(e){}
     if(Date.now()<until)return;
@@ -39479,24 +39479,44 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
       bar.id="fxmtAppBanner";
       bar.setAttribute("role","banner");
       bar.innerHTML='<img src="fxmt-192.png" alt="">'
-        +'<div class="fxmt-banner-text">حمّل التطبيق الآن<small>تجربة أسرع من تطبيق FXMT Global</small></div>'
+        +'<div class="fxmt-banner-text">حمّل التطبيق الآن<small>إشعارات فورية للجلسات والأسعار</small></div>'
         +'<button type="button" class="fxmt-banner-btn">تحميل</button>'
         +'<button type="button" class="fxmt-banner-close" aria-label="إغلاق">✕</button>';
       document.body.appendChild(bar);
       document.body.classList.add("fxmt-banner-open");
       requestAnimationFrame(function(){requestAnimationFrame(function(){bar.classList.add("fxmt-show");});});
-      function hide(remember){
+      function hide(days){
         bar.classList.remove("fxmt-show");
         document.body.classList.remove("fxmt-banner-open");
-        if(remember){try{localStorage.setItem(KEY,String(Date.now()+24*60*60*1000));}catch(e){}}
+        if(days){try{localStorage.setItem(KEY,String(Date.now()+days*24*60*60*1000));}catch(e){}}
         setTimeout(function(){bar.remove();},400);
       }
-      bar.querySelector(".fxmt-banner-close").addEventListener("click",function(){hide(true);});
+      bar.querySelector(".fxmt-banner-close").addEventListener("click",function(){hide(3);});
       bar.querySelector(".fxmt-banner-btn").addEventListener("click",function(){
-        hide(true);
+        hide(7);
+        // Android (browser or old PWA): download the APK directly.
+        // Do not delegate to #downloadAppButton here: its handler treats
+        // PWA standalone as "already installed" and would not download.
+        if(/Android/i.test(navigator.userAgent||"")){
+          var fallback="https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk";
+          var go=function(url){window.location.href=url;};
+          try{
+            var controller=("AbortController" in window)?new AbortController():null;
+            var timer=controller?setTimeout(function(){controller.abort();},4000):null;
+            fetch("https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json?t="+Date.now(),{cache:"no-store",signal:controller?controller.signal:undefined})
+              .then(function(r){if(timer)clearTimeout(timer);return r.ok?r.json():null;})
+              .then(function(info){
+                var prefix="https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/";
+                if(info&&typeof info.versionedApkUrl==="string"&&info.versionedApkUrl.indexOf(prefix)===0&&/\.apk$/.test(info.versionedApkUrl)){go(info.versionedApkUrl);}
+                else if(info&&/^\d+\.\d+\.\d+$/.test(String(info.version||""))){go(prefix+"FXMT-Global-"+info.version+".apk");}
+                else{go(fallback);}
+              })
+              .catch(function(){go(fallback);});
+          }catch(e){go(fallback);}
+          return;
+        }
         var target=document.getElementById("downloadAppButton")||document.querySelector("[data-account-action='download']");
         if(target){target.click();}
-        else{window.location.href="https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk";}
       });
     }
     if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){setTimeout(show,1200);});}
