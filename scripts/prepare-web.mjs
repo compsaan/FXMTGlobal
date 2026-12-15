@@ -90,7 +90,7 @@ const startup = `
     setTimeout(hide, 6000);
   })();
 </script>`;
-const inject = `<script>try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('fxmt-theme-backup:')===0){var o=k.slice(19);if(!localStorage.getItem(o))localStorage.setItem(o,localStorage.getItem(k))}}}catch(e){}</script>
+const inject = `<script>(function(){function chosen(){var v=null;try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('fxmt-theme-backup:fxmtAssetsTheme')===0){var val=localStorage.getItem(k);if(val==='light'||val==='dark')v=val}}}catch(e){}return v}setInterval(function(){var v=chosen();if(v&&document.documentElement.getAttribute('data-assets-theme')!==v)document.documentElement.setAttribute('data-assets-theme',v)},1000)})();</script><script>try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('fxmt-theme-backup:')===0){var o=k.slice(19);if(!localStorage.getItem(o))localStorage.setItem(o,localStorage.getItem(k))}}}catch(e){}</script>
 <style id="fxmt-android-safe-area">
   body { padding-top: env(safe-area-inset-top, 0px); }
   @keyframes fxmt-fade{from{opacity:0}to{opacity:1}}
