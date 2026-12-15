@@ -99,7 +99,7 @@ for path in glob.glob(str(RES / "drawable*/splash.png")):
     dark = "night" in path
     img = Image.new("RGBA", (w, h), (17, 9, 30, 255) if dark else (255, 255, 255, 255))
     u = min(w, h) / 540.0
-    size = int(210 * u)
+    size = int(180 * u)
     cy = int(h * 0.30)
     shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     ImageDraw.Draw(shadow).rounded_rectangle(

@@ -45,7 +45,7 @@ const startup = `
   #fxmt-startup{position:fixed;inset:0;z-index:2147483646;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:18vh;transition:opacity .35s ease;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   #fxmt-startup.dark{background:#11091e}
   #fxmt-startup.hide{opacity:0;pointer-events:none}
-  #fxmt-startup img{width:min(39vw,210px);height:min(39vw,210px);border-radius:23%;border:4px solid #0147ff;box-shadow:0 18px 44px rgba(76,29,149,.28);animation:fxmt-startup-in .4s ease both}
+  #fxmt-startup img{width:min(33vw,180px);height:min(33vw,180px);border-radius:23%;border:4px solid #0147ff;box-shadow:0 18px 44px rgba(76,29,149,.28);animation:fxmt-startup-in .4s ease both}
   .fxmt-startup-name{margin-top:38px;font-size:27px;font-weight:700;color:#000;animation:fxmt-startup-in .4s .06s ease both}
   #fxmt-startup.dark .fxmt-startup-name{color:#fff}
   .fxmt-startup-dots{position:absolute;left:50%;bottom:15vh;transform:translateX(-50%);display:flex;gap:16px}
