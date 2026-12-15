@@ -88,10 +88,16 @@ def _splash_font(size, bold=True):
     return _ImageFont.load_default()
 
 _logo = src.crop((28, 28, 484, 484))
+for _p in glob.glob(str(RES / "drawable-port-*/splash.png")):
+    _night = Path(_p.replace("drawable-port-", "drawable-night-port-"))
+    _night.parent.mkdir(parents=True, exist_ok=True)
+    if not _night.exists():
+        _night.write_bytes(Path(_p).read_bytes())
 for path in glob.glob(str(RES / "drawable*/splash.png")):
     with Image.open(path) as old:
         w, h = old.size
-    img = Image.new("RGBA", (w, h), (255, 255, 255, 255))
+    dark = "night" in path
+    img = Image.new("RGBA", (w, h), (17, 9, 30, 255) if dark else (255, 255, 255, 255))
     u = min(w, h) / 540.0
     size = int(210 * u)
     cy = int(h * 0.30)
@@ -105,19 +111,23 @@ for path in glob.glob(str(RES / "drawable*/splash.png")):
     icon = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     icon.paste(_logo.resize((size, size), Image.LANCZOS), (0, 0), mask)
     img.alpha_composite(icon, ((w - size) // 2, cy))
+    ImageDraw.Draw(img).rounded_rectangle(
+        [(w - size) // 2 - int(7 * u), cy - int(7 * u), (w + size) // 2 + int(7 * u), cy + size + int(7 * u)],
+        int(55 * u), outline=(1, 71, 255, 255), width=max(2, int(7 * u)))
     draw = ImageDraw.Draw(img)
     for text, ty, tsize, bold, fill in (
-        ("FXMT Global", cy + size + int(40 * u), 42, True, (24, 12, 45, 255)),
-        ("Trade  \u2022  Grow  \u2022  Succeed", cy + size + int(100 * u), 19, False, (120, 105, 150, 255)),
+        ("FXMT Global", cy + size + int(42 * u), 34, True, (255, 255, 255, 255) if dark else (0, 0, 0, 255)),
     ):
         font = _splash_font(tsize * u, bold)
         box = draw.textbbox((0, 0), text, font=font)
         draw.text(((w - (box[2] - box[0])) / 2 - box[0], ty), text, font=font, fill=fill)
-    bar_w, bar_y = int(200 * u), int(h * 0.84)
-    draw.rounded_rectangle([(w - bar_w) // 2, bar_y, (w + bar_w) // 2, bar_y + max(3, int(6 * u))],
-                           max(2, int(3 * u)), fill=(237, 233, 254, 255))
-    draw.rounded_rectangle([(w - bar_w) // 2, bar_y, (w - bar_w) // 2 + int(bar_w * 0.58),
-                            bar_y + max(3, int(6 * u))], max(2, int(3 * u)), fill=(168, 85, 247, 255))
+    dot_y = int(h * 0.84)
+    dot_colors = [(233, 213, 255, 255), (192, 132, 252, 255), (217, 70, 239, 255)] if dark else \
+        [(191, 219, 254, 255), (59, 130, 246, 255), (1, 71, 255, 255)]
+    for i, color in enumerate(dot_colors):
+        cx = w // 2 + int((i - 1) * 32 * u)
+        r = max(3, int(8 * u))
+        draw.ellipse([cx - r, dot_y - r, cx + r, dot_y + r], fill=color)
     img.save(path)
 print("white startup splash applied")
 
@@ -151,6 +161,16 @@ if "windowOptOutEdgeToEdgeEnforcement" not in stext:
     )
     styles.write_text(stext)
 print("status bar / edge-to-edge opt-out applied")
+_stext = styles.read_text()
+if "windowSplashScreenBackground" not in _stext:
+    _stext = _stext.replace(
+        '<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">',
+        '<style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n'
+        '        <item name="android:windowSplashScreenBackground">#FFFFFF</item>\n'
+        '        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>\n'
+        '        <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFF</item>')
+    styles.write_text(_stext)
+print("Android 12 splash icon applied")
 
 # Fixed signing key for every build. CI debug keystores are random per
 # runner, which makes Android refuse updates ("package conflicts with an

@@ -39,26 +39,44 @@ const startup = `
 <div id="fxmt-startup" aria-hidden="true">
   <img src="fxmt-512.png" alt="">
   <div class="fxmt-startup-name">FXMT Global</div>
-  <div class="fxmt-startup-tag">Trade &nbsp;\u2022&nbsp; Grow &nbsp;\u2022&nbsp; Succeed</div>
-  <div class="fxmt-startup-bar"><span></span></div>
+  <div class="fxmt-startup-dots"><span></span><span></span><span></span></div>
 </div>
 <style id="fxmt-startup-style">
   #fxmt-startup{position:fixed;inset:0;z-index:2147483646;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:18vh;transition:opacity .35s ease;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  #fxmt-startup.dark{background:#11091e}
   #fxmt-startup.hide{opacity:0;pointer-events:none}
-  #fxmt-startup img{width:min(39vw,210px);height:min(39vw,210px);border-radius:23%;box-shadow:0 18px 44px rgba(76,29,149,.28);animation:fxmt-startup-in .55s ease both}
-  .fxmt-startup-name{margin-top:40px;font-size:32px;font-weight:700;color:#180c2d;letter-spacing:.2px;animation:fxmt-startup-in .55s .08s ease both}
-  .fxmt-startup-tag{margin-top:10px;font-size:15px;color:#786996;animation:fxmt-startup-in .55s .16s ease both}
-  .fxmt-startup-bar{position:absolute;left:50%;bottom:15vh;transform:translateX(-50%);width:200px;max-width:56vw;height:6px;border-radius:3px;background:#ede9fe;overflow:hidden}
-  .fxmt-startup-bar span{display:block;height:100%;width:58%;border-radius:3px;background:#a855f7;animation:fxmt-startup-bar 1s ease both}
-  @keyframes fxmt-startup-in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
-  @keyframes fxmt-startup-bar{from{width:8%}to{width:58%}}
+  #fxmt-startup img{width:min(39vw,210px);height:min(39vw,210px);border-radius:23%;border:4px solid #0147ff;box-shadow:0 18px 44px rgba(76,29,149,.28);animation:fxmt-startup-in .4s ease both}
+  .fxmt-startup-name{margin-top:38px;font-size:27px;font-weight:700;color:#000;animation:fxmt-startup-in .4s .06s ease both}
+  #fxmt-startup.dark .fxmt-startup-name{color:#fff}
+  .fxmt-startup-dots{position:absolute;left:50%;bottom:15vh;transform:translateX(-50%);display:flex;gap:16px}
+  .fxmt-startup-dots span{width:14px;height:14px;border-radius:50%;background:#0147ff;animation:fxmt-dot 1.1s ease-in-out infinite}
+  .fxmt-startup-dots span:nth-child(2){animation-delay:.18s;background:#3b82f6}
+  .fxmt-startup-dots span:nth-child(3){animation-delay:.36s;background:#93c5fd}
+  #fxmt-startup.dark .fxmt-startup-dots span{background:#d946ef}
+  #fxmt-startup.dark .fxmt-startup-dots span:nth-child(2){background:#c084fc}
+  #fxmt-startup.dark .fxmt-startup-dots span:nth-child(3){background:#e9d5ff}
+  @keyframes fxmt-startup-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes fxmt-dot{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
 </style>
 <script id="fxmt-startup-hide">
   (function(){
+    var el = document.getElementById('fxmt-startup');
+    try {
+      var dark = document.documentElement.getAttribute('data-assets-theme') !== 'light' &&
+        (document.documentElement.getAttribute('data-assets-theme') === 'dark' ||
+         document.documentElement.getAttribute('data-theme') === 'dark' ||
+         (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches &&
+          document.documentElement.getAttribute('data-assets-theme') !== 'light'));
+      if (el && dark && localStorage.getItem('fxmt-startup-theme') === 'dark') el.classList.add('dark');
+      if (el && localStorage.getItem('fxmt-startup-theme') === 'dark') el.classList.add('dark');
+    } catch (e) {}
     var started = Date.now();
     function hide(){
-      var el = document.getElementById('fxmt-startup');
       if (!el) return;
+      try {
+        localStorage.setItem('fxmt-startup-theme',
+          document.documentElement.getAttribute('data-assets-theme') === 'light' ? 'light' : 'dark');
+      } catch (e) {}
       var wait = Math.max(0, 900 - (Date.now() - started));
       setTimeout(function(){
         el.classList.add('hide');
