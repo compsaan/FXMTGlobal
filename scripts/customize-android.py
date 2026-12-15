@@ -173,6 +173,7 @@ for _dir, _bg in (("values-v31", "#FFFFFF"), ("values-night-v31", "#FFFFFF")):
         f'        <item name="android:windowSplashScreenBackground">{_bg}</item>\n'
         '        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>\n'
         f'        <item name="android:windowSplashScreenIconBackgroundColor">{_bg}</item>\n'
+        '        <item name="android:windowBackground">#FFFFFF</item>\n'
         '    </style>\n</resources>\n')
 print("Android 12 splash icon applied")
 print("splash ready")
