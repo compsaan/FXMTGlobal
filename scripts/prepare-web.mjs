@@ -421,7 +421,7 @@ const inject = `
           } else showBgError(remote, info);
           return;
         }
-        var done = st.bytes || st.fileSize || 0, total = st.total || 0;
+        var done = st.bytes || st.fileSize || 0, total = st.total || (info && info.apkSize) || 0;
         if (done > 0) {
           bar.classList.remove('indet');
           if (total > 0) {
