@@ -69,17 +69,57 @@ for _name, _scale in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi"
     src.resize((int(64 * _scale), int(64 * _scale)), Image.LANCZOS).save(_d / "ic_notification_large.png")
 print("notification icons (ic_stat_fxmt + large) applied")
 
+# Startup splash (owner-approved preview, 2026-12-15): clean white
+# background, the unchanged FXMT icon, name, tagline and a slim loading
+# bar. Generated at each density so it stays sharp on every phone.
+from PIL import ImageFont as _ImageFont
+
+def _splash_font(size, bold=True):
+    for cand in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf" if bold
+        else "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf" if bold
+        else "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    ):
+        try:
+            return _ImageFont.truetype(cand, max(10, int(size)))
+        except Exception:
+            pass
+    return _ImageFont.load_default()
+
+_logo = src.crop((28, 28, 484, 484))
 for path in glob.glob(str(RES / "drawable*/splash.png")):
     with Image.open(path) as old:
         w, h = old.size
-    img = Image.new("RGBA", (w, h), THEME)
-    size = min(w, h) // 2
-    img.paste(src.resize((size, size), Image.LANCZOS), ((w - size) // 2, (h - size) // 2))
+    img = Image.new("RGBA", (w, h), (255, 255, 255, 255))
+    u = min(w, h) / 540.0
+    size = int(210 * u)
+    cy = int(h * 0.30)
+    shadow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle(
+        [(w - size) // 2, cy + int(15 * u), (w + size) // 2, cy + size + int(15 * u)],
+        int(48 * u), fill=(76, 29, 149, 70))
+    img.alpha_composite(shadow.filter(_ImageFilter.GaussianBlur(max(2, int(22 * u)))))
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size - 1, size - 1], int(48 * u), fill=255)
+    icon = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    icon.paste(_logo.resize((size, size), Image.LANCZOS), (0, 0), mask)
+    img.alpha_composite(icon, ((w - size) // 2, cy))
+    draw = ImageDraw.Draw(img)
+    for text, ty, tsize, bold, fill in (
+        ("FXMT Global", cy + size + int(40 * u), 42, True, (24, 12, 45, 255)),
+        ("Trade  \u2022  Grow  \u2022  Succeed", cy + size + int(100 * u), 19, False, (120, 105, 150, 255)),
+    ):
+        font = _splash_font(tsize * u, bold)
+        box = draw.textbbox((0, 0), text, font=font)
+        draw.text(((w - (box[2] - box[0])) / 2 - box[0], ty), text, font=font, fill=fill)
+    bar_w, bar_y = int(200 * u), int(h * 0.84)
+    draw.rounded_rectangle([(w - bar_w) // 2, bar_y, (w + bar_w) // 2, bar_y + max(3, int(6 * u))],
+                           max(2, int(3 * u)), fill=(237, 233, 254, 255))
+    draw.rounded_rectangle([(w - bar_w) // 2, bar_y, (w - bar_w) // 2 + int(bar_w * 0.58),
+                            bar_y + max(3, int(6 * u))], max(2, int(3 * u)), fill=(168, 85, 247, 255))
     img.save(path)
-
-# Quantize only splash screens; launcher icons stay full-quality PNGs.
-for path in glob.glob(str(RES / "drawable*/splash.png")):
-    Image.open(path).convert("RGBA").quantize(colors=256, method=Image.FASTOCTREE).save(path, optimize=True)
+print("white startup splash applied")
 
 (RES / "values/colors.xml").write_text(
     '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'

@@ -35,6 +35,41 @@ let html = await readFile(indexPath, "utf8");
 const appVersion = JSON.parse(
   await readFile(join(root, "package.json"), "utf8"),
 ).version;
+const startup = `
+<div id="fxmt-startup" aria-hidden="true">
+  <img src="fxmt-512.png" alt="">
+  <div class="fxmt-startup-name">FXMT Global</div>
+  <div class="fxmt-startup-tag">Trade &nbsp;\u2022&nbsp; Grow &nbsp;\u2022&nbsp; Succeed</div>
+  <div class="fxmt-startup-bar"><span></span></div>
+</div>
+<style id="fxmt-startup-style">
+  #fxmt-startup{position:fixed;inset:0;z-index:2147483646;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:18vh;transition:opacity .35s ease;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  #fxmt-startup.hide{opacity:0;pointer-events:none}
+  #fxmt-startup img{width:min(39vw,210px);height:min(39vw,210px);border-radius:23%;box-shadow:0 18px 44px rgba(76,29,149,.28);animation:fxmt-startup-in .55s ease both}
+  .fxmt-startup-name{margin-top:40px;font-size:32px;font-weight:700;color:#180c2d;letter-spacing:.2px;animation:fxmt-startup-in .55s .08s ease both}
+  .fxmt-startup-tag{margin-top:10px;font-size:15px;color:#786996;animation:fxmt-startup-in .55s .16s ease both}
+  .fxmt-startup-bar{position:absolute;left:50%;bottom:15vh;transform:translateX(-50%);width:200px;max-width:56vw;height:6px;border-radius:3px;background:#ede9fe;overflow:hidden}
+  .fxmt-startup-bar span{display:block;height:100%;width:58%;border-radius:3px;background:#a855f7;animation:fxmt-startup-bar 1s ease both}
+  @keyframes fxmt-startup-in{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+  @keyframes fxmt-startup-bar{from{width:8%}to{width:58%}}
+</style>
+<script id="fxmt-startup-hide">
+  (function(){
+    var started = Date.now();
+    function hide(){
+      var el = document.getElementById('fxmt-startup');
+      if (!el) return;
+      var wait = Math.max(0, 900 - (Date.now() - started));
+      setTimeout(function(){
+        el.classList.add('hide');
+        setTimeout(function(){ el.remove(); }, 400);
+      }, wait);
+    }
+    if (document.readyState === 'complete') hide();
+    else window.addEventListener('load', hide);
+    setTimeout(hide, 3500);
+  })();
+</script>`;
 const inject = `
 <style id="fxmt-android-safe-area">
   body { padding-top: env(safe-area-inset-top, 0px); }
@@ -1666,10 +1701,11 @@ const inject = `
 // Fail the build if any injected script has a syntax error: a single
 // bad escape inside this template literal once silently killed the
 // whole push script (rows/center/bell vanished) in a published APK.
-for (const m of inject.matchAll(/<script id="(fxmt-[^"]+)">([\s\S]*?)<\/script>/g)) {
+for (const m of (startup + inject).matchAll(/<script id="(fxmt-[^"]+)">([\s\S]*?)<\/script>/g)) {
   try { new Function(m[2]); }
   catch (e) { throw new Error(`Injected script ${m[1]} has a syntax error: ${e.message}`); }
 }
+html = html.replace(/<body[^>]*>/i, function(m){ return m + startup; });
 html = html.includes("</body>") ? html.replace("</body>", inject + "</body>") : html + inject;
 await writeFile(indexPath, html);
 console.log("injected Android safe-area + back-button fixes into www/index.html");
