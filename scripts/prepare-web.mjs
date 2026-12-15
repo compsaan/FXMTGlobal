@@ -278,8 +278,23 @@ const inject = `
   // download falls back to the stable app-debug.apk URL.
   function apkFileName(version){ return 'FXMT-Global-' + version + '.apk'; }
   function versionedApkUrl(version, info){
-    if (info && info.versionedApkUrl) return info.versionedApkUrl;
+    // Ignore a stale versioned URL pointing at another release's file
+    // (that file is deleted from android-latest, so it 404s).
+    if (info && info.versionedApkUrl &&
+        (!version || info.versionedApkUrl.indexOf(apkFileName(version)) !== -1 ||
+         info.versionedApkUrl.indexOf('FXMT-Global-') === -1)) return info.versionedApkUrl;
     return version ? RELEASE_BASE + apkFileName(version) : APK;
+  }
+  // Ordered download mirrors: primary first, fallbacks if it is down or
+  // unreachable on the user's network (e.g. GitHub needing a proxy).
+  function apkUrls(version, info){
+    var urls = [];
+    function add(u){ if (u && urls.indexOf(u) === -1) urls.push(u); }
+    if (info && info.apkUrls && info.apkUrls.length) info.apkUrls.forEach(add);
+    add(versionedApkUrl(version, info));
+    if (version) add(RELEASE_BASE + apkFileName(version));
+    add(APK);
+    return urls;
   }
   var latestInfo = null;
   function parts(v){ return String(v||'0').split('.').map(function(n){ return parseInt(n,10)||0; }); }
@@ -353,7 +368,7 @@ const inject = `
       installApk(path).catch(function(){ toast('تعذر فتح مثبّت الحزم، اسمح بتثبيت التطبيقات لـ FXMT Global ثم حاول مجدداً'); });
     };
   }
-  function watchBgDownload(remote, info){
+  function watchBgDownload(remote, info, urls, urlIndex){
     var UP = updatePlugin();
     var d = dlCard('جارٍ تنزيل التحديث',
       '<span dir="ltr">v' + (remote || '') + '</span> يُنزَّل في الخلفية — جاهز عند عودتك.');
@@ -380,7 +395,11 @@ const inject = `
           return;
         }
         if (st.state === 'failed' || st.state === 'none') {
-          stop(); showBgError(remote, info); return;
+          stop();
+          if (urls && urlIndex + 1 < urls.length) {
+            startBgDownload(remote, info, urls, urlIndex + 1);
+          } else showBgError(remote, info);
+          return;
         }
         var done = st.bytes || st.fileSize || 0, total = st.total || 0;
         if (done > 0) {
@@ -408,12 +427,18 @@ const inject = `
     row.querySelector('.close').onclick = closeDl;
     row.querySelector('.retry').onclick = function(){ startDownload(remote, info); };
   }
-  function startBgDownload(remote, info, url, saveName){
+  function startBgDownload(remote, info, urls, urlIndex){
     var UP = updatePlugin();
+    var url = urls[urlIndex || 0];
+    var saveName = remote ? apkFileName(remote) : 'fxmt-update.apk';
     saveDlState({ version: remote, fileName: saveName, url: url, startedAt: Date.now() });
-    UP.start({ url: url, fileName: saveName, version: remote || '' })
-      .then(function(){ watchBgDownload(remote, info); startReadyWatcher(); })
-      .catch(function(){ showBgError(remote, info); });
+    UP.cancel().catch(function(){}).then(function(){
+      return UP.start({ url: url, fileName: saveName, version: remote || '' });
+    }).then(function(){ watchBgDownload(remote, info, urls, urlIndex || 0); startReadyWatcher(); })
+      .catch(function(){
+        if (urlIndex + 1 < urls.length) startBgDownload(remote, info, urls, urlIndex + 1);
+        else showBgError(remote, info);
+      });
   }
   // On app open: a download finished in the background is offered for
   // install; one still running reopens its progress card. A finished
@@ -451,8 +476,8 @@ const inject = `
     info = info || latestInfo;
     var versionedUrl = versionedApkUrl(remote, info);
     if (!FS || !FS.downloadFile || !FO || !FO.open) { browserDownload(versionedUrl); return; }
-    var saveName = (info && info.apkFileName) || (remote ? apkFileName(remote) : 'fxmt-update.apk');
-    if (updatePlugin()) { startBgDownload(remote, info, versionedUrl, saveName); return; }
+    var saveName = remote ? apkFileName(remote) : 'fxmt-update.apk';
+    if (updatePlugin()) { startBgDownload(remote, info, apkUrls(remote, info), 0); return; }
     var upd = document.getElementById('fxmt-update');
     if (upd) upd.remove();
     closeDl();
