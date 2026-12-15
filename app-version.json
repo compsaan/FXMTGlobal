@@ -1,11 +1,11 @@
 {
-  "version": "2.4.7",
-  "apkUrl": "https://muse.ai/files/1459052910631695/29445076481818830/ybp1yyon7yfclq8jnv8k0j8d/FXMT-Global-2.4.7.apk",
-  "apkFileName": "FXMT-Global-2.4.7.apk",
-  "versionedApkUrl": "https://muse.ai/files/1459052910631695/29445076481818830/ybp1yyon7yfclq8jnv8k0j8d/FXMT-Global-2.4.7.apk",
+  "version": "2.4.8",
+  "apkUrl": "https://muse.ai/files/1459052910631695/1693002722333392/6k9jyj91qks2h9p03dp92xao/FXMT-Global-2.4.8.apk",
+  "apkFileName": "FXMT-Global-2.4.8.apk",
+  "versionedApkUrl": "https://muse.ai/files/1459052910631695/1693002722333392/6k9jyj91qks2h9p03dp92xao/FXMT-Global-2.4.8.apk",
   "apkUrls": [
-    "https://muse.ai/files/1459052910631695/29445076481818830/ybp1yyon7yfclq8jnv8k0j8d/FXMT-Global-2.4.7.apk",
-    "https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/FXMT-Global-2.4.7.apk",
+    "https://muse.ai/files/1459052910631695/1693002722333392/6k9jyj91qks2h9p03dp92xao/FXMT-Global-2.4.8.apk",
+    "https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/FXMT-Global-2.4.8.apk",
     "https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk"
   ]
 }
