@@ -88,7 +88,7 @@ const startup = `
     var iv=setInterval(function(){try{var u=localStorage.getItem('fxmt-current-user-v1');var w=document.body&&document.body.innerText.indexOf('إنشاء حساب')>-1;if(!u||!w){clearInterval(iv);hide()}}catch(e){clearInterval(iv);hide()}},300); setTimeout(function(){clearInterval(iv);hide()},10000);
   })();
 </script>`;
-const inject = `<style>#launchSplash{display:none!important}</style><script>try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('fxmt-theme-backup:')===0){var o=k.slice(19);if(!localStorage.getItem(o))localStorage.setItem(o,localStorage.getItem(k))}}}catch(e){}</script>
+const inject = `<style>#launchSplash{display:none!important}</style><script>try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('fxmt-theme-backup:')===0||k.indexOf('fxmt-account-backup:')===0){var o=k.slice(19);if(!localStorage.getItem(o))localStorage.setItem(o,localStorage.getItem(k))}}}catch(e){}</script>
 <style id="fxmt-android-safe-area">
   body { padding-top: env(safe-area-inset-top, 0px); }
   @keyframes fxmt-fade{from{opacity:0}to{opacity:1}}
