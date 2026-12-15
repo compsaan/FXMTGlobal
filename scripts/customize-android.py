@@ -161,23 +161,7 @@ if "windowOptOutEdgeToEdgeEnforcement" not in stext:
     )
     styles.write_text(stext)
 print("status bar / edge-to-edge opt-out applied")
-_v31 = RES / "values-v31"
-_v31.mkdir(parents=True, exist_ok=True)
-(_v31 / "styles.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
-    '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n'
-    '        <item name="android:windowSplashScreenBackground">#FFFFFF</item>\n'
-    '        <item name="android:windowSplashScreenIconBackgroundColor">#FFFFFF</item>\n'
-    '    </style>\n</resources>\n')
-_v31n = RES / "values-night-v31"
-_v31n.mkdir(parents=True, exist_ok=True)
-(_v31n / "styles.xml").write_text(
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
-    '    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">\n'
-    '        <item name="android:windowSplashScreenBackground">#11091E</item>\n'
-    '        <item name="android:windowSplashScreenIconBackgroundColor">#11091E</item>\n'
-    '    </style>\n</resources>\n')
-print("Android 12 splash icon applied")
+print("splash ready")
 
 # Fixed signing key for every build. CI debug keystores are random per
 # runner, which makes Android refuse updates ("package conflicts with an
