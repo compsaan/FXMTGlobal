@@ -1539,7 +1539,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
   document.addEventListener('click', function(e){
     if (!e.target || !e.target.closest) return;
     if (e.target.closest('#notificationButton')) {
-      fetchBell();
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); fetchBell(); openNotificationCenter(null,null);
     } else if (e.target.closest('#notificationReadAll')) {
       markBellRead(null);
     } else {
