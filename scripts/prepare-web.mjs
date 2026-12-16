@@ -103,41 +103,46 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
   #fxmt-exit-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   #fxmt-exit-toast .tic{flex:none;width:18px;height:18px;border-radius:50%;background:#20b26c;display:flex;align-items:center;justify-content:center}
   #fxmt-exit-toast .tic svg{width:11px;height:11px}
-  #fxmt-update,#fxmt-dl{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fxmt-fade .25s ease both;transition:opacity .2s}
+  /* Approved horizontal cards (2026-12-16): wide/short, centered, all
+     three states same place and size so transitions never jump. */
+  #fxmt-update,#fxmt-dl{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fxmt-fade .25s ease both;transition:opacity .2s}
   #fxmt-update.closing,#fxmt-dl.closing{opacity:0}
-  #fxmt-update .card,#fxmt-dl .card{width:100%;max-width:300px;text-align:center;color:#fff7ff;padding:16px 14px 14px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55);animation:fxmt-pop .35s cubic-bezier(.2,.9,.3,1.1) both}
-  #fxmt-update .iconwrap,#fxmt-dl .iconwrap{width:46px;height:46px;margin:0 auto 6px;border-radius:16px;overflow:hidden;border:1px solid rgba(218,139,255,.35)}
-  #fxmt-update .iconwrap img,#fxmt-dl .iconwrap img{width:100%;height:100%;display:block;background:#11091e}
-  #fxmt-update .badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:800;color:#f178dc;background:rgba(241,120,220,.12);border:1px solid rgba(241,120,220,.4)}
-  #fxmt-update h2,#fxmt-dl h2{margin:6px 0 2px;font-size:18px;font-weight:900;line-height:1.3;color:#fff7ff}
-  #fxmt-update .sub,#fxmt-dl .sub{margin:0;font-size:12px;line-height:1.5;color:#c6aed8}
-  #fxmt-update .vers{display:flex;align-items:stretch;gap:8px;margin:14px 0 2px}
-  #fxmt-update .vbox{flex:1;padding:8px 6px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(218,139,255,.22)}
+  #fxmt-update .card,#fxmt-dl .card{width:100%;max-width:340px;min-height:214px;box-sizing:border-box;display:flex;flex-direction:column;text-align:start;color:#fff7ff;padding:18px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55);animation:fxmt-pop .35s cubic-bezier(.2,.9,.3,1.1) both}
+  #fxmt-update .head,#fxmt-dl .head{display:flex;align-items:center;gap:12px}
+  #fxmt-update .headtx,#fxmt-dl .headtx{min-width:0}
+  #fxmt-update .iconwrap,#fxmt-dl .iconwrap{flex:none;width:40px;height:40px;border-radius:12px;overflow:hidden;border:2px solid #0147ff;box-sizing:border-box}
+  #fxmt-update .iconwrap img,#fxmt-dl .iconwrap img{width:100%;height:100%;display:block;object-fit:cover}
+  #fxmt-update .badge{display:block;font-size:12px;font-weight:800;color:#f178dc;line-height:1.35}
+  #fxmt-update h2,#fxmt-dl h2{margin:1px 0 0;font-size:17px;font-weight:900;line-height:1.3;color:#fff7ff}
+  #fxmt-update .sub,#fxmt-dl .sub{margin:10px 0 0;font-size:12.5px;line-height:1.55;color:#c6aed8}
+  #fxmt-dl .head .sub{margin-top:2px}
+  #fxmt-update .vers{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px 0 2px}
+  #fxmt-update .vbox{display:flex;align-items:center;justify-content:center;gap:6px;min-width:104px;box-sizing:border-box;padding:9px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(218,139,255,.22)}
   #fxmt-update .vbox.new{background:rgba(183,92,255,.14);border:1px solid rgba(183,92,255,.55)}
-  #fxmt-update .vbox small{display:block;font-size:11px;font-weight:700;color:#c6aed8;margin-bottom:2px}
+  #fxmt-update .vbox small{font-size:11.5px;font-weight:700;color:#c6aed8;white-space:nowrap}
   #fxmt-update .vbox.new small{color:#f178dc}
-  #fxmt-update .vbox b{font-size:17px;font-weight:900;color:#e8dcf5;direction:ltr;display:inline-block}
+  #fxmt-update .vbox b{font-size:15px;font-weight:900;color:#e8dcf5;direction:ltr;white-space:nowrap}
   #fxmt-update .vbox.new b{color:#fff}
-  #fxmt-update .varrow{align-self:center;flex:none;width:26px;height:26px;border-radius:50%;background:#b75cff;display:flex;align-items:center;justify-content:center}
+  #fxmt-update .varrow{flex:none;width:26px;height:26px;border-radius:50%;background:#b75cff;display:flex;align-items:center;justify-content:center}
   #fxmt-update .varrow svg{width:13px;height:13px}
-  #fxmt-update .note{margin:10px 0 0;font-size:11.5px;color:#a98fc4;line-height:1.6}
-  #fxmt-update .row,#fxmt-dl .row{display:flex;gap:10px;margin-top:16px}
-  #fxmt-update button,#fxmt-dl button{border:0;cursor:pointer;font-family:inherit;transition:transform .15s}
+  #fxmt-update[dir="ltr"] .varrow svg{transform:scaleX(-1)}
+  #fxmt-update .row,#fxmt-dl .row{display:flex;gap:10px;margin-top:auto;padding-top:16px}
+  #fxmt-update button,#fxmt-dl button{border:0;cursor:pointer;font-family:inherit;transition:transform .15s;text-align:center}
   #fxmt-update button:active,#fxmt-dl button:active{transform:scale(.97)}
-  #fxmt-update .dl,#fxmt-dl .main{flex:1.5;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px;border-radius:14px;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(125deg,#b75cff,#9355e8);box-shadow:0 10px 24px rgba(147,85,232,.4)}
-  #fxmt-update .dl svg{width:16px;height:16px}
-  #fxmt-update .later,#fxmt-dl .ghost{flex:1;padding:11px;border-radius:14px;font-size:14px;font-weight:700;color:#e8dcf5;background:rgba(255,255,255,.06);border:1px solid rgba(218,139,255,.28)}
-  #fxmt-dl .bar{position:relative;height:8px;margin:12px 0 8px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+  #fxmt-update .dl,#fxmt-dl .main{flex:1.4;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 8px;border-radius:14px;font-size:14.5px;font-weight:900;line-height:1.25;color:#fff;background:linear-gradient(125deg,#b75cff,#9355e8);box-shadow:0 10px 24px rgba(147,85,232,.4)}
+  #fxmt-update .later,#fxmt-dl .ghost{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px 8px;border-radius:14px;font-size:14px;font-weight:700;line-height:1.25;color:#e8dcf5;background:rgba(255,255,255,.06);border:1px solid rgba(218,139,255,.28)}
+  #fxmt-dl .bar{position:relative;height:8px;margin:16px 0 10px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
   #fxmt-dl .fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#9355e8,#f178dc);transition:width .25s ease}
   #fxmt-dl .bar.indet .fill{width:38%!important;animation:fxmt-indet 1.15s ease-in-out infinite}
-  #fxmt-dl .pct{font-size:22px;font-weight:900;direction:ltr;color:#fff7ff;line-height:1.15}
-  #fxmt-dl .mb{font-size:12px;color:#c6aed8;direction:ltr;margin-top:2px}
+  #fxmt-dl .stats{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:4px 8px;text-align:center}
+  #fxmt-dl .pct{font-size:16px;font-weight:900;direction:ltr;color:#fff7ff;line-height:1.2}
+  #fxmt-dl .mb{font-size:12.5px;color:#c6aed8;unicode-bidi:plaintext}
   #fxmt-dl .alt{display:block;width:100%;margin-top:12px;padding:5px;font-size:13px;font-weight:700;color:#f178dc;background:none;text-decoration:underline}
   /* Light mode: clean platform light palette, solid blue accent. */
   html[data-assets-theme="light"] #fxmt-update,html[data-assets-theme="light"] #fxmt-dl{background:rgba(15,23,42,.45)}
   html[data-assets-theme="light"] #fxmt-update .card,html[data-assets-theme="light"] #fxmt-dl .card{color:#111;background:#fff;border:1px solid #eceef0;box-shadow:0 24px 56px rgba(15,23,42,.22)}
-  html[data-assets-theme="light"] #fxmt-update .iconwrap,html[data-assets-theme="light"] #fxmt-dl .iconwrap{border:1px solid #eceef0}
-  html[data-assets-theme="light"] #fxmt-update .badge{color:#0147ff;background:#eef3ff;border:1px solid #c9d8ff}
+  html[data-assets-theme="light"] #fxmt-update .iconwrap,html[data-assets-theme="light"] #fxmt-dl .iconwrap{border:2px solid #0147ff}
+  html[data-assets-theme="light"] #fxmt-update .badge{color:#0147ff}
   html[data-assets-theme="light"] #fxmt-update h2,html[data-assets-theme="light"] #fxmt-dl h2{color:#111}
   html[data-assets-theme="light"] #fxmt-update .sub,html[data-assets-theme="light"] #fxmt-dl .sub{color:#777}
   html[data-assets-theme="light"] #fxmt-update .vbox{background:#f2f4f3;border:1px solid #eceef0}
@@ -147,7 +152,6 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
   html[data-assets-theme="light"] #fxmt-update .vbox b{color:#444}
   html[data-assets-theme="light"] #fxmt-update .vbox.new b{color:#0147ff}
   html[data-assets-theme="light"] #fxmt-update .varrow{background:#0147ff}
-  html[data-assets-theme="light"] #fxmt-update .note{color:#999}
   html[data-assets-theme="light"] #fxmt-update .dl,html[data-assets-theme="light"] #fxmt-dl .main{background:#0147ff;box-shadow:0 10px 24px rgba(1,71,255,.28)}
   html[data-assets-theme="light"] #fxmt-update .later,html[data-assets-theme="light"] #fxmt-dl .ghost{color:#333;background:#f2f4f3;border:1px solid #eceef0}
   html[data-assets-theme="light"] #fxmt-dl .bar{background:#eceef0}
@@ -275,6 +279,22 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
   var Cap = window.Capacitor;
   if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
   var CURRENT = ${JSON.stringify(appVersion)};
+  // Update/download/ready cards render directly in the chosen language
+  // (same fxmtLang mechanism as the notification center). Rendering Arabic
+  // and letting text-node translators race the platform dictionary mangled
+  // these cards («جارٍ تنزيل الUpdate», «Cancel التنزيل»).
+  function fxmtLang(){
+    try {
+      var v = String(localStorage.getItem('fxmt-lang-choice') ||
+        localStorage.getItem('fxmt-wallet-language') ||
+        document.documentElement.lang || 'ar').toLowerCase().split(/[-_]/)[0];
+      return ['ar','en','fr','es','de','tr','pt','ru','zh','ja','hi'].indexOf(v) > -1 ? v : 'ar';
+    } catch (e) { return 'ar'; }
+  }
+  var UPD_I18N = {"badge":{"ar":"تحديث جديد متاح","en":"New update available","fr":"Nouvelle mise à jour disponible","es":"Nueva actualización disponible","de":"Neues Update verfügbar","tr":"Yeni güncelleme mevcut","pt":"Nova atualização disponível","ru":"Доступно новое обновление","zh":"有新更新可用","ja":"新しいアップデートがあります","hi":"नया अपडेट उपलब्ध है"},"title":{"ar":"يوجد إصدار جديد","en":"A new version is available","fr":"Une nouvelle version est disponible","es":"Hay una nueva versión","de":"Neue Version verfügbar","tr":"Yeni bir sürüm var","pt":"Há uma nova versão","ru":"Доступна новая версия","zh":"有新版本","ja":"新しいバージョンがあります","hi":"नया संस्करण उपलब्ध है"},"current":{"ar":"الحالي","en":"Current","fr":"Actuelle","es":"Actual","de":"Aktuell","tr":"Mevcut","pt":"Atual","ru":"Текущая","zh":"当前","ja":"現在","hi":"वर्तमान"},"newVer":{"ar":"الجديد","en":"New","fr":"Nouvelle","es":"Nueva","de":"Neu","tr":"Yeni","pt":"Nova","ru":"Новая","zh":"新","ja":"新しい","hi":"नया"},"later":{"ar":"لاحقاً","en":"Later","fr":"Plus tard","es":"Más tarde","de":"Später","tr":"Daha sonra","pt":"Depois","ru":"Позже","zh":"稍后","ja":"後で","hi":"बाद में"},"cancel":{"ar":"إلغاء","en":"Cancel","fr":"Annuler","es":"Cancelar","de":"Abbrechen","tr":"İptal","pt":"Cancelar","ru":"Отмена","zh":"取消","ja":"キャンセル","hi":"रद्द करें"},"background":{"ar":"بالخلفية","en":"Background","fr":"Arrière-plan","es":"Segundo plano","de":"Hintergrund","tr":"Arka planda","pt":"Segundo plano","ru":"В фоне","zh":"后台","ja":"バックグラウンド","hi":"पृष्ठभूमि में"},"updateNow":{"ar":"تحديث الآن","en":"Update now","fr":"Mettre à jour","es":"Actualizar ahora","de":"Jetzt aktualisieren","tr":"Şimdi güncelle","pt":"Atualizar agora","ru":"Обновить сейчас","zh":"立即更新","ja":"今すぐ更新","hi":"अभी अपडेट करें"},"installNow":{"ar":"تثبيت الآن","en":"Install now","fr":"Installer","es":"Instalar ahora","de":"Jetzt installieren","tr":"Şimdi yükle","pt":"Instalar agora","ru":"Установить сейчас","zh":"立即安装","ja":"今すぐインストール","hi":"अभी इंस्टॉल करें"},"sub":{"ar":"نسخة أحدث من تطبيق FXMT Global بانتظارك.","en":"A newer version of FXMT Global is waiting for you.","fr":"Une version plus récente de FXMT Global vous attend.","es":"Una versión más reciente de FXMT Global te espera.","de":"Eine neuere Version von FXMT Global wartet auf Sie.","tr":"FXMT Global uygulamasının daha yeni bir sürümü sizi bekliyor.","pt":"Uma versão mais recente do FXMT Global está esperando por você.","ru":"Вас ждёт более новая версия FXMT Global.","zh":"FXMT Global 的新版本已准备好。","ja":"FXMT Globalの新しいバージョンが用意されています。","hi":"FXMT Global का नया संस्करण आपका इंतज़ार कर रहा है।"},"downloading":{"ar":"جارٍ تنزيل التحديث","en":"Downloading update","fr":"Téléchargement de la mise à jour","es":"Descargando actualización","de":"Update wird heruntergeladen","tr":"Güncelleme indiriliyor","pt":"Baixando a atualização","ru":"Загрузка обновления","zh":"正在下载更新","ja":"アップデートをダウンロード中","hi":"अपडेट डाउनलोड हो रहा है"},"ready":{"ar":"التحديث جاهز للتثبيت","en":"Update ready to install","fr":"La mise à jour est prête à être installée","es":"Actualización lista para instalar","de":"Update bereit zur Installation","tr":"Güncelleme yüklenmeye hazır","pt":"A atualização está pronta para instalar","ru":"Обновление готово к установке","zh":"更新已准备好安装","ja":"アップデートのインストール準備完了","hi":"अपडेट इंस्टॉल के लिए तैयार है"},"readySub":{"ar":"جاهز — ثبّته الآن أو لاحقاً.","en":"Ready — install it now or later.","fr":"est prête — installez-la maintenant ou plus tard.","es":"lista — instálala ahora o más tarde.","de":"bereit — jetzt oder später installieren.","tr":"hazır — şimdi veya daha sonra yükleyin.","pt":"pronto — instale agora ou depois.","ru":"готово — установите сейчас или позже.","zh":"已就绪 — 现在安装或稍后安装。","ja":"準備完了 — 今すぐ、または後でインストールしてください。","hi":"तैयार है — इसे अभी या बाद में इंस्टॉल करें।"},"bgSub":{"ar":"يُنزَّل في الخلفية — جاهز عند عودتك.","en":"Downloading in the background — ready when you return.","fr":"se télécharge en arrière-plan — prête à votre retour.","es":"se descarga en segundo plano — lista cuando vuelvas.","de":"wird im Hintergrund heruntergeladen — bereit bei Ihrer Rückkehr.","tr":"arka planda indiriliyor — döndüğünüzde hazır olacak.","pt":"está sendo baixado em segundo plano — pronto quando você voltar.","ru":"загружается в фоновом режиме — будет готово к вашему возвращению.","zh":"正在后台下载 — 您返回时即可就绪。","ja":"バックグラウンドでダウンロード中 — 戻ったときに準備完了です。","hi":"पृष्ठभूमि में डाउनलोड हो रहा है — आपके लौटने पर तैयार होगा।"},"nowSub":{"ar":"يُنزَّل الآن — أبقِ التطبيق مفتوحاً.","en":"Downloading now — keep the app open.","fr":"se télécharge maintenant — gardez l'application ouverte.","es":"se está descargando ahora — mantén la app abierta.","de":"wird jetzt heruntergeladen — lassen Sie die App geöffnet.","tr":"şimdi indiriliyor — uygulamayı açık tutun.","pt":"está sendo baixado agora — mantenha o aplicativo aberto.","ru":"загружается сейчас — не закрывайте приложение.","zh":"正在下载 — 请保持应用打开。","ja":"ダウンロード中です — アプリを開いたままにしてください。","hi":"अभी डाउनलोड हो रहा है — ऐप खुला रखें।"},"downloaded":{"ar":"تم التنزيل بنجاح","en":"Downloaded successfully","fr":"Téléchargement réussi","es":"Descarga completada","de":"Download erfolgreich","tr":"Başarıyla indirildi","pt":"Baixado com sucesso","ru":"Загрузка завершена успешно","zh":"下载成功","ja":"ダウンロードが完了しました","hi":"डाउनलोड सफल हुआ"},"connecting":{"ar":"جارٍ الاتصال…","en":"Connecting…","fr":"Connexion…","es":"Conectando…","de":"Verbindung wird hergestellt…","tr":"Bağlanıyor…","pt":"Conectando…","ru":"Подключение…","zh":"正在连接…","ja":"接続中…","hi":"कनेक्ट हो रहा है…"},"cancelled":{"ar":"تم إلغاء التنزيل","en":"Download cancelled","fr":"Téléchargement annulé","es":"Descarga cancelada","de":"Download abgebrochen","tr":"İndirme iptal edildi","pt":"Download cancelado","ru":"Загрузка отменена","zh":"下载已取消","ja":"ダウンロードをキャンセルしました","hi":"डाउनलोड रद्द कर दिया गया"},"continues":{"ar":"يستمر التنزيل في الخلفية","en":"Download continues in the background","fr":"Le téléchargement continue en arrière-plan","es":"La descarga continúa en segundo plano","de":"Download läuft im Hintergrund weiter","tr":"İndirme arka planda devam ediyor","pt":"O download continua em segundo plano","ru":"Загрузка продолжается в фоновом режиме","zh":"下载将在后台继续","ja":"ダウンロードはバックグラウンドで続行します","hi":"डाउनलोड पृष्ठभूमि में जारी है"},"paused":{"ar":"متوقف مؤقتاً بانتظار الاتصال… سيستأنف تلقائياً","en":"Paused waiting for connection… will resume automatically","fr":"En pause en attendant la connexion… il reprendra automatiquement","es":"En pausa esperando conexión… se reanudará automáticamente","de":"Pausiert, wartet auf Verbindung… wird automatisch fortgesetzt","tr":"Bağlantı beklenerek duraklatıldı… otomatik olarak devam edecek","pt":"Pausado aguardando conexão… será retomado automaticamente","ru":"Приостановлено в ожидании подключения… возобновится автоматически","zh":"已暂停，等待连接…将自动恢复","ja":"接続待ちで一時停止中… 自動で再開します","hi":"कनेक्शन की प्रतीक्षा में रुका है… अपने आप फिर शुरू होगा"},"dlError":{"ar":"تعذر تنزيل التحديث","en":"Could not download the update","fr":"Impossible de télécharger la mise à jour","es":"No se pudo descargar la actualización","de":"Update konnte nicht heruntergeladen werden","tr":"Güncelleme indirilemedi","pt":"Não foi possível baixar a atualização","ru":"Не удалось загрузить обновление","zh":"无法下载更新","ja":"アップデートをダウンロードできませんでした","hi":"अपडेट डाउनलोड नहीं हो सका"},"bgErrorSub":{"ar":"تعذّر إكمال التنزيل في الخلفية. تحقق من اتصالك بالإنترنت وحاول مجدداً.","en":"Could not finish downloading in the background. Check your internet connection and try again.","fr":"Impossible de terminer le téléchargement en arrière-plan. Vérifiez votre connexion Internet et réessayez.","es":"No se pudo completar la descarga en segundo plano. Comprueba tu conexión a internet e inténtalo de nuevo.","de":"Der Download im Hintergrund konnte nicht abgeschlossen werden. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.","tr":"Arka planda indirme tamamlanamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.","pt":"Não foi possível concluir o download em segundo plano. Verifique sua conexão com a internet e tente novamente.","ru":"Не удалось завершить загрузку в фоновом режиме. Проверьте подключение к интернету и попробуйте ещё раз.","zh":"无法在后台完成下载。请检查网络连接后重试。","ja":"バックグラウンドでのダウンロードを完了できませんでした。インターネット接続を確認して、もう一度お試しください。","hi":"पृष्ठभूमि डाउनलोड पूरा नहीं हो सका। अपना इंटरनेट कनेक्शन जाँचकर फिर कोशिश करें।"},"done":{"ar":"اكتمل التنزيل","en":"Download complete","fr":"Téléchargement terminé","es":"Descarga completada","de":"Download abgeschlossen","tr":"İndirme tamamlandı","pt":"Download concluído","ru":"Загрузка завершена","zh":"下载完成","ja":"ダウンロード完了","hi":"डाउनलोड पूरा हुआ"},"doneSub":{"ar":"اضغط «تثبيت الآن» لإكمال تحديث التطبيق.<br>إذا طلب الهاتف إذن تثبيت التطبيقات، اسمح لـ FXMT Global ثم ارجع واضغط تثبيت.","en":"Tap “Install now” to finish updating the app.<br>If your phone asks for permission to install apps, allow FXMT Global, then come back and tap Install.","fr":"Appuyez sur « Installer maintenant » pour terminer la mise à jour de l'application.<br>Si le téléphone demande l'autorisation d'installer des applications, autorisez FXMT Global, puis revenez et appuyez sur Installer.","es":"Toca «Instalar ahora» para completar la actualización de la app.<br>Si el teléfono pide permiso para instalar apps, permítelo para FXMT Global, vuelve y toca Instalar.","de":"Tippen Sie auf „Jetzt installieren“, um das App-Update abzuschließen.<br>Wenn das Telefon nach der Erlaubnis zur App-Installation fragt, erlauben Sie sie FXMT Global, kehren Sie zurück und tippen Sie auf Installieren.","tr":"Uygulama güncellemesini tamamlamak için «Şimdi yükle»ye dokunun.<br>Telefon uygulama yükleme izni isterse FXMT Global'e izin verin, ardından geri dönüp yükleye dokunun.","pt":"Toque em “Instalar agora” para concluir a atualização do aplicativo.<br>Se o telefone pedir permissão para instalar aplicativos, permita para o FXMT Global, volte e toque em instalar.","ru":"Нажмите «Установить сейчас», чтобы завершить обновление приложения.<br>Если телефон запросит разрешение на установку приложений, разрешите его для FXMT Global, затем вернитесь и нажмите «Установить».","zh":"点按“立即安装”以完成应用更新。<br>如果手机要求授予安装应用的权限，请允许 FXMT Global，然后返回并点按安装。","ja":"「今すぐインストール」をタップしてアプリのアップデートを完了してください。<br>スマートフォンでアプリのインストール許可を求められたら、FXMT Globalに許可してから戻り、インストールをタップしてください。","hi":"ऐप अपडेट पूरा करने के लिए «अभी इंस्टॉल करें» दबाएँ।<br>यदि फ़ोन ऐप इंस्टॉल करने की अनुमति माँगे, तो FXMT Global को अनुमति दें, फिर वापस आकर इंस्टॉल दबाएँ।"},"errorSub":{"ar":"حدث خطأ أثناء التنزيل، تحقق من اتصال الإنترنت وحاول مرة أخرى.","en":"An error occurred during download. Check your internet connection and try again.","fr":"Une erreur s'est produite pendant le téléchargement ; vérifiez votre connexion Internet et réessayez.","es":"Ocurrió un error durante la descarga. Comprueba tu conexión a internet e inténtalo de nuevo.","de":"Beim Download ist ein Fehler aufgetreten. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.","tr":"İndirme sırasında bir hata oluştu, internet bağlantınızı kontrol edip tekrar deneyin.","pt":"Ocorreu um erro durante o download. Verifique a conexão com a internet e tente novamente.","ru":"Во время загрузки произошла ошибка. Проверьте подключение к интернету и попробуйте ещё раз.","zh":"下载时出错，请检查网络连接后重试。","ja":"ダウンロード中にエラーが発生しました。インターネット接続を確認して、もう一度お試しください。","hi":"डाउनलोड के दौरान त्रुटि हुई, इंटरनेट कनेक्शन जाँचकर फिर कोशिश करें।"},"browserDl":{"ar":"تنزيل عبر المتصفح","en":"Download via browser","fr":"Télécharger via le navigateur","es":"Descargar desde el navegador","de":"Über Browser herunterladen","tr":"Tarayıcı üzerinden indir","pt":"Baixar pelo navegador","ru":"Загрузить через браузер","zh":"通过浏览器下载","ja":"ブラウザからダウンロード","hi":"ब्राउज़र से डाउनलोड करें"},"timeout":{"ar":"انتهت مهلة الاتصال","en":"Connection timed out","fr":"Délai de connexion dépassé","es":"Se agotó el tiempo de conexión","de":"Verbindung abgelaufen","tr":"Bağlantı zaman aşımına uğradı","pt":"O tempo de conexão esgotou","ru":"Время ожидания подключения истекло","zh":"连接已超时","ja":"接続がタイムアウトしました","hi":"कनेक्शन का समय समाप्त हो गया"},"retry":{"ar":"إعادة المحاولة","en":"Retry","fr":"Réessayer","es":"Reintentar","de":"Erneut versuchen","tr":"Tekrar dene","pt":"Tentar novamente","ru":"Повторить","zh":"重试","ja":"再試行","hi":"फिर कोशिश करें"},"close":{"ar":"إغلاق","en":"Close","fr":"Fermer","es":"Cerrar","de":"Schließen","tr":"Kapat","pt":"Fechar","ru":"Закрыть","zh":"关闭","ja":"閉じる","hi":"बंद करें"},"installerErr":{"ar":"تعذر فتح مثبّت الحزم، اسمح بتثبيت التطبيقات لـ FXMT Global ثم حاول مجدداً","en":"Could not open the package installer. Allow app installs for FXMT Global, then try again","fr":"Impossible d'ouvrir l'installateur de paquets ; autorisez l'installation d'applications pour FXMT Global, puis réessayez","es":"No se pudo abrir el instalador de paquetes. Permite instalar apps para FXMT Global e inténtalo de nuevo","de":"Paket-Installer konnte nicht geöffnet werden. Erlauben Sie FXMT Global die Installation von Apps und versuchen Sie es erneut","tr":"Paket yükleyici açılamadı, FXMT Global için uygulama yüklemeye izin verin ve tekrar deneyin","pt":"Não foi possível abrir o instalador de pacotes. Permita a instalação de aplicativos para o FXMT Global e tente novamente","ru":"Не удалось открыть установщик пакетов. Разрешите установку приложений для FXMT Global и попробуйте ещё раз","zh":"无法打开软件包安装程序，请允许 FXMT Global 安装应用，然后重试","ja":"パッケージインストーラーを開けませんでした。FXMT Globalにアプリのインストールを許可してから、もう一度お試しください","hi":"पैकेज इंस्टॉलर नहीं खुल सका, FXMT Global को ऐप इंस्टॉल करने की अनुमति दें, फिर कोशिश करें"},"installerErr2":{"ar":"تعذر فتح مثبّت الحزم، جرّب التنزيل عبر المتصفح","en":"Could not open the package installer. Try downloading via the browser","fr":"Impossible d'ouvrir l'installateur de paquets ; essayez de télécharger via le navigateur","es":"No se pudo abrir el instalador de paquetes; prueba a descargar desde el navegador","de":"Paket-Installer konnte nicht geöffnet werden. Versuchen Sie den Download über den Browser","tr":"Paket yükleyici açılamadı, tarayıcı üzerinden indirmeyi deneyin","pt":"Não foi possível abrir o instalador de pacotes. Tente baixar pelo navegador","ru":"Не удалось открыть установщик пакетов, попробуйте загрузить через браузер","zh":"无法打开软件包安装程序，请尝试通过浏览器下载","ja":"パッケージインストーラーを開けませんでした。ブラウザからダウンロードをお試しください","hi":"पैकेज इंस्टॉलर नहीं खुल सका, ब्राउज़र से डाउनलोड करने की कोशिश करें"},"latest":{"ar":"أحدث إصدار مثبت (","en":"Latest version installed (","fr":"Dernière version installée (","es":"Versión más reciente instalada (","de":"Neueste Version installiert (","tr":"En son sürüm yüklü (","pt":"Versão mais recente instalada (","ru":"Установлена последняя версия (","zh":"已安装最新版本 (","ja":"最新バージョンをインストール済み (","hi":"नवीनतम संस्करण इंस्टॉल है ("},"checkErr":{"ar":"تعذر التحقق من التحديثات، تحقق من الاتصال","en":"Could not check for updates. Check your connection","fr":"Impossible de vérifier les mises à jour ; vérifiez la connexion","es":"No se pudieron comprobar las actualizaciones; comprueba la conexión","de":"Updates konnten nicht geprüft werden. Prüfen Sie die Verbindung","tr":"Güncellemeler kontrol edilemedi, bağlantıyı kontrol edin","pt":"Não foi possível verificar atualizações. Verifique a conexão","ru":"Не удалось проверить обновления, проверьте подключение","zh":"无法检查更新，请检查连接","ja":"アップデートを確認できませんでした。接続を確認してください","hi":"अपडेट की जाँच नहीं हो सकी, कनेक्शन जाँचें"}};
+  function updT(key){ var m = UPD_I18N[key] || {}; return m[fxmtLang()] || m.en || key; }
+  function updDir(el){ var l = fxmtLang(); el.dir = l === 'ar' ? 'rtl' : 'ltr'; el.lang = l; return el; }
+
   // The platform footer fetches main/platform-version.json, which lags the
   // app version; inside the app always show the real app version instead.
   function fixVersionLabel(){
@@ -357,12 +377,12 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
     closeDl();
     var upd = document.getElementById('fxmt-update');
     if (upd) upd.remove();
-    var d = document.createElement('div'); d.id = 'fxmt-dl';
+    var d = updDir(document.createElement('div')); d.id = 'fxmt-dl';
     d.innerHTML = '<div class="card">' +
-      '<div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
-      '<h2 class="t"></h2><p class="sub"></p>' +
+      '<div class="head"><div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
+      '<div class="headtx"><h2 class="t"></h2><p class="sub"></p></div></div>' +
       '<div class="bar indet"><div class="fill"></div></div>' +
-      '<div class="pct">…</div><div class="mb">جارٍ الاتصال…</div>' +
+      '<div class="stats"><span class="pct">…</span><span class="mb">' + updT('connecting') + '</span></div>' +
       '<div class="row"></div></div>';
     d.querySelector('.t').textContent = titleText;
     d.querySelector('.sub').innerHTML = subHtml;
@@ -373,35 +393,39 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
     if (window.__fxmtReadyShown === version) return;
     window.__fxmtReadyShown = version;
     closeDl();
-    var d = dlCard('التحديث جاهز للتثبيت',
-      '<span dir="ltr">v' + version + '</span> جاهز — ثبّته الآن أو لاحقاً.');
+    var d = dlCard(updT('ready'),
+      '<span dir="ltr">v' + version + '</span> ' + updT('readySub'));
     d.querySelector('.bar').classList.remove('indet');
     d.querySelector('.fill').style.width = '100%';
     d.querySelector('.pct').textContent = '100%';
-    d.querySelector('.mb').textContent = 'تم التنزيل بنجاح';
+    d.querySelector('.mb').textContent = updT('downloaded');
     var row = d.querySelector('.row');
-    row.innerHTML = '<button class="main install">تثبيت الآن</button><button class="ghost later">لاحقاً</button>';
+    row.innerHTML = '<button class="ghost later"></button><button class="main install"></button>';
+    row.querySelector('.later').textContent = updT('later');
+    row.querySelector('.install').textContent = updT('installNow');
     row.querySelector('.later').onclick = closeDl;
     row.querySelector('.install').onclick = function(){
-      installApk(path).catch(function(){ toast('تعذر فتح مثبّت الحزم، اسمح بتثبيت التطبيقات لـ FXMT Global ثم حاول مجدداً'); });
+      installApk(path).catch(function(){ toast(updT('installerErr')); });
     };
   }
   function watchBgDownload(remote, info, urls, urlIndex){
     var UP = updatePlugin();
-    var d = dlCard('جارٍ تنزيل التحديث',
-      '<span dir="ltr">v' + (remote || '') + '</span> يُنزَّل في الخلفية — جاهز عند عودتك.');
+    var d = dlCard(updT('downloading'),
+      '<span dir="ltr">v' + (remote || '') + '</span> ' + updT('bgSub'));
     var bar = d.querySelector('.bar'), fill = d.querySelector('.fill'),
         pct = d.querySelector('.pct'), mb = d.querySelector('.mb'),
         title = d.querySelector('.t'), sub = d.querySelector('.sub'),
         row = d.querySelector('.row');
-    row.innerHTML = '<button class="main hide">متابعة بالخلفية</button><button class="ghost cancel">إلغاء التنزيل</button>';
+    row.innerHTML = '<button class="ghost cancel"></button><button class="main hide"></button>';
+    row.querySelector('.cancel').textContent = updT('cancel');
+    row.querySelector('.hide').textContent = updT('background');
     var timer = null, stopped = false;
     function stop(){ stopped = true; if (timer) clearInterval(timer); }
-    row.querySelector('.hide').onclick = function(){ stop(); closeDl(); toast('يستمر التنزيل في الخلفية'); startReadyWatcher(); };
+    row.querySelector('.hide').onclick = function(){ stop(); closeDl(); toast(updT('continues')); startReadyWatcher(); };
     row.querySelector('.cancel').onclick = function(){
       stop(); clearDlState();
       UP.cancel().catch(function(){});
-      closeDl(); toast('تم إلغاء التنزيل');
+      closeDl(); toast(updT('cancelled'));
     };
     function poll(){
       UP.status().then(function(st){
@@ -428,20 +452,21 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
             mb.textContent = fmtMb(done) + ' / ' + fmtMb(total);
           } else { pct.textContent = fmtMb(done).replace(' MB',''); mb.textContent = fmtMb(done); }
         }
-        if (st.state === 'paused') mb.textContent = 'متوقف مؤقتاً بانتظار الاتصال… سيستأنف تلقائياً';
+        if (st.state === 'paused') mb.textContent = updT('paused');
       }).catch(function(){});
     }
     poll();
     timer = setInterval(poll, 900);
   }
   function showBgError(remote, info){
-    var d = dlCard('تعذر تنزيل التحديث',
-      'تعذّر إكمال التنزيل في الخلفية. تحقق من اتصالك بالإنترنت وحاول مجدداً.');
+    var d = dlCard(updT('dlError'), updT('bgErrorSub'));
     d.querySelector('.bar').classList.remove('indet');
     d.querySelector('.pct').textContent = '';
     d.querySelector('.mb').textContent = '';
     var row = d.querySelector('.row');
-    row.innerHTML = '<button class="main retry">إعادة المحاولة</button><button class="ghost close">إغلاق</button>';
+    row.innerHTML = '<button class="ghost close"></button><button class="main retry"></button>';
+    row.querySelector('.close').textContent = updT('close');
+    row.querySelector('.retry').textContent = updT('retry');
     row.querySelector('.close').onclick = closeDl;
     row.querySelector('.retry').onclick = function(){ startDownload(remote, info); };
   }
@@ -500,15 +525,17 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
     if (upd) upd.remove();
     closeDl();
     var state = dlState = { cancelled: false, path: null, listener: null };
-    var d = document.createElement('div'); d.id = 'fxmt-dl';
+    var d = updDir(document.createElement('div')); d.id = 'fxmt-dl';
     d.innerHTML = '<div class="card">' +
-      '<div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
-      '<h2 class="t">جارٍ تنزيل التحديث</h2>' +
-      '<p class="sub"><span dir="ltr">v' + (remote || '') + '</span> يُنزَّل الآن — أبقِ التطبيق مفتوحاً.</p>' +
+      '<div class="head"><div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
+      '<div class="headtx"><h2 class="t"></h2>' +
+      '<p class="sub"><span dir="ltr">v' + (remote || '') + '</span> ' + updT('nowSub') + '</p></div></div>' +
       '<div class="bar indet"><div class="fill"></div></div>' +
-      '<div class="pct">…</div><div class="mb">جارٍ الاتصال…</div>' +
-      '<div class="row"><button class="ghost cancel">إلغاء</button></div>' +
+      '<div class="stats"><span class="pct">…</span><span class="mb">' + updT('connecting') + '</span></div>' +
+      '<div class="row"><button class="ghost cancel"></button></div>' +
       '</div>';
+    d.querySelector('.t').textContent = updT('downloading');
+    d.querySelector('.cancel').textContent = updT('cancel');
     document.body.appendChild(d);
     var bar = d.querySelector('.bar'), fill = d.querySelector('.fill'), pct = d.querySelector('.pct'),
         mb = d.querySelector('.mb'), title = d.querySelector('.t'),
@@ -539,16 +566,18 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
       state.cancelled = true;
       cleanupListener();
       closeDl();
-      toast('تم إلغاء التنزيل');
+      toast(updT('cancelled'));
     };
     function showDone(){
-      title.textContent = 'اكتمل التنزيل';
-      sub.innerHTML = 'اضغط «تثبيت الآن» لإكمال تحديث التطبيق.<br>إذا طلب الهاتف إذن تثبيت التطبيقات، اسمح لـ FXMT Global ثم ارجع واضغط تثبيت.';
+      title.textContent = updT('done');
+      sub.innerHTML = updT('doneSub');
       bar.classList.remove('indet'); fill.style.width = '100%'; pct.textContent = '100%';
-      row.innerHTML = '<button class="main install">تثبيت الآن</button><button class="ghost close">إغلاق</button>';
+      row.innerHTML = '<button class="ghost close"></button><button class="main install"></button>';
+      row.querySelector('.close').textContent = updT('close');
+      row.querySelector('.install').textContent = updT('installNow');
       row.querySelector('.close').onclick = closeDl;
       row.querySelector('.install').onclick = function(){
-        installApk(state.path).catch(function(){ toast('تعذر فتح مثبّت الحزم، جرّب التنزيل عبر المتصفح'); });
+        installApk(state.path).catch(function(){ toast(updT('installerErr2')); });
       };
       // Open the system installer straight away; this screen stays
       // behind it so «تثبيت الآن» remains available if it is dismissed.
@@ -556,11 +585,13 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
     }
     function showError(detail){
       bar.classList.remove('indet');
-      title.textContent = 'تعذر تنزيل التحديث';
-      sub.textContent = 'حدث خطأ أثناء التنزيل، تحقق من اتصال الإنترنت وحاول مرة أخرى.' + (detail ? ' (' + detail + ')' : '');
-      row.innerHTML = '<button class="main retry">إعادة المحاولة</button><button class="ghost close">إغلاق</button>';
+      title.textContent = updT('dlError');
+      sub.textContent = updT('errorSub') + (detail ? ' (' + detail + ')' : '');
+      row.innerHTML = '<button class="ghost close"></button><button class="main retry"></button>';
+      row.querySelector('.close').textContent = updT('close');
+      row.querySelector('.retry').textContent = updT('retry');
       var alt = document.createElement('button');
-      alt.className = 'alt'; alt.textContent = 'تنزيل عبر المتصفح';
+      alt.className = 'alt'; alt.textContent = updT('browserDl');
       d.querySelector('.card').appendChild(alt);
       alt.onclick = function(){ closeDl(); browserDownload(APK); };
       row.querySelector('.close').onclick = closeDl;
@@ -572,7 +603,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
       state.url = url;
       state.gotBytes = false;
       bar.classList.add('indet');
-      fill.style.width = '0%'; pct.textContent = '…'; mb.textContent = 'جارٍ الاتصال…';
+      fill.style.width = '0%'; pct.textContent = '…'; mb.textContent = updT('connecting');
       // Watchdog: if no bytes arrive within 25s (stalled connection /
       // redirect hang), fall through to the next URL or the error screen
       // instead of sitting at 0% forever. The native transfer may still
@@ -583,7 +614,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
       state.watchdog = setTimeout(function(){
         if (state.cancelled || state.gen !== gen || state.gotBytes) return;
         if (idx + 1 < urls.length) attempt(idx + 1);
-        else { cleanupListener(); showError('انتهت مهلة الاتصال'); }
+        else { cleanupListener(); showError(updT('timeout')); }
       }, 25000);
       // Progress fallback: poll the growing cache file size. The native
       // writer streams to this file, so its size is live progress even
@@ -639,22 +670,27 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
   function show(remote, info){
     if (document.getElementById('fxmt-update') || document.getElementById('fxmt-dl')) return;
-    var d = document.createElement('div'); d.id='fxmt-update';
+    var d = updDir(document.createElement('div')); d.id='fxmt-update';
     d.innerHTML = '<div class="card">' +
-      '<div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
-      '<span class="badge">✦ تحديث جديد متاح</span>' +
-      '<h2>يوجد إصدار جديد</h2>' +
-      '<p class="sub">نسخة أحدث من تطبيق FXMT Global بانتظارك،<br>حمّلها وثبّتها فوق النسخة الحالية مباشرة.</p>' +
+      '<div class="head"><div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
+      '<div class="headtx"><span class="badge"></span><h2></h2></div></div>' +
+      '<p class="sub"></p>' +
       '<div class="vers">' +
-        '<div class="vbox"><small>إصدارك الحالي</small><b>v' + CURRENT + '</b></div>' +
+        '<div class="vbox"><small class="cur"></small><b>v' + CURRENT + '</b></div>' +
         '<div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></div>' +
-        '<div class="vbox new"><small>الإصدار الجديد</small><b>v' + remote + '</b></div>' +
+        '<div class="vbox new"><small class="newl"></small><b>v' + remote + '</b></div>' +
       '</div>' +
-      '<p class="note">التحديث يدوي بالكامل، لن يتم أي شيء بدون ضغطك.</p>' +
       '<div class="row">' +
-        '<button class="dl"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6.5 10.5L12 16l5.5-5.5M4 20h16"/></svg>تحديث الآن</button>' +
-        '<button class="later">ذكّرني لاحقاً</button>' +
+        '<button class="later"></button>' +
+        '<button class="dl"></button>' +
       '</div></div>';
+    d.querySelector('.badge').textContent = updT('badge');
+    d.querySelector('h2').textContent = updT('title');
+    d.querySelector('.sub').textContent = updT('sub');
+    d.querySelector('.cur').textContent = updT('current');
+    d.querySelector('.newl').textContent = updT('newVer');
+    d.querySelector('.later').textContent = updT('later');
+    d.querySelector('.dl').textContent = updT('updateNow');
     document.body.appendChild(d);
     d.querySelector('.later').onclick = function(){
       d.classList.add('closing');
@@ -665,6 +701,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
   function toast(msg){
     var t = document.getElementById('fxmt-exit-toast');
     if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; document.body.appendChild(t); }
+    updDir(t);
     t.innerHTML = '<span class="tic">' + CHECK + '</span><span>' + msg + '</span>';
     t.classList.add('show');
     setTimeout(function(){ t.classList.remove('show'); }, 2600);
@@ -675,9 +712,9 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
       .then(function(j){
         if (j && j.version) { latestInfo = j; }
         if (j && j.version && newer(j.version, CURRENT)) show(j.version, j);
-        else if (manual) toast('أحدث إصدار مثبت (' + CURRENT + ')');
+        else if (manual) toast(updT('latest') + CURRENT + ')');
       })
-      .catch(function(){ if (manual) toast('تعذر التحقق من التحديثات، تحقق من الاتصال'); });
+      .catch(function(){ if (manual) toast(updT('checkErr')); });
   }
   setTimeout(checkPendingDownload, 900);
   document.addEventListener('visibilitychange', function(){
