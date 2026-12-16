@@ -39,7 +39,7 @@ const startupIcon = "data:image/png;base64," +
   (await readFile(join(root, "fxmt-192.png"))).toString("base64");
 const startup = `
 <div id="fxmt-startup" aria-hidden="true">
-  <img src="${startupIcon}" alt="">
+  <div class="fxmt-startup-icon"><img src="${startupIcon}" alt=""></div>
   <div class="fxmt-startup-name">FXMT Global</div>
   <div class="fxmt-startup-dots"><span></span><span></span><span></span></div>
 </div>
@@ -47,7 +47,7 @@ const startup = `
   #fxmt-startup{position:fixed;inset:0;z-index:2147483646;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .35s ease;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
   #fxmt-startup.dark{background:#11091e}
   #fxmt-startup.hide{opacity:0;pointer-events:none}
-  #fxmt-startup img{width:155px;height:auto;border:3px solid #0147ff;border-radius:24%}
+  .fxmt-startup-icon{width:155px;height:155px;border:3px solid #0147ff;border-radius:24%;overflow:hidden;box-sizing:border-box}#fxmt-startup img{width:100%;height:100%;display:block;object-fit:cover;transform:scale(1.24)}
   .fxmt-startup-name{margin-top:38px;font-size:27px;font-weight:700;color:#000}
   #fxmt-startup.dark .fxmt-startup-name{color:#fff}
   .fxmt-startup-dots{position:absolute;left:50%;bottom:15vh;transform:translateX(-50%);display:flex;gap:16px}
@@ -111,7 +111,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
   #fxmt-update .head,#fxmt-dl .head{display:flex;align-items:center;gap:12px}
   #fxmt-update .headtx,#fxmt-dl .headtx{min-width:0}
   #fxmt-update .iconwrap,#fxmt-dl .iconwrap{flex:none;width:40px;height:40px;border-radius:12px;overflow:hidden;border:2px solid #0147ff;box-sizing:border-box}
-  #fxmt-update .iconwrap img,#fxmt-dl .iconwrap img{width:100%;height:100%;display:block;object-fit:cover}
+  #fxmt-update .iconwrap img,#fxmt-dl .iconwrap img{width:100%;height:100%;display:block;object-fit:cover;transform:scale(1.24)}
   #fxmt-update .badge{display:block;font-size:12px;font-weight:800;color:#f178dc;line-height:1.35}
   #fxmt-update h2,#fxmt-dl h2{margin:1px 0 0;font-size:17px;font-weight:900;line-height:1.3;color:#fff7ff}
   #fxmt-update .sub,#fxmt-dl .sub{margin:10px 0 0;font-size:12.5px;line-height:1.55;color:#c6aed8}
@@ -2223,6 +2223,6 @@ html = html.includes("</body>")
   ? html.replace("</body>", inject + fxmtLangGuard + fxmtI18n + "</body>")
   : html + inject + fxmtLangGuard + fxmtI18n;
 await writeFile(join(www, "platform.html"), html);
-const startupPage = `<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FXMT Global</title><style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}img{width:155px;border:3px solid #0147ff;border-radius:24%}.name{margin-top:38px;font-size:27px;font-weight:700;color:#000}.dots{position:absolute;left:50%;bottom:15vh;transform:translateX(-50%);display:flex;gap:16px}.dots span{width:14px;height:14px;border-radius:50%;background:#0147ff;animation:b 1.1s ease-in-out infinite}.dots span:nth-child(3){background:#93c5fd}.dots span:nth-child(2){background:#3b82f6;animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}@keyframes b{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}} body.dark{background:#11091e}body.dark .name{color:#fff}body.dark .dots span{background:#d946ef}body.dark .dots span:nth-child(2){background:#c084fc}body.dark .dots span:nth-child(3){background:#e9d5ff}</style></head><body><img src="${startupIcon}" alt=""><div class="name">FXMT Global</div><iframe src="platform.html" style="position:absolute;width:1px;height:1px;opacity:0;border:0"></iframe><div class="dots"><span></span><span></span><span></span></div><script>try{var _v=null;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("fxmtAssetsTheme")===0){var val=localStorage.getItem(k);if(val==="light"||val==="dark")_v=val}}if(_v==="dark"||(!_v&&matchMedia("(prefers-color-scheme: dark)").matches))document.body.classList.add("dark")}catch(e){} try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("fxmtAssetsTheme")===0)localStorage.setItem("fxmt-theme-backup:"+k,localStorage.getItem(k))}}catch(e){} setTimeout(function(){location.replace("platform.html")},1200);</script></body></html>`;
+const startupPage = `<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FXMT Global</title><style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.iconbox{width:155px;height:155px;border:3px solid #0147ff;border-radius:24%;overflow:hidden;box-sizing:border-box}img{width:100%;height:100%;display:block;object-fit:cover;transform:scale(1.24)}.name{margin-top:38px;font-size:27px;font-weight:700;color:#000}.dots{position:absolute;left:50%;bottom:15vh;transform:translateX(-50%);display:flex;gap:16px}.dots span{width:14px;height:14px;border-radius:50%;background:#0147ff;animation:b 1.1s ease-in-out infinite}.dots span:nth-child(3){background:#93c5fd}.dots span:nth-child(2){background:#3b82f6;animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}@keyframes b{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}} body.dark{background:#11091e}body.dark .name{color:#fff}body.dark .dots span{background:#d946ef}body.dark .dots span:nth-child(2){background:#c084fc}body.dark .dots span:nth-child(3){background:#e9d5ff}</style></head><body><div class="iconbox"><img src="${startupIcon}" alt=""></div><div class="name">FXMT Global</div><iframe src="platform.html" style="position:absolute;width:1px;height:1px;opacity:0;border:0"></iframe><div class="dots"><span></span><span></span><span></span></div><script>try{var _v=null;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("fxmtAssetsTheme")===0){var val=localStorage.getItem(k);if(val==="light"||val==="dark")_v=val}}if(_v==="dark"||(!_v&&matchMedia("(prefers-color-scheme: dark)").matches))document.body.classList.add("dark")}catch(e){} try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("fxmtAssetsTheme")===0)localStorage.setItem("fxmt-theme-backup:"+k,localStorage.getItem(k))}}catch(e){} setTimeout(function(){location.replace("platform.html")},1200);</script></body></html>`;
 await writeFile(indexPath, startupPage);
 console.log("injected Android safe-area + back-button fixes into www/index.html");
