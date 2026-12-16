@@ -1177,15 +1177,23 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function stripNotifEmoji(s){
+    return String(s == null ? '' : s)
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
+      .replace(/\s{2,}/g, ' ').trim();
+  }
   function bellStyles(){
     if (document.getElementById('fxmt-bell-style')) return;
     var st = document.createElement('style'); st.id = 'fxmt-bell-style';
     st.textContent =
-      '.fxmt-server-notif{padding:8px 10px!important;gap:8px!important}' +
+      '#notificationList .account-notification-item{border:0!important;border-bottom:1px solid rgba(127,140,160,.35)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;grid-template-columns:minmax(0,1fr) 7px!important}' +
+      '#notificationList .account-notification-icon{display:none!important}' +
+      '.fxmt-server-notif{padding:9px 2px!important;gap:8px!important}' +
       '.fxmt-server-notif .account-notification-title{white-space:normal;text-overflow:clip;font-size:13px!important;line-height:1.35!important}' +
       '.fxmt-server-notif .account-notification-meta{display:block}' +
       '.fxmt-server-notif .account-notification-description{display:block;white-space:normal;word-break:break-word;font-size:12px!important;line-height:1.4!important;opacity:.85}' +
-      '.fxmt-server-notif .fxmt-notif-date{display:block;margin-top:1px;opacity:.65;font-size:11px!important}';
+      '.fxmt-server-notif .fxmt-notif-date{display:block;margin-top:1px;opacity:.65;font-size:11px!important}' +
+      '.fxmt-price-up{color:#16a34a!important}.fxmt-price-down{color:#dc2626!important}';
     document.head.appendChild(st);
   }
   function bellIcon(type){
@@ -1205,14 +1213,15 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
   }
   function bellItemHtml(n){
     var type = String(n.type || 'general').replace(/[^a-z-]/gi, '');
+    var cleanTitle = stripNotifEmoji(n.title);
+    var priceClass = /-\s*\d+(?:\.\d+)?\s*%/.test(cleanTitle) ? ' fxmt-price-down' :
+      (/\+\s*\d+(?:\.\d+)?\s*%/.test(cleanTitle) ? ' fxmt-price-up' : '');
     return '<button class="account-notification-item fxmt-server-notif' +
       (n.read ? ' is-read' : '') + '" type="button" data-server-id="' + bellEsc(n.id) + '">' +
-      '<span class="account-notification-icon ' + bellEsc(type) + '">' +
-      '<i class="fa-solid ' + bellIcon(type) + '" aria-hidden="true"></i></span>' +
       '<span class="account-notification-copy">' +
-      '<span class="account-notification-title">' + bellEsc(n.title) + '</span>' +
+      '<span class="account-notification-title' + priceClass + '">' + bellEsc(cleanTitle) + '</span>' +
       '<span class="account-notification-meta">' +
-      '<span class="account-notification-description">' + bellEsc(n.body) + '</span>' +
+      '<span class="account-notification-description">' + bellEsc(stripNotifEmoji(n.body)) + '</span>' +
       '<span class="fxmt-notif-date">' + bellEsc(bellDate(n.createdAt)) + '</span>' +
       '</span></span>' +
       '<span class="account-notification-unread" aria-hidden="true"></span></button>';
@@ -1370,36 +1379,37 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
       '#fxmt-center .sheet{width:100%;height:100dvh;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;color:#fff7ff;background:linear-gradient(180deg,#1d102f,#150a24)}' +
       '#fxmt-center .top{flex:0 0 auto;background:rgba(29,16,47,.96);border-bottom:1px solid rgba(218,139,255,.16);padding:calc(env(safe-area-inset-top) + 10px) 16px 4px}' +
       '#fxmt-center .head{display:flex;align-items:center;gap:10px;min-height:44px}' +
-      '#fxmt-center h2{margin:0;font-size:20px;font-weight:900;flex:1;letter-spacing:-.2px}' +
+      '#fxmt-center h2{margin:0;font-size:19px;font-weight:900;flex:1;letter-spacing:-.2px;text-align:center}' +
       '#fxmt-center .x{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(218,139,255,.38);background:linear-gradient(145deg,rgba(139,61,255,.32),rgba(233,63,216,.16));color:#f3d9ff;box-shadow:0 4px 14px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease,background .12s ease}#fxmt-center .x:active{transform:scale(.92)}#fxmt-center .x svg{display:block}' +
       '#fxmt-center .readall{border:0;background:none;color:#e9b8ff;font-weight:800;font-size:13px;font-family:inherit}' +
-      '#fxmt-center .chips{display:flex;gap:7px;overflow-x:auto;padding:10px 0 10px;scrollbar-width:none}' +
-      '#fxmt-center .chip{flex:0 0 auto;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:inherit;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:800;font-family:inherit}' +
-      '#fxmt-center .chip.on{background:linear-gradient(135deg,#8b3dff,#e93fd8);border-color:transparent;color:#fff}' +
-      '#fxmt-center .list{overflow-y:auto;padding:14px 16px calc(20px + env(safe-area-inset-bottom));flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}' +
-      '#fxmt-center .item{width:100%;text-align:right;display:flex;gap:12px;padding:14px;border:1px solid rgba(218,139,255,.18);background:rgba(255,255,255,.045);color:inherit;border-radius:18px;margin-bottom:9px;font-family:inherit;box-sizing:border-box}' +
-      '#fxmt-center .item.unread{border-color:rgba(233,63,216,.55)}' +
-      '#fxmt-center .ic{flex:0 0 40px;width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:rgba(139,61,255,.22);color:#e9b8ff}' +
+      '#fxmt-center .chips{display:flex;gap:20px;overflow-x:auto;padding:8px 2px 0;scrollbar-width:none}' +
+      '#fxmt-center .chip{flex:0 0 auto;border:0;border-bottom:2px solid transparent;background:none;color:inherit;opacity:.68;border-radius:0;padding:6px 1px 8px;font-size:13px;font-weight:800;font-family:inherit}' +
+      '#fxmt-center .chip.on{background:none;border-bottom-color:#c084fc;color:#e9b8ff;opacity:1}' +
+      '#fxmt-center .list{overflow-y:auto;padding:2px 16px calc(20px + env(safe-area-inset-bottom));flex:1 1 auto;min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}' +
+      '#fxmt-center .item{width:100%;text-align:right;display:flex;gap:8px;padding:9px 2px;border:0;border-bottom:1px solid rgba(218,139,255,.34);background:transparent;color:inherit;border-radius:0;margin:0;font-family:inherit;box-sizing:border-box;box-shadow:none}' +
+      '#fxmt-center .item.unread{background:transparent}' +
+      '#fxmt-center .ic{display:none!important}' +
       '#fxmt-center .copy{flex:1;min-width:0}' +
-      '#fxmt-center .t{font-weight:900;font-size:14px;line-height:1.4}' +
-      '#fxmt-center .b{font-size:13px;line-height:1.55;opacity:.86;word-break:break-word;margin-top:2px}' +
-      '#fxmt-center .d{font-size:11.5px;opacity:.6;margin-top:4px}' +
-      '#fxmt-center .dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#e93fd8;margin-top:6px}' +
-      '#fxmt-center .detail{margin-top:10px;padding-top:10px;border-top:1px dashed rgba(218,139,255,.3)}' +
+      '#fxmt-center .t{display:block;font-weight:900;font-size:13.5px;line-height:1.35}' +
+      '#fxmt-center .b{font-size:12px;line-height:1.45;opacity:.86;word-break:break-word;margin-top:1px}' +
+      '#fxmt-center .d{font-size:11px;opacity:.62;margin:0 0 1px}' +
+      '#fxmt-center .dot{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:#2f7bff;margin-top:5px}' +
+      '#fxmt-center .detail{margin-top:6px;padding-top:0;border-top:0}' +
       '#fxmt-center .linkbtn{display:inline-block;margin-top:9px;color:#7cc4ff;font-weight:800;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;word-break:break-all}' +
+      '#fxmt-center .fxmt-price-up{color:#22c55e!important}#fxmt-center .fxmt-price-down{color:#ef4444!important}' +
       '#fxmt-center .empty{text-align:center;opacity:.65;padding:34px 0;font-size:14px}' +
-      'html[data-assets-theme="light"] #fxmt-center{background:#f6f7f9}' +
-      'html[data-assets-theme="light"] #fxmt-center .sheet{color:#111;background:#f6f7f9}' +
+      'html[data-assets-theme="light"] #fxmt-center{background:#fff}' +
+      'html[data-assets-theme="light"] #fxmt-center .sheet{color:#111;background:#fff}' +
       'html[data-assets-theme="light"] #fxmt-center .top{background:#fff;border-bottom-color:#eceef0}' +
       'html[data-assets-theme="light"] #fxmt-center .x{border-color:#dbe6ff;background:linear-gradient(145deg,#eef3ff,#e2ebff);color:#0147ff;box-shadow:0 3px 10px rgba(1,71,255,.13),inset 0 1px 0 #fff}' +
       'html[data-assets-theme="light"] #fxmt-center .readall{color:#0147ff}' +
-      'html[data-assets-theme="light"] #fxmt-center .chip{border-color:#e3e6ea;background:#f2f4f3}' +
-      'html[data-assets-theme="light"] #fxmt-center .chip.on{background:#0147ff;color:#fff;border-color:transparent}' +
-      'html[data-assets-theme="light"] #fxmt-center .item{border-color:#eceef0;background:#fff;box-shadow:0 2px 10px rgba(15,23,42,.05)}' +
-      'html[data-assets-theme="light"] #fxmt-center .item.unread{border-color:#bcd2ff;background:#f4f8ff}' +
-      'html[data-assets-theme="light"] #fxmt-center .ic{background:#eef3ff;color:#0147ff}' +
+      'html[data-assets-theme="light"] #fxmt-center .chip{background:none}' +
+      'html[data-assets-theme="light"] #fxmt-center .chip.on{background:none;color:#0147ff;border-bottom-color:#0147ff}' +
+      'html[data-assets-theme="light"] #fxmt-center .item{border-bottom-color:#d9dee6;background:transparent;box-shadow:none}' +
+      'html[data-assets-theme="light"] #fxmt-center .item.unread{background:transparent}' +
+      'html[data-assets-theme="light"] #fxmt-center .ic{display:none!important}' +
       'html[data-assets-theme="light"] #fxmt-center .dot{background:#0147ff}' +
-      'html[data-assets-theme="light"] #fxmt-center .detail{border-top-color:#e3e6ea}' +
+      'html[data-assets-theme="light"] #fxmt-center .detail{border-top:0}' +
       'html[data-assets-theme="light"] #fxmt-center .linkbtn{color:#0147ff}' +
       '#fxmtCenterBadge{background:#e93fd8;color:#fff;border-radius:999px;min-width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;padding:0 6px}' +
       'html[data-assets-theme="light"] #fxmtCenterBadge{background:#0147ff}';
@@ -1509,16 +1519,19 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
       var type = String(n.type || 'general');
       var open = centerOpenId && String(n.id) === centerOpenId;
       var link = safeNotifLink(n.link);
+      var cleanTitle = stripNotifEmoji(n.title);
+      var priceClass = /-\s*\d+(?:\.\d+)?\s*%/.test(cleanTitle) ? ' fxmt-price-down' :
+        (/\+\s*\d+(?:\.\d+)?\s*%/.test(cleanTitle) ? ' fxmt-price-up' : '');
       return '<button class="item' + (n.read ? '' : ' unread') + '" data-id="' +
-        bellEsc(n.id) + '"><span class="ic"><i class="fa-solid ' + bellIcon(type) +
-        '"></i></span><span class="copy"><span class="t">' + bellEsc(n.title) +
-        '</span><span class="b" style="display:block">' + bellEsc(n.body) + '</span>' +
+        bellEsc(n.id) + '"><span class="copy">' +
         '<span class="d" style="display:block">' + bellEsc(centerTypeLabel(type)) +
         ' · ' + bellEsc(bellDate(n.createdAt)) + '</span>' +
+        '<span class="t' + priceClass + '">' + bellEsc(cleanTitle) +
+        '</span><span class="b" style="display:block">' + bellEsc(stripNotifEmoji(n.body)) + '</span>' +
         (type === 'login' ? '<span class="linkbtn" data-act="sessions">' +
           bellEsc(SHOW_MORE_I18N[fxmtLang()] || SHOW_MORE_I18N.en) + '</span>' : '') +
         (open ? '<span class="detail" style="display:block"><span class="b" style="display:block">' +
-          linkifyBody(n.body) + '</span><span class="d" style="display:block">' +
+          linkifyBody(stripNotifEmoji(n.body)) + '</span><span class="d" style="display:block">' +
           bellEsc(bellDate(n.createdAt)) + '</span>' +
           (link ? '<span class="linkbtn" data-link="' + bellEsc(link) + '">' + bellEsc(centerLinkLabel(link)) + '</span>' : '') +
           '</span>' : '') +
