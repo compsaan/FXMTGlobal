@@ -1179,8 +1179,8 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
   }
   function stripNotifEmoji(s){
     return String(s == null ? '' : s)
-      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '')
-      .replace(/\s{2,}/g, ' ').trim();
+      .replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}\\u{200D}]/gu, '')
+      .replace(/\\s{2,}/g, ' ').trim();
   }
   function bellStyles(){
     if (document.getElementById('fxmt-bell-style')) return;
@@ -1214,8 +1214,8 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
   function bellItemHtml(n){
     var type = String(n.type || 'general').replace(/[^a-z-]/gi, '');
     var cleanTitle = stripNotifEmoji(n.title);
-    var priceClass = /-\s*\d+(?:\.\d+)?\s*%/.test(cleanTitle) ? ' fxmt-price-down' :
-      (/\+\s*\d+(?:\.\d+)?\s*%/.test(cleanTitle) ? ' fxmt-price-up' : '');
+    var priceClass = /-\\s*\\d+(?:\\.\\d+)?\\s*%/.test(cleanTitle) ? ' fxmt-price-down' :
+      (/\\+\\s*\\d+(?:\\.\\d+)?\\s*%/.test(cleanTitle) ? ' fxmt-price-up' : '');
     return '<button class="account-notification-item fxmt-server-notif' +
       (n.read ? ' is-read' : '') + '" type="button" data-server-id="' + bellEsc(n.id) + '">' +
       '<span class="account-notification-copy">' +
@@ -1520,8 +1520,8 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
       var open = centerOpenId && String(n.id) === centerOpenId;
       var link = safeNotifLink(n.link);
       var cleanTitle = stripNotifEmoji(n.title);
-      var priceClass = /-\s*\d+(?:\.\d+)?\s*%/.test(cleanTitle) ? ' fxmt-price-down' :
-        (/\+\s*\d+(?:\.\d+)?\s*%/.test(cleanTitle) ? ' fxmt-price-up' : '');
+      var priceClass = /-\\s*\\d+(?:\\.\\d+)?\\s*%/.test(cleanTitle) ? ' fxmt-price-down' :
+        (/\\+\\s*\\d+(?:\\.\\d+)?\\s*%/.test(cleanTitle) ? ' fxmt-price-up' : '');
       return '<button class="item' + (n.read ? '' : ' unread') + '" data-id="' +
         bellEsc(n.id) + '"><span class="copy">' +
         '<span class="d" style="display:block">' + bellEsc(centerTypeLabel(type)) +
