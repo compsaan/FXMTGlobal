@@ -42074,6 +42074,157 @@ html[data-assets-theme="light"] #accountDrawer #accountDevicesView #devicesLayer
 html[data-assets-theme="light"] #accountDrawer #accountDevicesView #devicesLayer .fx-device-detail strong{color:#111111}
 html[data-assets-theme="light"] #accountDrawer #accountDevicesView #devicesLayer .fx-device-signout{color:#dc2626!important}
 </style>
+<!-- FXMT global loading indicator (approved 2026-12-16) -->
+<style id="fxmt-loading-style">
+.fxmt-load-spin{display:inline-block;width:18px;height:18px;flex:0 0 auto;border-radius:50%;vertical-align:-3px;margin-inline-end:8px;background:conic-gradient(from 0deg,rgba(37,99,235,.15),#2563eb 55%,#93c5fd 78%,rgba(37,99,235,.15));-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:fxmt-load-rot .8s linear infinite}
+html[data-theme="dark"] .fxmt-load-spin{background:conic-gradient(from 0deg,rgba(167,139,250,.15),#8b5cf6 55%,#c4b5fd 78%,rgba(167,139,250,.15))}
+@keyframes fxmt-load-rot{to{transform:rotate(360deg)}}
+button.fxmt-load-busy{opacity:.75;pointer-events:none}
+#fxmt-load-overlay{position:fixed;inset:0;z-index:2147483000;display:none;pointer-events:none}
+#fxmt-load-overlay.on{display:block}
+#fxmt-load-pill{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);display:flex;align-items:center;background:rgba(255,255,255,.96);color:#1e3a8a;border:1px solid rgba(37,99,235,.35);border-radius:999px;padding:8px 16px 8px 12px;font-size:14px;font-weight:600;box-shadow:0 8px 28px rgba(15,23,42,.22);max-width:92vw;text-align:center}
+html[data-theme="dark"] #fxmt-load-pill{background:rgba(24,20,43,.96);color:#ddd6fe;border-color:rgba(167,139,250,.45)}
+#fxmt-load-pill .fxmt-load-spin{width:20px;height:20px}
+#fxmt-load-skeleton{position:absolute;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%);width:min(520px,92vw);display:none}
+#fxmt-load-overlay.section #fxmt-load-skeleton{display:block}
+.fxmt-skel-row{height:54px;border-radius:14px;margin:0 0 12px;background:linear-gradient(100deg,rgba(148,163,184,.22) 40%,rgba(148,163,184,.42) 50%,rgba(148,163,184,.22) 60%);background-size:200% 100%;animation:fxmt-skel 1.2s ease-in-out infinite}
+html[data-theme="dark"] .fxmt-skel-row{background:linear-gradient(100deg,rgba(167,139,250,.14) 40%,rgba(167,139,250,.30) 50%,rgba(167,139,250,.14) 60%);background-size:200% 100%}
+@keyframes fxmt-skel{to{background-position:-200% 0}}
+
+#fxmt-offline-bar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);z-index:2147483100;display:none;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;max-width:calc(100vw - 24px);padding:9px 16px;background:rgba(17,24,39,.96);color:#fff;font:inherit;font-size:13.5px;font-weight:600;line-height:1.35;text-align:center;border:1px solid rgba(255,255,255,.14);border-radius:999px;box-shadow:0 8px 28px rgba(15,23,42,.32);pointer-events:none}
+html[data-theme="dark"] #fxmt-offline-bar{background:rgba(31,36,48,.96);color:#fff;border-color:rgba(255,255,255,.18);box-shadow:0 8px 28px rgba(0,0,0,.45)}
+#fxmt-offline-bar.on{display:flex;animation:fxmt-offline-in .3s ease-out}
+#fxmt-offline-bar .fxmt-offline-spin{width:14px;height:14px;flex:0 0 auto;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:fxmt-load-rot .8s linear infinite}
+@keyframes fxmt-offline-in{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.fxmt-load-spin,#fxmt-offline-bar .fxmt-offline-spin{animation-duration:1.8s}.fxmt-skel-row{animation-duration:2.4s}}
+</style>
+<script id="fxmt-loading-script">
+(function(){
+  if(window.__fxmtLoadingInstalled)return;window.__fxmtLoadingInstalled=true;
+  var TEXT={
+    ar:{offline:"انقطع الاتصال، جارٍ إعادة المحاولة…",loading:"جارٍ التحميل…",slow:"الاتصال بطيء، جارٍ المحاولة…"},
+    en:{offline:"Connection lost, retrying…",loading:"Loading…",slow:"Slow connection, still trying…"},
+    fr:{offline:"Connexion perdue, nouvel essai…",loading:"Chargement…",slow:"Connexion lente, nouvel essai…"},
+    es:{offline:"Conexión perdida, reintentando…",loading:"Cargando…",slow:"Conexión lenta, reintentando…"},
+    de:{offline:"Verbindung verloren, erneuter Versuch…",loading:"Wird geladen…",slow:"Langsame Verbindung, erneuter Versuch…"},
+    tr:{offline:"Bağlantı kesildi, tekrar deneniyor…",loading:"Yükleniyor…",slow:"Bağlantı yavaş, tekrar deneniyor…"},
+    pt:{offline:"Conexão perdida, tentando novamente…",loading:"Carregando…",slow:"Conexão lenta, tentando novamente…"},
+    ru:{offline:"Соединение потеряно, повторная попытка…",loading:"Загрузка…",slow:"Медленное соединение, повторная попытка…"},
+    zh:{offline:"连接已断开，正在重试…",loading:"加载中…",slow:"连接缓慢，正在重试…"},
+    ja:{offline:"接続が切れました。再試行しています…",loading:"読み込み中…",slow:"接続が遅いため、再試行しています…"},
+    hi:{offline:"कनेक्शन टूट गया, फिर प्रयास किया जा रहा है…",loading:"लोड हो रहा है…",slow:"कनेक्शन धीमा है, फिर प्रयास किया जा रहा है…"}
+  };
+  function lang(){
+    var l="";
+    try{l=localStorage.getItem("fxmt-wallet-language")||"";}catch(e){}
+    l=(l||document.documentElement.lang||navigator.language||"en").slice(0,2).toLowerCase();
+    return TEXT[l]?l:"en";
+  }
+  var overlay=null,pillText=null,active=0,slowTimer=null,lastClick=null,lastClickAt=0,lastInteractAt=0;
+  function ensure(){
+    if(overlay)return;
+    overlay=document.createElement("div");overlay.id="fxmt-load-overlay";overlay.setAttribute("aria-live","polite");
+    var pill=document.createElement("div");pill.id="fxmt-load-pill";
+    var sp=document.createElement("span");sp.className="fxmt-load-spin";sp.setAttribute("aria-hidden","true");
+    pillText=document.createElement("span");
+    pill.appendChild(sp);pill.appendChild(pillText);
+    var sk=document.createElement("div");sk.id="fxmt-load-skeleton";sk.setAttribute("aria-hidden","true");
+    for(var i=0;i<5;i++){var r=document.createElement("div");r.className="fxmt-skel-row";sk.appendChild(r);}
+    overlay.appendChild(pill);overlay.appendChild(sk);
+    (document.body||document.documentElement).appendChild(overlay);
+  }
+  document.addEventListener("click",function(e){
+    lastInteractAt=Date.now();
+    var b=e.target&&e.target.closest?e.target.closest("button,[role='button'],a,input[type='submit']"):null;
+    if(b){lastClick=b;lastClickAt=Date.now();}
+  },true);
+  document.addEventListener("submit",function(){lastInteractAt=Date.now();},true);
+  document.addEventListener("keydown",function(e){if(e.key==="Enter")lastInteractAt=Date.now();},true);
+  function hasOwnSpinner(btn){
+    if(!btn)return false;
+    var els=btn.querySelectorAll("[class*='spinner']");
+    for(var i=0;i<els.length;i++){if(!els[i].hidden&&els[i].offsetParent!==null)return true;}
+    return false;
+  }
+  function isNav(btn){
+    if(!btn)return false;
+    var c=" "+(btn.className||"")+" ";
+    return / nav-item | tab |bottom-nav/.test(c)||btn.hasAttribute("data-view")||btn.hasAttribute("data-tab");
+  }
+  function start(isGet){
+    var now=Date.now();
+    if(now-lastInteractAt>2500)return null;
+    var btn=(lastClick&&now-lastClickAt<1800&&document.contains(lastClick))?lastClick:null;
+    if(btn&&hasOwnSpinner(btn))return null;
+    var entry={btn:null,spin:null,wasDisabled:false,done:false,timer:null};
+    active++;
+    entry.timer=setTimeout(function(){
+      if(entry.done)return;
+      ensure();
+      if(btn&&!isNav(btn)&&!isGet){
+        entry.btn=btn;entry.wasDisabled=!!btn.disabled;
+        btn.disabled=true;btn.classList.add("fxmt-load-busy");btn.setAttribute("aria-busy","true");
+        entry.spin=document.createElement("span");entry.spin.className="fxmt-load-spin";entry.spin.setAttribute("aria-hidden","true");
+        btn.insertBefore(entry.spin,btn.firstChild);
+      }else{
+        pillText.textContent=TEXT[lang()].loading;
+        overlay.classList.toggle("section",!!(isGet||isNav(btn)));
+        overlay.classList.add("on");
+      }
+      slowTimer=setTimeout(function(){
+        if(entry.done)return;
+        ensure();pillText.textContent=TEXT[lang()].slow;
+        overlay.classList.add("on");
+      },12000);
+    },300);
+    return entry;
+  }
+  function finish(entry){
+    if(!entry||entry.done)return;entry.done=true;
+    if(entry.timer)clearTimeout(entry.timer);
+    active=Math.max(0,active-1);
+    if(entry.btn){
+      if(entry.spin&&entry.spin.parentNode)entry.spin.parentNode.removeChild(entry.spin);
+      entry.btn.classList.remove("fxmt-load-busy");entry.btn.removeAttribute("aria-busy");
+      if(!entry.wasDisabled)entry.btn.disabled=false;
+    }
+    if(active===0){
+      if(slowTimer)clearTimeout(slowTimer);
+      if(overlay)overlay.classList.remove("on","section");
+    }
+  }
+
+  var offlineBar=null;
+  function ensureOffline(){
+    if(offlineBar)return offlineBar;
+    offlineBar=document.createElement("div");offlineBar.id="fxmt-offline-bar";offlineBar.setAttribute("role","alert");
+    (document.body||document.documentElement).appendChild(offlineBar);
+    return offlineBar;
+  }
+  function updateOffline(){
+    var off=(typeof navigator!=="undefined"&&navigator.onLine===false);
+    var bar=ensureOffline();
+    bar.innerHTML="<span class=\"fxmt-offline-spin\" aria-hidden=\"true\"></span><span>"+TEXT[lang()].offline+"</span>";
+    bar.classList.toggle("on",off);
+  }
+  window.addEventListener("offline",updateOffline);
+  window.addEventListener("online",updateOffline);
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",updateOffline);
+  else updateOffline();
+  var origFetch=window.fetch;
+  if(typeof origFetch!=="function")return;
+  window.fetch=function(input,init){
+    var url="";
+    try{url=typeof input==="string"?input:(input&&input.url)||"";}catch(e){}
+    if(url.indexOf("script.google.com/macros")===-1)return origFetch.apply(this,arguments);
+    var method=((init&&init.method)||(input&&input.method)||"GET").toUpperCase();
+    var entry=start(method==="GET");
+    var p;
+    try{p=origFetch.apply(this,arguments);}catch(err){finish(entry);throw err;}
+    return Promise.resolve(p).then(function(r){finish(entry);return r;},function(err){finish(entry);throw err;});
+  };
+})();
+</script>
 </body>
 </html>
 
