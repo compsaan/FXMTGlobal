@@ -1435,6 +1435,17 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
     var m = CENTER_TYPE_LABELS[type] || CENTER_TYPE_LABELS.general;
     return m[fxmtLang()] || m.en;
   }
+
+  var SHOW_MORE_I18N = {ar:'عرض المزيد',en:'Show more',fr:'Afficher plus',es:'Mostrar más',de:'Mehr anzeigen',tr:'Daha fazla göster',pt:'Mostrar mais',ru:'Показать ещё',zh:'显示更多',ja:'もっと見る',hi:'और दिखाएँ'};
+  function openSessionsPage(){
+    closeNotificationCenter();
+    var nav = document.querySelector('[data-nav="Account"]');
+    if (nav) nav.click();
+    setTimeout(function(){
+      var btn = document.getElementById('accountActiveDevicesOpen');
+      if (btn) btn.click();
+    }, 350);
+  }
   function centerGroup(type){
     if (['deposit','withdraw','transfer','transactions'].indexOf(type) >= 0) return 'transactions';
     if (['price','prices'].indexOf(type) >= 0) return 'prices';
@@ -1504,6 +1515,8 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
         '</span><span class="b" style="display:block">' + bellEsc(n.body) + '</span>' +
         '<span class="d" style="display:block">' + bellEsc(centerTypeLabel(type)) +
         ' · ' + bellEsc(bellDate(n.createdAt)) + '</span>' +
+        (type === 'login' ? '<span class="linkbtn" data-act="sessions">' +
+          bellEsc(SHOW_MORE_I18N[fxmtLang()] || SHOW_MORE_I18N.en) + '</span>' : '') +
         (open ? '<span class="detail" style="display:block"><span class="b" style="display:block">' +
           linkifyBody(n.body) + '</span><span class="d" style="display:block">' +
           bellEsc(bellDate(n.createdAt)) + '</span>' +
@@ -1535,6 +1548,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
         if (linkEl) { e.stopPropagation(); openNotifLink(linkEl.getAttribute('data-link')); return; }
         var act = e.target.closest && e.target.closest('[data-act]');
         if (act) {
+          if (act.getAttribute('data-act') === 'sessions') { e.stopPropagation(); openSessionsPage(); return; }
           if (act.getAttribute('data-act') === 'close') closeNotificationCenter();
           else { markBellRead(null); setTimeout(renderCenter, 50); }
           return;
