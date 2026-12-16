@@ -16414,6 +16414,13 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       </section>
     </div>
 
+    <div class="devices-confirm devices-delete-confirm" id="devicesDeleteConfirm" aria-hidden="true">
+      <section class="devices-confirm-box devices-delete-box" role="alertdialog" aria-modal="true" aria-labelledby="devicesDeleteConfirmTitle">
+        <h3 id="devicesDeleteConfirmTitle">حذف الجلسة؟</h3><p id="devicesDeleteConfirmText">سيُحذف سجل هذه الجلسة المنتهية نهائياً من حسابك.</p>
+        <div class="devices-confirm-buttons"><button class="devices-confirm-submit" id="devicesDeleteConfirmSubmit" type="button">حذف الجلسة</button><button class="devices-confirm-cancel" id="devicesDeleteConfirmCancel" type="button">إلغاء</button></div>
+      </section>
+    </div>
+
     <div class="wallet-details-layer" id="walletDetailsLayer" aria-hidden="true">
       <section class="wallet-details-page" role="region" aria-label="المحفظة" data-i18n-aria="walletScreenTitle">
         <div class="wallet-neon-field" aria-hidden="true">
@@ -29560,7 +29567,9 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       const devicesClose = document.getElementById("devicesClose");
       const devicesRefresh = document.getElementById("devicesRefresh");
       let pendingSignOutDeviceId = "";
+      let pendingDeleteDeviceId = "";
       const devicesConfirm = document.getElementById("devicesConfirm");
+      const devicesDeleteConfirm = document.getElementById("devicesDeleteConfirm");
       const devicesStorageKey = "fxmt-active-devices-v1";
       const devicesHistoryStorageKey = "fxmt-device-history-v1";
       let devicesLastFocus = null;
@@ -29579,6 +29588,17 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         ja: {"title":"端末とセッション","listTitle":"端末履歴","updated":"たった今更新","current":"この端末","onlineLabel":"現在オンライン","activeLabel":"有効なログインセッション","historyLabel":"履歴に保存済み","archivedLabel":"ログアウト済み / アーカイブ済み","archivedAt":"アーカイブ日時","activeNow":"現在アクティブ","location":"国 / 所在地","locationValue":"おおよその所在地は保護されています","firstLogin":"初回記録","lastActive":"最終アクティビティ","session":"セッション","secure":"暗号化され安全です","deviceName":"端末名","deviceType":"端末タイプ","deviceId":"端末ID","sessionIp":"セッションIP","ipLoading":"確認中…","ipUnavailable":"利用不可","typeMobile":"スマートフォン","typeTablet":"タブレット","typeDesktop":"パソコン","signOutOthers":"他の端末をログアウト","none":"他のログインセッションはありません • 履歴はアカウントに保存されます","note":"アカウントに保存された端末のみ表示されます。「現在オンライン」は過去7分以内に認証済みアクティビティがあったことを意味します。ログインセッションは、ログアウトまたは期限切れまで有効な場合があります。","confirmTitle":"他の端末をログアウトしますか？","confirmText":"他の端末はログアウトされ、その履歴はアカウントに保存されたままになります。","confirm":"端末をログアウト","cancel":"キャンセル","done":"他の端末をログアウトし、履歴を保存しました","refreshed":"端末リストを更新しました",activeSessions:"アクティブなセッション",devicesSignedIn:"台の端末がログイン中",statusActive:"アクティブ",signOutThisSession:"このセッションをログアウト",confirmOneTitle:"このセッションをログアウトしますか？",confirmOneText:"この端末はすぐにログアウトされ、プラットフォームを開く際に再度ログインが必要になります。",doneOne:"このセッションをログアウトしました",signOutFailed:"このセッションをログアウトできませんでした。"},
         hi: {"title":"डिवाइस और सत्र","listTitle":"डिवाइस इतिहास","updated":"अभी अपडेट हुआ","current":"यह डिवाइस","onlineLabel":"अभी ऑनलाइन","activeLabel":"मान्य साइन-इन सत्र","historyLabel":"इतिहास में सहेजा गया","archivedLabel":"साइन आउट / संग्रहीत","archivedAt":"संग्रहीत किया गया","activeNow":"अभी सक्रिय","location":"देश / स्थान","locationValue":"अनुमानित स्थान सुरक्षित है","firstLogin":"पहली बार दर्ज","lastActive":"अंतिम गतिविधि","session":"सत्र","secure":"एन्क्रिप्टेड और सुरक्षित","deviceName":"डिवाइस का नाम","deviceType":"डिवाइस का प्रकार","deviceId":"डिवाइस ID","sessionIp":"सत्र IP","ipLoading":"जाँच हो रही है…","ipUnavailable":"उपलब्ध नहीं है","typeMobile":"मोबाइल फ़ोन","typeTablet":"टैबलेट","typeDesktop":"कंप्यूटर","signOutOthers":"अन्य डिवाइस से साइन आउट करें","none":"कोई अन्य साइन-इन सत्र नहीं • इतिहास आपके खाते में सहेजा गया है","note":"केवल आपके खाते में सहेजे गए डिवाइस दिखाए जाते हैं। “अभी ऑनलाइन” का अर्थ है पिछले 7 मिनट के भीतर प्रमाणित गतिविधि; साइन-इन सत्र साइन आउट या समाप्त होने तक मान्य रह सकता है।","confirmTitle":"अन्य डिवाइस से साइन आउट करें?","confirmText":"अन्य डिवाइस साइन आउट हो जाएँगे, और उनका इतिहास आपके खाते में सहेजा रहेगा।","confirm":"डिवाइस से साइन आउट करें","cancel":"रद्द करें","done":"अन्य डिवाइस साइन आउट हो गए और उनका इतिहास सहेजा गया","refreshed":"डिवाइस सूची अपडेट हो गई",activeSessions:"सक्रिय सत्र",devicesSignedIn:"डिवाइस साइन इन हैं",statusActive:"सक्रिय",signOutThisSession:"इस सत्र से साइन आउट करें",confirmOneTitle:"इस सत्र से साइन आउट करें?",confirmOneText:"यह डिवाइस तुरंत साइन आउट हो जाएगा और प्लेटफ़ॉर्म खोलने पर फिर से साइन इन करना होगा।",doneOne:"इस सत्र से साइन आउट हो गया",signOutFailed:"इस सत्र से साइन आउट नहीं हो सका।"},
 };
+      Object.assign(deviceCopy.ar,{"signOutNow": "تسجيل خروج الآن", "deleteSessionTitle": "حذف الجلسة؟", "deleteSession": "حذف الجلسة", "deleteSessionText": "سيُحذف سجل هذه الجلسة المنتهية نهائياً من حسابك.", "deleteDone": "تم حذف الجلسة", "deleteFailed": "تعذّر حذف هذه الجلسة.", "statusEnded": "منتهية"});
+      Object.assign(deviceCopy.en,{"signOutNow": "Sign out now", "deleteSessionTitle": "Delete session?", "deleteSession": "Delete session", "deleteSessionText": "This ended session record will be permanently deleted from your account.", "deleteDone": "Session deleted", "deleteFailed": "Could not delete this session.", "statusEnded": "Ended"});
+      Object.assign(deviceCopy.fr,{"signOutNow": "Se déconnecter maintenant", "deleteSessionTitle": "Supprimer la session ?", "deleteSession": "Supprimer la session", "deleteSessionText": "L’historique de cette session terminée sera définitivement supprimé de votre compte.", "deleteDone": "Session supprimée", "deleteFailed": "Impossible de supprimer cette session.", "statusEnded": "Terminée"});
+      Object.assign(deviceCopy.es,{"signOutNow": "Cerrar sesión ahora", "deleteSessionTitle": "¿Eliminar la sesión?", "deleteSession": "Eliminar sesión", "deleteSessionText": "El registro de esta sesión finalizada se eliminará permanentemente de tu cuenta.", "deleteDone": "Sesión eliminada", "deleteFailed": "No se pudo eliminar esta sesión.", "statusEnded": "Finalizada"});
+      Object.assign(deviceCopy.de,{"signOutNow": "Jetzt abmelden", "deleteSessionTitle": "Sitzung löschen?", "deleteSession": "Sitzung löschen", "deleteSessionText": "Der Eintrag dieser beendeten Sitzung wird endgültig aus Ihrem Konto gelöscht.", "deleteDone": "Sitzung gelöscht", "deleteFailed": "Diese Sitzung konnte nicht gelöscht werden.", "statusEnded": "Beendet"});
+      Object.assign(deviceCopy.tr,{"signOutNow": "Şimdi çıkış yap", "deleteSessionTitle": "Oturum silinsin mi?", "deleteSession": "Oturumu sil", "deleteSessionText": "Bu sona ermiş oturumun kaydı hesabınızdan kalıcı olarak silinecek.", "deleteDone": "Oturum silindi", "deleteFailed": "Bu oturum silinemedi.", "statusEnded": "Sona erdi"});
+      Object.assign(deviceCopy.pt,{"signOutNow": "Sair agora", "deleteSessionTitle": "Excluir a sessão?", "deleteSession": "Excluir sessão", "deleteSessionText": "O registro desta sessão encerrada será excluído permanentemente da sua conta.", "deleteDone": "Sessão excluída", "deleteFailed": "Não foi possível excluir esta sessão.", "statusEnded": "Encerrada"});
+      Object.assign(deviceCopy.ru,{"signOutNow": "Выйти сейчас", "deleteSessionTitle": "Удалить сеанс?", "deleteSession": "Удалить сеанс", "deleteSessionText": "Запись этого завершённого сеанса будет навсегда удалена из вашего аккаунта.", "deleteDone": "Сеанс удалён", "deleteFailed": "Не удалось удалить этот сеанс.", "statusEnded": "Завершён"});
+      Object.assign(deviceCopy.zh,{"signOutNow": "立即退出登录", "deleteSessionTitle": "删除此会话？", "deleteSession": "删除会话", "deleteSessionText": "此已结束会话的记录将从您的账户中永久删除。", "deleteDone": "会话已删除", "deleteFailed": "无法删除此会话。", "statusEnded": "已结束"});
+      Object.assign(deviceCopy.ja,{"signOutNow": "今すぐログアウト", "deleteSessionTitle": "セッションを削除しますか？", "deleteSession": "セッションを削除", "deleteSessionText": "終了したこのセッションの記録は、アカウントから完全に削除されます。", "deleteDone": "セッションを削除しました", "deleteFailed": "このセッションを削除できませんでした。", "statusEnded": "終了"});
+      Object.assign(deviceCopy.hi,{"signOutNow": "अभी साइन आउट करें", "deleteSessionTitle": "सत्र हटाएँ?", "deleteSession": "सत्र हटाएँ", "deleteSessionText": "इस समाप्त सत्र का रिकॉर्ड आपके खाते से स्थायी रूप से हटा दिया जाएगा।", "deleteDone": "सत्र हटा दिया गया", "deleteFailed": "यह सत्र नहीं हटाया जा सका।", "statusEnded": "समाप्त"});
       const dc = () => deviceCopy[currentLanguage] || deviceCopy.en;
       let sessionGeo=null,sessionIp=null,sessionIpState="idle",deviceModelHint="",fallbackDeviceId="";
       function createDeviceId(){try{const cryptoApi=window.crypto||window.msCrypto;if(cryptoApi&&cryptoApi.getRandomValues){const bytes=new Uint8Array(12);cryptoApi.getRandomValues(bytes);return"FX-"+Array.from(bytes,value=>value.toString(16).padStart(2,"0")).join("").toUpperCase().replace(/(.{4})(?=.)/g,"$1-")}}catch(e){}const seed=`${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;return"FX-"+seed.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,24)}
@@ -29670,24 +29690,29 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         document.getElementById("devicesListTitle").textContent=copy.activeSessions;
         const activeCount=items.filter(item=>item.activeSession&&!item.archivedAt&&!item.signedOutAt).length;
         document.getElementById("devicesUpdatedAt").textContent=`${activeCount} ${copy.devicesSignedIn}`;
-        document.getElementById("devicesConfirmTitle").textContent=copy.confirmOneTitle;
+        document.getElementById("devicesConfirmTitle").textContent=copy.signOutNow;
         document.getElementById("devicesConfirmText").textContent=copy.confirmOneText;
-        document.getElementById("devicesConfirmSubmit").textContent=copy.signOutThisSession;
+        document.getElementById("devicesConfirmSubmit").textContent=copy.signOutNow;
+        document.getElementById("devicesDeleteConfirmTitle").textContent=copy.deleteSessionTitle;
+        document.getElementById("devicesDeleteConfirmText").textContent=copy.deleteSessionText;
+        document.getElementById("devicesDeleteConfirmSubmit").textContent=copy.deleteSession;
+        document.getElementById("devicesDeleteConfirmCancel").textContent=copy.cancel;
         document.getElementById("devicesConfirmCancel").textContent=copy.cancel;
         devicesList.innerHTML=items.map(item=>{
           const isActive=!!item.activeSession&&!item.archivedAt&&!item.signedOutAt;
-          const statusLabel=isActive?copy.statusActive:(item.archivedAt||item.signedOutAt?copy.archivedLabel:copy.historyLabel);
+          const isEnded=!item.current&&!isActive&&!!(item.archivedAt||item.signedOutAt);
+          const statusLabel=isActive?copy.statusActive:(isEnded?copy.statusEnded:copy.historyLabel);
           const country=item.current?((sessionGeo&&countryName(sessionGeo))||String(item.location||"").split("·")[0].trim()):"";
           const subtitle=item.current
             ? [copy.current,copy.onlineLabel,country].filter(Boolean).join(" · ")
             : [item.browser,item.os].filter(Boolean).join(" · ")||deviceTypeLabel(item.type,copy);
           const detailRow=(label,value)=>`<div class="fx-device-detail"><span>${label}</span><strong>${value}</strong></div>`;
           return `
-          <details class="fx-device${item.current?" current":""}">
+          <details class="fx-device${item.current?" current":""}${isEnded?" has-ended":""}">
             <summary>
               <span class="fx-device-icon"><i class="fa-solid ${deviceIcon(item.type)}" aria-hidden="true"></i></span>
               <span class="fx-device-copy"><strong class="device-name" data-no-translate>${walletActivityEscape(item.name||`${item.browser} · ${item.os}`)}</strong><span class="device-subtitle" data-no-translate>${walletActivityEscape(subtitle)}</span></span>
-              <span class="fx-device-meta"><span class="fx-device-status${isActive?"":" is-inactive"}"><i aria-hidden="true"></i>${statusLabel}</span><i class="fa-solid fa-chevron-down fx-device-chevron" aria-hidden="true"></i></span>
+              <span class="fx-device-meta"><span class="fx-device-status${isActive?"":" is-inactive"}"><i aria-hidden="true"></i>${isEnded?`<button class="fx-device-delete" type="button" data-device-id="${walletActivityEscape(item.deviceId||item.id||"")}" aria-label="${copy.deleteSession}" title="${copy.deleteSession}"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9.2 2.8h5.6l.9 1.7H20v2.2H4V4.5h4.3l.9-1.7zM6 8.7h12l-1.1 11.1a2 2 0 0 1-2 1.8H9.1a2 2 0 0 1-2-1.8L6 8.7zm3.2 2 .5 7h1.8l-.4-7H9.2zm3.7 0-.4 7h1.8l.5-7h-1.9z"/></svg></button>`:""}<span class="fx-device-status-text">${statusLabel}</span></span><i class="fa-solid fa-chevron-down fx-device-chevron" aria-hidden="true"></i></span>
             </summary>
             <div class="fx-device-details">
               ${detailRow(copy.location,`<i class="fa-solid fa-location-dot" aria-hidden="true"></i> ${walletActivityEscape(locationText(item,copy))}`)}
@@ -29713,6 +29738,8 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         if(!devicesLayer.classList.contains("is-open"))return;
         devicesConfirm.classList.remove("is-open");
         devicesConfirm.setAttribute("aria-hidden","true");
+        devicesDeleteConfirm.classList.remove("is-open");
+        devicesDeleteConfirm.setAttribute("aria-hidden","true");
         devicesLayer.classList.remove("is-open");
         devicesLayer.setAttribute("aria-hidden","true");
         const returnToHome=devicesReturnToHome;
@@ -29733,10 +29760,12 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       }
       devicesClose.addEventListener("click",closeActiveDevices);
       devicesRefresh.addEventListener("click",async()=>{devicesRefresh.classList.add("is-loading");renderActiveDevices();const synced=sessionIpState==="loading"?await new Promise(resolve=>{const started=Date.now();const timer=setInterval(()=>{if(sessionIpState!=="loading"||Date.now()-started>8000){clearInterval(timer);resolve(sessionIpState!=="loading"&&syncDeviceHistoryWithServer())}},150)}):await syncDeviceHistoryWithServer();devicesRefresh.classList.remove("is-loading");showToast(synced?dc().refreshed:(currentLanguage==="ar"?"تعذرت مزامنة السجل الآن.":"Device history could not sync right now."))});
-      devicesList.addEventListener("click",event=>{const button=event.target.closest(".fx-device-signout");if(!button)return;event.preventDefault();pendingSignOutDeviceId=button.dataset.deviceId||"";if(!pendingSignOutDeviceId)return;devicesConfirm.classList.add("is-open");devicesConfirm.setAttribute("aria-hidden","false");document.getElementById("devicesConfirmCancel").focus()});
+      devicesList.addEventListener("click",event=>{const del=event.target.closest(".fx-device-delete");if(del){event.preventDefault();event.stopPropagation();pendingDeleteDeviceId=del.dataset.deviceId||"";if(!pendingDeleteDeviceId)return;devicesDeleteConfirm.classList.add("is-open");devicesDeleteConfirm.setAttribute("aria-hidden","false");document.getElementById("devicesDeleteConfirmCancel").focus();return}const button=event.target.closest(".fx-device-signout");if(!button)return;event.preventDefault();pendingSignOutDeviceId=button.dataset.deviceId||"";if(!pendingSignOutDeviceId)return;devicesConfirm.classList.add("is-open");devicesConfirm.setAttribute("aria-hidden","false");document.getElementById("devicesConfirmCancel").focus()});
       document.getElementById("devicesConfirmCancel").addEventListener("click",()=>{devicesConfirm.classList.remove("is-open");devicesConfirm.setAttribute("aria-hidden","true");const button=devicesList.querySelector(`.fx-device-signout[data-device-id="${CSS.escape(pendingSignOutDeviceId)}"]`);pendingSignOutDeviceId="";button?.focus()});
       document.getElementById("devicesConfirmSubmit").addEventListener("click",async()=>{const button=document.getElementById("devicesConfirmSubmit");if(!pendingSignOutDeviceId)return;button.disabled=true;try{const response=await apiRequest({action:"signOutDeviceSession",deviceId:pendingSignOutDeviceId});if(!Array.isArray(response.devices))throw new Error("device list missing");saveServerDeviceHistory(response.devices);pendingSignOutDeviceId="";devicesConfirm.classList.remove("is-open");devicesConfirm.setAttribute("aria-hidden","true");renderActiveDevices();showToast(dc().doneOne)}catch(error){showToast(dc().signOutFailed)}finally{button.disabled=false}});
-      document.addEventListener("keydown",event=>{if(event.key!=="Escape")return;if(devicesConfirm.classList.contains("is-open")){devicesConfirm.classList.remove("is-open");devicesConfirm.setAttribute("aria-hidden","true");return}if(devicesLayer.classList.contains("is-open"))closeActiveDevices()});
+      document.getElementById("devicesDeleteConfirmCancel").addEventListener("click",()=>{devicesDeleteConfirm.classList.remove("is-open");devicesDeleteConfirm.setAttribute("aria-hidden","true");const button=devicesList.querySelector(`.fx-device-delete[data-device-id="${CSS.escape(pendingDeleteDeviceId)}"]`);pendingDeleteDeviceId="";button?.focus()});
+      document.getElementById("devicesDeleteConfirmSubmit").addEventListener("click",async()=>{const button=document.getElementById("devicesDeleteConfirmSubmit");if(!pendingDeleteDeviceId)return;button.disabled=true;try{const response=await apiRequest({action:"deleteDeviceSession",deviceId:pendingDeleteDeviceId});if(!Array.isArray(response.devices))throw new Error("device list missing");saveServerDeviceHistory(response.devices);pendingDeleteDeviceId="";devicesDeleteConfirm.classList.remove("is-open");devicesDeleteConfirm.setAttribute("aria-hidden","true");renderActiveDevices();showToast(dc().deleteDone)}catch(error){showToast(dc().deleteFailed)}finally{button.disabled=false}});
+      document.addEventListener("keydown",event=>{if(event.key!=="Escape")return;if(devicesDeleteConfirm.classList.contains("is-open")){devicesDeleteConfirm.classList.remove("is-open");devicesDeleteConfirm.setAttribute("aria-hidden","true");return}if(devicesConfirm.classList.contains("is-open")){devicesConfirm.classList.remove("is-open");devicesConfirm.setAttribute("aria-hidden","true");return}if(devicesLayer.classList.contains("is-open"))closeActiveDevices()});
 
       /* ===== إضافات: دوال مساعدة للـ API الجديد (لا تغيّر أي سلوك موجود) ===== */
       function normalizeReferralCode(value) {
@@ -42073,6 +42102,21 @@ html[data-assets-theme="light"] #accountDrawer #accountDevicesView #devicesLayer
 html[data-assets-theme="light"] #accountDrawer #accountDevicesView #devicesLayer .fx-device-detail span{color:#787878}
 html[data-assets-theme="light"] #accountDrawer #accountDevicesView #devicesLayer .fx-device-detail strong{color:#111111}
 html[data-assets-theme="light"] #accountDrawer #accountDevicesView #devicesLayer .fx-device-signout{color:#dc2626!important}
+/* Session logout/delete (owner-approved 2026-12-16) */
+#accountDrawer #accountDevicesView #devicesLayer .fx-device-signout{border:1.5px solid rgba(248,113,113,.65)!important;background:rgba(248,113,113,.08)!important;border-radius:14px}
+html[data-assets-theme="light"] #accountDrawer #accountDevicesView #devicesLayer .fx-device-signout{border:1.5px solid rgba(220,38,38,.55)!important;background:rgba(220,38,38,.06)!important;border-radius:14px}
+#accountDrawer #accountDevicesView #devicesLayer .fx-device-delete{display:none;align-items:center;justify-content:center;width:30px;height:30px;margin-inline-start:-4px;padding:0;border:none;background:none;box-shadow:none;color:#f87171;cursor:pointer}
+#accountDrawer #accountDevicesView #devicesLayer .fx-device.has-ended[open] .fx-device-delete{display:inline-flex}
+#accountDrawer #accountDevicesView #devicesLayer .fx-device.has-ended[open] .fx-device-status-text{display:none}
+html[data-assets-theme="light"] #accountDrawer #accountDevicesView #devicesLayer .fx-device-delete{color:#0147ff}
+#devicesConfirm .devices-confirm-box{width:min(100%,330px)!important;border-radius:20px!important}
+#devicesConfirm .devices-confirm-box p{color:#d8c9ea!important}
+html[data-assets-theme="light"] #devicesConfirm{background:rgba(15,23,42,.2)!important}
+html[data-assets-theme="light"] #devicesConfirm .devices-confirm-box{background:#fff!important;background-image:none!important;color:#111111!important;border-color:#e8eaf0!important;box-shadow:0 18px 50px rgba(15,23,42,.16)!important}
+html[data-assets-theme="light"] #devicesConfirm .devices-confirm-box h3{color:#111111!important}
+html[data-assets-theme="light"] #devicesConfirm .devices-confirm-box p{color:#526174!important}
+#devicesDeleteConfirm .devices-delete-box{width:min(100%,300px)!important;padding:18px!important;border-radius:18px!important}
+#devicesDeleteConfirm .devices-confirm-buttons button{min-height:42px}
 </style>
 <!-- FXMT global loading indicator (approved 2026-12-16) -->
 <style id="fxmt-loading-style">
