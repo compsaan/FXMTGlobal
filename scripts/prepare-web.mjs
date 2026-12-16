@@ -1163,7 +1163,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '';
     try {
-      return new Intl.DateTimeFormat('ar', { dateStyle: 'medium', timeStyle: 'short' }).format(d);
+      return new Intl.DateTimeFormat(fxmtLang(), { dateStyle: 'medium', timeStyle: 'short' }).format(d);
     } catch (e) { return d.toLocaleString(); }
   }
   function bellItemHtml(n){
@@ -1368,11 +1368,35 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
       'html[data-assets-theme="light"] #fxmtCenterBadge{background:#0147ff}';
     document.head.appendChild(st);
   }
+  function fxmtLang(){
+    try {
+      var v = String(localStorage.getItem('fxmt-lang-choice') ||
+        localStorage.getItem('fxmt-wallet-language') ||
+        document.documentElement.lang || 'ar').toLowerCase().split(/[-_]/)[0];
+      return ['ar','en','fr','es','de','tr','pt','ru','zh','ja','hi'].indexOf(v) > -1 ? v : 'ar';
+    } catch (e) { return 'ar'; }
+  }
+  // Type labels render directly in the chosen language. They sit inside a
+  // concatenated meta line («label · date»), where text-node translation
+  // raced the platform dictionary and left «سعر Alert» in English mode.
+  var CENTER_TYPE_LABELS = {
+    deposit:{ar:'إيداع',en:'Deposit',fr:'Dépôt',es:'Depósito',de:'Einzahlung',tr:'Yatırma',pt:'Depósito',ru:'Пополнение',zh:'存款',ja:'入金',hi:'जमा'},
+    withdraw:{ar:'سحب',en:'Withdrawal',fr:'Retrait',es:'Retiro',de:'Auszahlung',tr:'Çekme',pt:'Saque',ru:'Вывод',zh:'提现',ja:'出金',hi:'निकासी'},
+    transfer:{ar:'تحويل داخلي',en:'Internal transfer',fr:'Transfert interne',es:'Transferencia interna',de:'Interne Überweisung',tr:'İç transfer',pt:'Transferência interna',ru:'Внутренний перевод',zh:'内部转账',ja:'内部送金',hi:'आंतरिक स्थानांतरण'},
+    transactions:{ar:'معاملة',en:'Transaction',fr:'Transaction',es:'Transacción',de:'Transaktion',tr:'İşlem',pt:'Transação',ru:'Транзакция',zh:'交易',ja:'取引',hi:'लेनदेन'},
+    verification:{ar:'توثيق',en:'Verification',fr:'Vérification',es:'Verificación',de:'Verifizierung',tr:'Doğrulama',pt:'Verificação',ru:'Верификация',zh:'身份验证',ja:'本人確認',hi:'सत्यापन'},
+    login:{ar:'تسجيل دخول',en:'Login',fr:'Connexion',es:'Inicio de sesión',de:'Anmeldung',tr:'Giriş',pt:'Login',ru:'Вход',zh:'登录',ja:'ログイン',hi:'लॉगिन'},
+    security:{ar:'أمان',en:'Security',fr:'Sécurité',es:'Seguridad',de:'Sicherheit',tr:'Güvenlik',pt:'Segurança',ru:'Безопасность',zh:'安全',ja:'セキュリティ',hi:'सुरक्षा'},
+    session:{ar:'جلسة تزامن',en:'Sync session',fr:'Session de synchronisation',es:'Sesión de sincronización',de:'Sync-Sitzung',tr:'Senkronizasyon oturumu',pt:'Sessão de sincronização',ru:'Сессия синхронизации',zh:'同步场次',ja:'同期セッション',hi:'सिंक सत्र'},
+    price:{ar:'تنبيه سعر',en:'Price alert',fr:'Alerte de prix',es:'Alerta de precio',de:'Preisalarm',tr:'Fiyat uyarısı',pt:'Alerta de preço',ru:'Оповещение о цене',zh:'价格提醒',ja:'価格アラート',hi:'मूल्य अलर्ट'},
+    general:{ar:'إشعار عام',en:'General notification',fr:'Notification générale',es:'Notificación general',de:'Allgemeine Benachrichtigung',tr:'Genel bildirim',pt:'Notificação geral',ru:'Общее уведомление',zh:'一般通知',ja:'一般通知',hi:'सामान्य सूचना'}
+  };
+  CENTER_TYPE_LABELS.identity = CENTER_TYPE_LABELS.verification;
+  CENTER_TYPE_LABELS.sessions = CENTER_TYPE_LABELS.session;
+  CENTER_TYPE_LABELS.prices = CENTER_TYPE_LABELS.price;
   function centerTypeLabel(type){
-    return { deposit:'إيداع', withdraw:'سحب', transfer:'تحويل داخلي',
-      transactions:'معاملة', verification:'توثيق', identity:'توثيق',
-      login:'تسجيل دخول', security:'أمان', session:'جلسة تزامن',
-      sessions:'جلسة تزامن', price:'تنبيه سعر', prices:'تنبيه سعر' }[type] || 'إشعار عام';
+    var m = CENTER_TYPE_LABELS[type] || CENTER_TYPE_LABELS.general;
+    return m[fxmtLang()] || m.en;
   }
   function centerGroup(type){
     if (['deposit','withdraw','transfer','transactions'].indexOf(type) >= 0) return 'transactions';
