@@ -15590,7 +15590,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
               <section class="notification-popover" role="dialog" aria-modal="true" aria-labelledby="accountNotificationsHeading">
                 <header class="notification-popover-header">
                   <div class="notification-popover-heading">
-                    <h2 id="accountNotificationsHeading" data-i18n="accountNotificationsTitle">إشعارات الحساب</h2>
+                    <h2 id="accountNotificationsHeading" data-i18n="accountNotificationCenterTitle">مركز الإشعارات</h2>
                     <p id="notificationSummary"></p>
                   </div>
                   <div class="notification-popover-actions">
@@ -15600,6 +15600,13 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
                     </button>
                   </div>
                 </header>
+                <nav class="notification-filters" id="notificationFilters" aria-label="Notification filters">
+                  <button type="button" class="notification-filter is-active" data-notification-filter="all" data-i18n="accountNotificationFilterAll">الكل</button>
+                  <button type="button" class="notification-filter" data-notification-filter="unread" data-i18n="accountNotificationFilterUnread">غير المقروء</button>
+                  <button type="button" class="notification-filter" data-notification-filter="transactions" data-i18n="accountNotificationFilterTransactions">معاملات</button>
+                  <button type="button" class="notification-filter" data-notification-filter="prices" data-i18n="accountNotificationFilterPrices">أسعار</button>
+                  <button type="button" class="notification-filter" data-notification-filter="sessions" data-i18n="accountNotificationFilterSessions">جلسات</button>
+                </nav>
                 <div class="notification-list" id="notificationList" aria-live="polite"></div>
               </section>
             </div>
@@ -17676,6 +17683,25 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         accountNotificationCompleted: "Completed",
         accountNotificationRejected: "Rejected",
         accountNotificationDateUnavailable: "Date unavailable",
+        accountNotificationCenterTitle: "Notification center",
+        accountNotificationFilterAll: "All",
+        accountNotificationFilterUnread: "Unread",
+        accountNotificationFilterTransactions: "Transactions",
+        accountNotificationFilterPrices: "Prices",
+        accountNotificationFilterSessions: "Sessions",
+        accountNotificationViewMore: "View more",
+        accountNotificationTypeDeposit: "Deposit",
+        accountNotificationTypeWithdraw: "Withdrawal",
+        accountNotificationTypeTransfer: "Internal transfer",
+        accountNotificationTypeVerification: "Verification",
+        accountNotificationTypeLogin: "Sign-in",
+        accountNotificationTypePrice: "Price alert",
+        accountNotificationTypeSync: "Sync session",
+        accountNotificationTypeAdmin: "Admin notice",
+        accountNotificationTypeTarget: "Price target",
+        accountNotificationTypeSecurity: "Security",
+        accountNotificationTypeSetting: "Settings",
+        accountNotificationTypeReferral: "Referral",
         totalBalance: "Total Balance",
         totalAssets: "Total assets (USDT)",
         todayProfit: "Today's profit",
@@ -18043,6 +18069,25 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           accountNotificationCompleted: "مكتمل",
           accountNotificationRejected: "مرفوض",
           accountNotificationDateUnavailable: "التاريخ غير متاح",
+          accountNotificationCenterTitle: "مركز الإشعارات",
+          accountNotificationFilterAll: "الكل",
+          accountNotificationFilterUnread: "غير المقروء",
+          accountNotificationFilterTransactions: "معاملات",
+          accountNotificationFilterPrices: "أسعار",
+          accountNotificationFilterSessions: "جلسات",
+          accountNotificationViewMore: "عرض المزيد",
+          accountNotificationTypeDeposit: "إيداع",
+          accountNotificationTypeWithdraw: "سحب",
+          accountNotificationTypeTransfer: "تحويل داخلي",
+          accountNotificationTypeVerification: "توثيق",
+          accountNotificationTypeLogin: "تسجيل دخول",
+          accountNotificationTypePrice: "تنبيه سعر",
+          accountNotificationTypeSync: "جلسة مزامنة",
+          accountNotificationTypeAdmin: "إشعار إداري",
+          accountNotificationTypeTarget: "هدف سعر",
+          accountNotificationTypeSecurity: "أمان",
+          accountNotificationTypeSetting: "إعدادات",
+          accountNotificationTypeReferral: "إحالة",
           totalBalance: "إجمالي الرصيد",
           totalAssets: "إجمالي الأصول (USDT)",
           todayProfit: "أرباح اليوم",
@@ -18496,6 +18541,25 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           accountNotificationCompleted: "Terminé",
           accountNotificationRejected: "Rejeté",
           accountNotificationDateUnavailable: "Date indisponible",
+          accountNotificationCenterTitle: "Centre de notifications",
+          accountNotificationFilterAll: "Tout",
+          accountNotificationFilterUnread: "Non lus",
+          accountNotificationFilterTransactions: "Transactions",
+          accountNotificationFilterPrices: "Prix",
+          accountNotificationFilterSessions: "Sessions",
+          accountNotificationViewMore: "Voir plus",
+          accountNotificationTypeDeposit: "Dépôt",
+          accountNotificationTypeWithdraw: "Retrait",
+          accountNotificationTypeTransfer: "Transfert interne",
+          accountNotificationTypeVerification: "Vérification",
+          accountNotificationTypeLogin: "Connexion",
+          accountNotificationTypePrice: "Alerte de prix",
+          accountNotificationTypeSync: "Session de synchronisation",
+          accountNotificationTypeAdmin: "Avis administratif",
+          accountNotificationTypeTarget: "Objectif de prix",
+          accountNotificationTypeSecurity: "Sécurité",
+          accountNotificationTypeSetting: "Paramètres",
+          accountNotificationTypeReferral: "Parrainage",
           totalAssets: "Total des actifs (USDT)",
           todayProfit: "Profit du jour",
           history: "Historique",
@@ -18875,6 +18939,25 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           accountNotificationCompleted: "Completado",
           accountNotificationRejected: "Rechazado",
           accountNotificationDateUnavailable: "Fecha no disponible",
+          accountNotificationCenterTitle: "Centro de notificaciones",
+          accountNotificationFilterAll: "Todo",
+          accountNotificationFilterUnread: "No leídas",
+          accountNotificationFilterTransactions: "Transacciones",
+          accountNotificationFilterPrices: "Precios",
+          accountNotificationFilterSessions: "Sesiones",
+          accountNotificationViewMore: "Ver más",
+          accountNotificationTypeDeposit: "Depósito",
+          accountNotificationTypeWithdraw: "Retiro",
+          accountNotificationTypeTransfer: "Transferencia interna",
+          accountNotificationTypeVerification: "Verificación",
+          accountNotificationTypeLogin: "Inicio de sesión",
+          accountNotificationTypePrice: "Alerta de precio",
+          accountNotificationTypeSync: "Sesión de sincronización",
+          accountNotificationTypeAdmin: "Aviso administrativo",
+          accountNotificationTypeTarget: "Objetivo de precio",
+          accountNotificationTypeSecurity: "Seguridad",
+          accountNotificationTypeSetting: "Ajustes",
+          accountNotificationTypeReferral: "Referidos",
           totalAssets: "Activos totales (USDT)",
           todayProfit: "Ganancia de hoy",
           history: "Historial",
@@ -19254,6 +19337,25 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           accountNotificationCompleted: "Abgeschlossen",
           accountNotificationRejected: "Abgelehnt",
           accountNotificationDateUnavailable: "Datum nicht verfügbar",
+          accountNotificationCenterTitle: "Benachrichtigungszentrum",
+          accountNotificationFilterAll: "Alle",
+          accountNotificationFilterUnread: "Ungelesen",
+          accountNotificationFilterTransactions: "Transaktionen",
+          accountNotificationFilterPrices: "Preise",
+          accountNotificationFilterSessions: "Sitzungen",
+          accountNotificationViewMore: "Mehr anzeigen",
+          accountNotificationTypeDeposit: "Einzahlung",
+          accountNotificationTypeWithdraw: "Auszahlung",
+          accountNotificationTypeTransfer: "Interne Überweisung",
+          accountNotificationTypeVerification: "Verifizierung",
+          accountNotificationTypeLogin: "Anmeldung",
+          accountNotificationTypePrice: "Preisalarm",
+          accountNotificationTypeSync: "Synchronisierungssitzung",
+          accountNotificationTypeAdmin: "Admin-Hinweis",
+          accountNotificationTypeTarget: "Preisziel",
+          accountNotificationTypeSecurity: "Sicherheit",
+          accountNotificationTypeSetting: "Einstellungen",
+          accountNotificationTypeReferral: "Empfehlung",
           totalAssets: "Gesamtvermögen (USDT)",
           todayProfit: "Heutiger Gewinn",
           history: "Verlauf",
@@ -19633,6 +19735,25 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           accountNotificationCompleted: "Tamamlandı",
           accountNotificationRejected: "Reddedildi",
           accountNotificationDateUnavailable: "Tarih yok",
+          accountNotificationCenterTitle: "Bildirim merkezi",
+          accountNotificationFilterAll: "Tümü",
+          accountNotificationFilterUnread: "Okunmamış",
+          accountNotificationFilterTransactions: "İşlemler",
+          accountNotificationFilterPrices: "Fiyatlar",
+          accountNotificationFilterSessions: "Oturumlar",
+          accountNotificationViewMore: "Daha fazla göster",
+          accountNotificationTypeDeposit: "Para yatırma",
+          accountNotificationTypeWithdraw: "Para çekme",
+          accountNotificationTypeTransfer: "Dahili transfer",
+          accountNotificationTypeVerification: "Doğrulama",
+          accountNotificationTypeLogin: "Giriş",
+          accountNotificationTypePrice: "Fiyat uyarısı",
+          accountNotificationTypeSync: "Senkronizasyon oturumu",
+          accountNotificationTypeAdmin: "Yönetici bildirimi",
+          accountNotificationTypeTarget: "Fiyat hedefi",
+          accountNotificationTypeSecurity: "Güvenlik",
+          accountNotificationTypeSetting: "Ayarlar",
+          accountNotificationTypeReferral: "Davet",
           totalAssets: "Toplam varlıklar (USDT)",
           todayProfit: "Bugünkü kâr",
           history: "Geçmiş",
@@ -20012,6 +20133,25 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           accountNotificationCompleted: "Concluído",
           accountNotificationRejected: "Recusado",
           accountNotificationDateUnavailable: "Data indisponível",
+          accountNotificationCenterTitle: "Centro de notificações",
+          accountNotificationFilterAll: "Tudo",
+          accountNotificationFilterUnread: "Não lidas",
+          accountNotificationFilterTransactions: "Transações",
+          accountNotificationFilterPrices: "Preços",
+          accountNotificationFilterSessions: "Sessões",
+          accountNotificationViewMore: "Ver mais",
+          accountNotificationTypeDeposit: "Depósito",
+          accountNotificationTypeWithdraw: "Saque",
+          accountNotificationTypeTransfer: "Transferência interna",
+          accountNotificationTypeVerification: "Verificação",
+          accountNotificationTypeLogin: "Login",
+          accountNotificationTypePrice: "Alerta de preço",
+          accountNotificationTypeSync: "Sessão de sincronização",
+          accountNotificationTypeAdmin: "Aviso administrativo",
+          accountNotificationTypeTarget: "Meta de preço",
+          accountNotificationTypeSecurity: "Segurança",
+          accountNotificationTypeSetting: "Configurações",
+          accountNotificationTypeReferral: "Indicação",
           totalAssets: "Total de ativos (USDT)",
           todayProfit: "Lucro de hoje",
           history: "Histórico",
@@ -20391,6 +20531,25 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           accountNotificationCompleted: "Завершено",
           accountNotificationRejected: "Отклонено",
           accountNotificationDateUnavailable: "Дата недоступна",
+          accountNotificationCenterTitle: "Центр уведомлений",
+          accountNotificationFilterAll: "Все",
+          accountNotificationFilterUnread: "Непрочитанные",
+          accountNotificationFilterTransactions: "Транзакции",
+          accountNotificationFilterPrices: "Цены",
+          accountNotificationFilterSessions: "Сессии",
+          accountNotificationViewMore: "Показать ещё",
+          accountNotificationTypeDeposit: "Депозит",
+          accountNotificationTypeWithdraw: "Вывод",
+          accountNotificationTypeTransfer: "Внутренний перевод",
+          accountNotificationTypeVerification: "Проверка",
+          accountNotificationTypeLogin: "Вход",
+          accountNotificationTypePrice: "Ценовой сигнал",
+          accountNotificationTypeSync: "Сессия синхронизации",
+          accountNotificationTypeAdmin: "Сообщение администрации",
+          accountNotificationTypeTarget: "Целевая цена",
+          accountNotificationTypeSecurity: "Безопасность",
+          accountNotificationTypeSetting: "Настройки",
+          accountNotificationTypeReferral: "Рефералы",
           totalAssets: "Всего активов (USDT)",
           todayProfit: "Прибыль за сегодня",
           history: "История",
@@ -20770,6 +20929,25 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           accountNotificationCompleted: "已完成",
           accountNotificationRejected: "已拒绝",
           accountNotificationDateUnavailable: "日期不可用",
+          accountNotificationCenterTitle: "通知中心",
+          accountNotificationFilterAll: "全部",
+          accountNotificationFilterUnread: "未读",
+          accountNotificationFilterTransactions: "交易",
+          accountNotificationFilterPrices: "价格",
+          accountNotificationFilterSessions: "会话",
+          accountNotificationViewMore: "查看更多",
+          accountNotificationTypeDeposit: "充值",
+          accountNotificationTypeWithdraw: "提现",
+          accountNotificationTypeTransfer: "内部转账",
+          accountNotificationTypeVerification: "验证",
+          accountNotificationTypeLogin: "登录",
+          accountNotificationTypePrice: "价格提醒",
+          accountNotificationTypeSync: "同步会话",
+          accountNotificationTypeAdmin: "管理通知",
+          accountNotificationTypeTarget: "价格目标",
+          accountNotificationTypeSecurity: "安全",
+          accountNotificationTypeSetting: "设置",
+          accountNotificationTypeReferral: "推荐",
           totalAssets: "总资产 (USDT)",
           todayProfit: "今日收益",
           history: "历史记录",
@@ -21149,6 +21327,25 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           accountNotificationCompleted: "完了",
           accountNotificationRejected: "却下",
           accountNotificationDateUnavailable: "日付不明",
+          accountNotificationCenterTitle: "通知センター",
+          accountNotificationFilterAll: "すべて",
+          accountNotificationFilterUnread: "未読",
+          accountNotificationFilterTransactions: "取引",
+          accountNotificationFilterPrices: "価格",
+          accountNotificationFilterSessions: "セッション",
+          accountNotificationViewMore: "もっと見る",
+          accountNotificationTypeDeposit: "入金",
+          accountNotificationTypeWithdraw: "出金",
+          accountNotificationTypeTransfer: "内部送金",
+          accountNotificationTypeVerification: "本人確認",
+          accountNotificationTypeLogin: "ログイン",
+          accountNotificationTypePrice: "価格アラート",
+          accountNotificationTypeSync: "同期セッション",
+          accountNotificationTypeAdmin: "管理者通知",
+          accountNotificationTypeTarget: "価格目標",
+          accountNotificationTypeSecurity: "セキュリティ",
+          accountNotificationTypeSetting: "設定",
+          accountNotificationTypeReferral: "紹介",
           totalAssets: "総資産（USDT）",
           todayProfit: "本日の利益",
           history: "履歴",
@@ -21528,6 +21725,25 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           accountNotificationCompleted: "पूर्ण",
           accountNotificationRejected: "अस्वीकृत",
           accountNotificationDateUnavailable: "तिथि उपलब्ध नहीं है",
+          accountNotificationCenterTitle: "सूचना केंद्र",
+          accountNotificationFilterAll: "सभी",
+          accountNotificationFilterUnread: "अपठित",
+          accountNotificationFilterTransactions: "लेनदेन",
+          accountNotificationFilterPrices: "कीमतें",
+          accountNotificationFilterSessions: "सत्र",
+          accountNotificationViewMore: "और देखें",
+          accountNotificationTypeDeposit: "जमा",
+          accountNotificationTypeWithdraw: "निकासी",
+          accountNotificationTypeTransfer: "आंतरिक ट्रांसफ़र",
+          accountNotificationTypeVerification: "सत्यापन",
+          accountNotificationTypeLogin: "साइन-इन",
+          accountNotificationTypePrice: "कीमत अलर्ट",
+          accountNotificationTypeSync: "सिंक सत्र",
+          accountNotificationTypeAdmin: "प्रशासन सूचना",
+          accountNotificationTypeTarget: "कीमत लक्ष्य",
+          accountNotificationTypeSecurity: "सुरक्षा",
+          accountNotificationTypeSetting: "सेटिंग्स",
+          accountNotificationTypeReferral: "रेफ़रल",
           totalAssets: "कुल संपत्ति (USDT)",
           todayProfit: "आज का लाभ",
           history: "इतिहास",
@@ -26441,6 +26657,9 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       const notificationSummary = document.getElementById("notificationSummary");
       const notificationReadAll = document.getElementById("notificationReadAll");
       const notificationCloseButton = document.getElementById("notificationClose");
+      const notificationFilters = document.getElementById("notificationFilters");
+      let accountNotificationFilter = "all";
+      let accountNotificationRenderSignature = "";
       const accountNotificationReadKey = () =>
         `fxmt-account-notifications-read-v1:${String(currentUser?.username || "").trim().toLowerCase()}`;
       const accountNotificationEventsKey = (identity) =>
@@ -26636,7 +26855,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           : [];
         return [...transactions, ...readAccountNotificationEvents(currentUser)]
           .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-          .slice(0, 8);
+          .slice(0, 50);
       };
       const closeAccountNotifications = (restoreFocus = false) => {
         notificationPopover.hidden = true;
@@ -26644,9 +26863,20 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         notificationButton.classList.remove("is-active");
         if (restoreFocus) notificationButton.focus();
       };
+      const normalizeAccountNotificationType = (type) => {
+        const value = String(type || "").trim().toLowerCase();
+        if (["prices", "price-alert", "price_alert", "market"].includes(value)) return "price";
+        if (["sessions", "session", "sync-session", "sync_session"].includes(value)) return "sync";
+        if (["transactions", "transaction"].includes(value)) return "transaction";
+        if (["internal-transfer", "internal_transfer"].includes(value)) return "transfer";
+        if (["identity", "kyc", "verification"].includes(value)) return "verification";
+        if (["price-target", "price_target", "target"].includes(value)) return "target";
+        if (["admin", "broadcast", "announcement"].includes(value)) return "admin";
+        return value || "setting";
+      };
       const renderAccountNotifications = () => {
         const username = String(currentUser?.username || "").trim().toLowerCase();
-        const records = username ? getAccountNotificationRecords() : [];
+        const allRecords = username ? getAccountNotificationRecords() : [];
         const readKey = username ? accountNotificationReadKey() : "";
         let readIds = new Set();
         if (readKey) {
@@ -26656,87 +26886,92 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
             else localStorage.setItem(readKey, "[]");
           } catch (error) {}
         }
-        const unreadCount = records.filter((record) => !readIds.has(accountNotificationRecordKey(record))).length;
-        notificationBadge.textContent = unreadCount > 9 ? "9+" : new Intl.NumberFormat(currentLanguage || "ar").format(unreadCount);
+        const unreadCount = allRecords.filter((record) => !readIds.has(accountNotificationRecordKey(record))).length;
+        const badgeText = unreadCount > 9 ? "9+" : new Intl.NumberFormat(currentLanguage || "ar").format(unreadCount);
+        if (notificationBadge.textContent !== badgeText) notificationBadge.textContent = badgeText;
         notificationBadge.hidden = unreadCount === 0;
         notificationReadAll.hidden = unreadCount === 0;
-        notificationSummary.textContent = t("accountNotificationsSummary", {
-          count: new Intl.NumberFormat(currentLanguage || "ar").format(records.length),
+        const summaryText = t("accountNotificationsSummary", {
+          count: new Intl.NumberFormat(currentLanguage || "ar").format(allRecords.length),
           unread: new Intl.NumberFormat(currentLanguage || "ar").format(unreadCount)
         });
+        if (notificationSummary.textContent !== summaryText) notificationSummary.textContent = summaryText;
+        notificationList.dataset.notificationFilter = accountNotificationFilter;
+        notificationFilters?.querySelectorAll("[data-notification-filter]").forEach((button) => {
+          const active = button.dataset.notificationFilter === accountNotificationFilter;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+
+        const records = allRecords.filter((record) => {
+          const type = normalizeAccountNotificationType(record.type);
+          if (accountNotificationFilter === "unread") return !readIds.has(accountNotificationRecordKey(record));
+          if (accountNotificationFilter === "transactions") return ["deposit", "withdraw", "transfer", "transaction"].includes(type);
+          if (accountNotificationFilter === "prices") return ["price", "target"].includes(type);
+          if (accountNotificationFilter === "sessions") return ["sync", "login"].includes(type);
+          return true;
+        });
+        const signature = JSON.stringify([
+          username, currentLanguage, accountNotificationFilter,
+          records.map((record) => [accountNotificationRecordKey(record), record.createdAt, record.status, record.title, record.body, record.message, record.detailKey, readIds.has(accountNotificationRecordKey(record))])
+        ]);
+        if (signature === accountNotificationRenderSignature && notificationList.childElementCount) return;
+        accountNotificationRenderSignature = signature;
 
         if (!username) {
-          notificationList.innerHTML = `<div class="notification-empty"><i class="fa-solid fa-user-lock" aria-hidden="true"></i><strong>${walletActivityEscape(t("accountNotificationsSignIn"))}</strong></div>`;
+          notificationList.innerHTML = `<div class="notification-empty"><strong>${walletActivityEscape(t("accountNotificationsSignIn"))}</strong></div>`;
           return;
         }
         if (!records.length) {
-          notificationList.innerHTML = `<div class="notification-empty"><i class="fa-regular fa-bell-slash" aria-hidden="true"></i><strong>${walletActivityEscape(t("accountNotificationsEmpty"))}</strong><span>${walletActivityEscape(t("accountNotificationsEmptyHint"))}</span></div>`;
+          notificationList.innerHTML = `<div class="notification-empty"><strong>${walletActivityEscape(t("accountNotificationsEmpty"))}</strong><span>${walletActivityEscape(t("accountNotificationsEmptyHint"))}</span></div>`;
           return;
         }
 
-        const labels = {
-          deposit: t("accountNotificationDeposit"),
-          withdraw: t("accountNotificationWithdraw"),
-          transfer: t("accountNotificationTransfer"),
-          referral: t("accountNotificationReferralTitle"),
-          identity: t("accountNotificationIdentityTitle"),
-          login: t("accountNotificationLoginTitle"),
-          setting: t("accountNotificationSettingsTitle"),
-          security: t("accountNotificationSecurityTitle")
+        const typeLabels = {
+          deposit: t("accountNotificationTypeDeposit"), withdraw: t("accountNotificationTypeWithdraw"),
+          transfer: t("accountNotificationTypeTransfer"), verification: t("accountNotificationTypeVerification"),
+          login: t("accountNotificationTypeLogin"), price: t("accountNotificationTypePrice"),
+          sync: t("accountNotificationTypeSync"), admin: t("accountNotificationTypeAdmin"),
+          target: t("accountNotificationTypeTarget"), security: t("accountNotificationTypeSecurity"),
+          setting: t("accountNotificationTypeSetting"), referral: t("accountNotificationTypeReferral"),
+          transaction: t("accountNotificationFilterTransactions")
         };
         const statusLabels = {
-          pending: t("accountNotificationPending"),
-          completed: t("accountNotificationCompleted"),
-          rejected: t("accountNotificationRejected")
+          pending: t("accountNotificationPending"), completed: t("accountNotificationCompleted"), rejected: t("accountNotificationRejected")
         };
         notificationList.innerHTML = records.map((record) => {
           const key = accountNotificationRecordKey(record);
-          const isTransaction = ["deposit", "withdraw", "transfer"].includes(record.type);
-          const status = isTransaction ? accountNotificationStatus(record.status) : "";
-          const icons = {
-            deposit: "fa-arrow-down",
-            withdraw: "fa-arrow-up",
-            transfer: "fa-arrow-right-arrow-left",
-            referral: "fa-gift",
-            identity: "fa-id-card",
-            login: "fa-right-to-bracket",
-            setting: "fa-sliders",
-            security: "fa-shield-halved"
-          };
+          const type = normalizeAccountNotificationType(record.type);
+          const isTransaction = ["deposit", "withdraw", "transfer"].includes(type);
+          const status = isTransaction || record.status ? accountNotificationStatus(record.status) : "";
           const rawDate = new Date(record.createdAt);
           let dateLabel = t("accountNotificationDateUnavailable");
           if (!Number.isNaN(rawDate.getTime())) {
-            try {
-              dateLabel = new Intl.DateTimeFormat(currentLanguage || "ar", { dateStyle: "medium", timeStyle: "short" }).format(rawDate);
-            } catch (error) {
-              dateLabel = rawDate.toLocaleString();
-            }
+            try { dateLabel = new Intl.DateTimeFormat(currentLanguage || "ar", { hour: "numeric", minute: "2-digit" }).format(rawDate); }
+            catch (error) { dateLabel = rawDate.toLocaleTimeString(); }
           }
-          const detailText = isTransaction
-            ? walletActivityAmount(record)
-            : t(record.detailKey || "accountNotificationThisDevice", record.detailVariables || {});
-          const titleText = isTransaction
-            ? `${labels[record.type]} · ${record.asset || "USDT"}`
-            : labels[record.type] || t("accountNotificationSettingsTitle");
-          const detailMarkup = `<span class="${isTransaction ? "account-notification-amount" : "account-notification-description"}">${walletActivityEscape(detailText)}</span>`;
-          const statusMarkup = isTransaction
-            ? `<span aria-hidden="true">·</span><span class="account-notification-status ${status}">${walletActivityEscape(statusLabels[status])}</span>`
-            : "";
-          return `<button class="account-notification-item${readIds.has(key) ? " is-read" : ""}" type="button" data-notification-key="${walletActivityEscape(key)}" data-notification-type="${walletActivityEscape(record.type)}" data-wallet-activity-id="${isTransaction ? walletActivityEscape(record.id) : ""}">
-            <span class="account-notification-icon ${walletActivityEscape(record.type)}"><i class="fa-solid ${icons[record.type] || "fa-bell"}" aria-hidden="true"></i></span>
+          const detailText = String(record.body || record.message || record.detail || "").trim() ||
+            (isTransaction ? walletActivityAmount(record) : t(record.detailKey || "accountNotificationThisDevice", record.detailVariables || {}));
+          const titleText = String(record.title || "").trim() ||
+            (isTransaction ? `${typeLabels[type]} · ${record.asset || "USDT"}` :
+              type === "verification" ? t("accountNotificationIdentityTitle") :
+              type === "login" ? t("accountNotificationLoginTitle") :
+              type === "referral" ? t("accountNotificationReferralTitle") :
+              type === "security" ? t("accountNotificationSecurityTitle") :
+              typeLabels[type] || t("accountNotificationSettingsTitle"));
+          const changeValue = Number(record.change ?? record.changePercent ?? record.percent);
+          const priceClass = type === "price" ? (changeValue < 0 || /-\s*\d/.test(titleText) ? " is-price-down" : " is-price-up") : "";
+          const statusMarkup = status && isTransaction ? ` <span class="account-notification-status ${status}">· ${walletActivityEscape(statusLabels[status])}</span>` : "";
+          const moreMarkup = type === "login" ? ` <button class="account-notification-more" type="button" data-notification-devices>${walletActivityEscape(t("accountNotificationViewMore"))}</button>` : "";
+          return `<article class="account-notification-item${readIds.has(key) ? " is-read" : ""}${priceClass}" data-notification-key="${walletActivityEscape(key)}" data-notification-type="${walletActivityEscape(type)}">
             <span class="account-notification-copy">
+              <span class="account-notification-type">${walletActivityEscape(typeLabels[type] || typeLabels.setting)}</span>
               <span class="account-notification-title">${walletActivityEscape(titleText)}</span>
-              <span class="account-notification-meta">
-                ${detailMarkup}
-                ${statusMarkup}
-                <span aria-hidden="true">·</span>
-                <span>${walletActivityEscape(dateLabel)}</span>
-              </span>
+              <span class="account-notification-detail">${walletActivityEscape(detailText)}${statusMarkup}${moreMarkup}</span>
             </span>
-            <span class="account-notification-unread" aria-hidden="true"></span>
-          </button>`;
+            <span class="account-notification-side"><time>${walletActivityEscape(dateLabel)}</time><span class="account-notification-unread" aria-hidden="true"></span></span>
+          </article>`;
         }).join("");
-
       };
 
       notificationButton.addEventListener("click", () => {
@@ -26749,6 +26984,18 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         notificationCloseButton.focus();
       });
       notificationCloseButton.addEventListener("click", () => closeAccountNotifications(true));
+      notificationFilters?.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-notification-filter]");
+        if (!button) return;
+        accountNotificationFilter = button.dataset.notificationFilter || "all";
+        renderAccountNotifications();
+      });
+      notificationList.addEventListener("click", (event) => {
+        if (!event.target.closest("[data-notification-devices]")) return;
+        closeAccountNotifications(false);
+        if (typeof openActiveDevices === "function") openActiveDevices(notificationButton);
+        else if (typeof openAccountDevices === "function") { openAccountDrawer(); openAccountDevices(); }
+      });
       notificationReadAll.addEventListener("click", () => {
         const username = String(currentUser?.username || "").trim().toLowerCase();
         if (!username) return;
@@ -42282,6 +42529,131 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
     try{p=origFetch.apply(this,arguments);}catch(err){finish(entry);throw err;}
     return Promise.resolve(p).then(function(r){finish(entry);return r;},function(err){finish(entry);throw err;});
   };
+})();
+</script>
+
+<style id="fxmt-bell-flat-design">
+  /* Approved bell: full flat page, no cards, no icons, compact divided rows. */
+  #notificationPopover.notification-modal-layer{padding:0!important;background:#11091e!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+  #notificationPopover .notification-popover{width:100%!important;height:100dvh!important;max-height:none!important;border:0!important;border-radius:0!important;background:linear-gradient(180deg,#1b0d31 0%,#11091e 46%,#0d0618 100%)!important;color:#fff7ff!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+  #notificationPopover .notification-popover-header{padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 8px!important;border-bottom:0!important;align-items:flex-start!important}
+  #notificationPopover .notification-popover-heading h2{font-size:21px!important;font-weight:800!important;color:#fff!important}
+  #notificationPopover .notification-popover-heading p{display:none!important}
+  #notificationPopover .notification-popover-actions{gap:14px!important;align-items:center!important}
+  #notificationPopover .notification-read-all{padding:4px 0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#c99aff!important;font-size:12px!important;font-weight:650!important}
+  #notificationPopover .notification-close{width:32px!important;height:32px!important;flex-basis:32px!important;border:0!important;border-radius:50%!important;background:rgba(183,92,255,.14)!important;color:#f3e8ff!important;box-shadow:none!important}
+  #notificationPopover .notification-filters{display:flex;gap:20px;overflow-x:auto;padding:8px 18px 0;scrollbar-width:none;border-bottom:1px solid rgba(218,139,255,.24)}
+  #notificationPopover .notification-filters::-webkit-scrollbar{display:none}
+  #notificationPopover .notification-filter{flex:0 0 auto;padding:0 0 9px;border:0;border-bottom:2px solid transparent;background:transparent;color:#b9a3cf;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
+  #notificationPopover .notification-filter.is-active{border-bottom-color:#d18cff;color:#fff}
+  #notificationPopover .notification-list{display:block!important;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 18px)!important;overflow-y:auto!important}
+  #notificationPopover .account-notification-item{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:start!important;gap:14px!important;width:100%!important;padding:10px 18px 11px!important;border:0!important;border-bottom:1px solid rgba(218,139,255,.28)!important;border-radius:0!important;background:transparent!important;text-align:start!important;box-shadow:none!important}
+  #notificationPopover .account-notification-item:hover,#notificationPopover .account-notification-item:focus-visible{background:rgba(183,92,255,.07)!important;border-bottom-color:rgba(218,139,255,.4)!important}
+  #notificationPopover .account-notification-icon{display:none!important}
+  #notificationPopover .account-notification-copy{display:grid;gap:2px;min-width:0}
+  #notificationPopover .account-notification-type{color:#c99aff;font-size:10px;font-weight:750;line-height:1.35}
+  #notificationPopover .account-notification-title{overflow:visible;color:#fff;font-size:13.5px;font-weight:800;line-height:1.45;white-space:normal}
+  #notificationPopover .account-notification-item.is-price-up .account-notification-title{color:#20c997!important}
+  #notificationPopover .account-notification-item.is-price-down .account-notification-title{color:#ff4d5e!important}
+  #notificationPopover .account-notification-detail{color:#cbb9de;font-size:11.5px;font-weight:500;line-height:1.55;overflow-wrap:anywhere}
+  #notificationPopover .account-notification-side{display:flex;align-items:center;gap:6px;padding-top:2px;color:#a98fc2;font-size:10.5px;white-space:nowrap}
+  #notificationPopover .account-notification-unread{width:6px!important;height:6px!important;background:#2f7bff!important;box-shadow:none!important}
+  #notificationPopover .account-notification-more{padding:0;border:0;background:transparent;color:#2f7bff;font:inherit;font-weight:750;cursor:pointer}
+  #notificationPopover .notification-empty{padding:42px 22px!important;color:#b9a3cf!important}
+  #notificationPopover .notification-empty i{display:none!important}
+  #notificationPopover .notification-empty strong{color:#fff!important;font-size:13px!important}
+  html[data-assets-theme="light"] #notificationPopover.notification-modal-layer{background:#fff!important}
+  html[data-assets-theme="light"] #notificationPopover .notification-popover{background:#fff!important;background-image:none!important;color:#111!important}
+  html[data-assets-theme="light"] #notificationPopover .notification-popover-heading h2{color:#111!important}
+  html[data-assets-theme="light"] #notificationPopover .notification-read-all{color:#0147ff!important}
+  html[data-assets-theme="light"] #notificationPopover .notification-close{background:#f2f4f3!important;color:#333!important}
+  html[data-assets-theme="light"] #notificationPopover .notification-filters{border-bottom-color:#e3e5e8}
+  html[data-assets-theme="light"] #notificationPopover .notification-filter{color:#777}
+  html[data-assets-theme="light"] #notificationPopover .notification-filter.is-active{border-bottom-color:#0147ff;color:#0147ff}
+  html[data-assets-theme="light"] #notificationPopover .account-notification-item{border-bottom-color:#dfe3e8!important;background:#fff!important}
+  html[data-assets-theme="light"] #notificationPopover .account-notification-item:hover{background:#f8fbff!important}
+  html[data-assets-theme="light"] #notificationPopover .account-notification-type{color:#0147ff}
+  html[data-assets-theme="light"] #notificationPopover .account-notification-title{color:#111!important}
+  html[data-assets-theme="light"] #notificationPopover .account-notification-item.is-price-up .account-notification-title{color:#0a9d62!important}
+  html[data-assets-theme="light"] #notificationPopover .account-notification-item.is-price-down .account-notification-title{color:#e03131!important}
+  html[data-assets-theme="light"] #notificationPopover .account-notification-detail{color:#666}
+  html[data-assets-theme="light"] #notificationPopover .account-notification-side{color:#888}
+  html[data-assets-theme="light"] #notificationPopover .notification-empty{color:#777!important}
+  html[data-assets-theme="light"] #notificationPopover .notification-empty strong{color:#111!important}
+
+  /* Approved internal-transfer success icon: clear blue in light, white on platform violet in dark. */
+  #transferLayer .deposit-success-icon{border-color:rgba(218,139,255,.72)!important;background:linear-gradient(145deg,#a855f7,#6d28d9 62%,#4c1d95)!important;color:#fff!important;box-shadow:0 14px 34px rgba(124,58,237,.34),inset 0 1px 0 rgba(255,255,255,.35)!important}
+  #transferLayer .deposit-success-icon::before{border-color:rgba(192,132,252,.55)!important}
+  #transferLayer .deposit-success-icon i{color:#fff!important;filter:none!important}
+  html[data-assets-theme="light"] #transferLayer .deposit-success-icon{border-color:#0147ff!important;background:#e8f1ff!important;background-image:none!important;color:#0147ff!important;box-shadow:0 10px 26px rgba(1,71,255,.14)!important}
+  html[data-assets-theme="light"] #transferLayer .deposit-success-icon::before{display:none!important}
+  html[data-assets-theme="light"] #transferLayer .deposit-success-icon i{color:#0147ff!important;filter:none!important}
+</style>
+
+<style id="fxmt-bell-server-rows-flat">
+  #notificationPopover .fxmt-server-notif .account-notification-meta{display:block!important;color:inherit!important}
+  #notificationPopover .fxmt-server-notif .account-notification-description{display:block!important;color:#cbb9de!important;font-size:11.5px!important;font-weight:500!important;line-height:1.55!important;opacity:1!important}
+  #notificationPopover .fxmt-server-notif .fxmt-notif-date{display:none!important}
+  html[data-assets-theme="light"] #notificationPopover .fxmt-server-notif .account-notification-description{color:#666!important}
+  #notificationList[data-notification-filter="unread"] .fxmt-server-notif.is-read{display:none!important}
+  #notificationList[data-notification-filter="transactions"] .fxmt-server-notif:not([data-notification-type="deposit"]):not([data-notification-type="withdraw"]):not([data-notification-type="transfer"]):not([data-notification-type="transaction"]){display:none!important}
+  #notificationList[data-notification-filter="prices"] .fxmt-server-notif:not([data-notification-type="price"]):not([data-notification-type="target"]){display:none!important}
+  #notificationList[data-notification-filter="sessions"] .fxmt-server-notif:not([data-notification-type="sync"]):not([data-notification-type="login"]){display:none!important}
+</style>
+<script id="fxmt-bell-server-rows-flat-script">
+(() => {
+  const labels = {
+    ar:{deposit:"إيداع",withdraw:"سحب",transfer:"تحويل داخلي",verification:"توثيق",identity:"توثيق",login:"تسجيل دخول",price:"تنبيه سعر",prices:"تنبيه سعر",sync:"جلسة مزامنة",session:"جلسة مزامنة",sessions:"جلسة مزامنة",admin:"إشعار إداري",target:"هدف سعر",security:"أمان",transaction:"معاملات",transactions:"معاملات",general:"إشعار",more:"عرض المزيد"},
+    en:{deposit:"Deposit",withdraw:"Withdrawal",transfer:"Internal transfer",verification:"Verification",identity:"Verification",login:"Sign-in",price:"Price alert",prices:"Price alert",sync:"Sync session",session:"Sync session",sessions:"Sync session",admin:"Admin notice",target:"Price target",security:"Security",transaction:"Transactions",transactions:"Transactions",general:"Notification",more:"View more"}
+  };
+  const norm = (v) => ({prices:"price",sessions:"sync",session:"sync",identity:"verification",transactions:"transaction"})[v] || v || "general";
+  function enhance(row){
+    if (!row || row.dataset.flatDone) return;
+    row.dataset.flatDone = "1";
+    const icon = row.querySelector(".account-notification-icon");
+    const rawType = [...(icon?.classList || [])].find((c) => c !== "account-notification-icon") || "general";
+    const type = norm(rawType);
+    row.dataset.notificationType = type;
+    const lang = (document.documentElement.lang || "ar").slice(0,2);
+    const dict = labels[lang] || labels.en;
+    const copy = row.querySelector(".account-notification-copy");
+    if (copy && !copy.querySelector(".account-notification-type")) {
+      const label = document.createElement("span");
+      label.className = "account-notification-type";
+      label.textContent = dict[rawType] || dict[type] || dict.general;
+      copy.insertBefore(label, copy.firstChild);
+    }
+    const title = row.querySelector(".account-notification-title");
+    if (type === "price" && title) row.classList.add(/-\s*\d/.test(title.textContent) ? "is-price-down" : "is-price-up");
+    const desc = row.querySelector(".account-notification-description");
+    if (type === "login" && desc && !desc.querySelector("[data-notification-devices]")) {
+      const more = document.createElement("span");
+      more.className = "account-notification-more";
+      more.dataset.notificationDevices = "";
+      more.textContent = " " + dict.more;
+      desc.appendChild(more);
+    }
+    // Move unread dot into a side cell with the server date text if present.
+    const date = row.querySelector(".fxmt-notif-date");
+    const unread = row.querySelector(".account-notification-unread");
+    if (unread && !row.querySelector(".account-notification-side")) {
+      const side = document.createElement("span");
+      side.className = "account-notification-side";
+      const time = document.createElement("time");
+      time.textContent = date ? date.textContent.replace(/^.*?(?=\d{1,2}:\d{2})/, "") : "";
+      side.append(time, unread);
+      row.appendChild(side);
+    }
+  }
+  function scan(){ document.querySelectorAll("#notificationList .fxmt-server-notif").forEach(enhance); }
+  const start = () => {
+    const list = document.getElementById("notificationList");
+    if (!list) return;
+    scan();
+    new MutationObserver(scan).observe(list, { childList:true, subtree:true });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
 })();
 </script>
 </body>
