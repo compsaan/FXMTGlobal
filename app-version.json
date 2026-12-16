@@ -1,7 +1,7 @@
 {
-  "version": "2.4.65",
-  "apkUrl": "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads/FXMT-Global-2.4.65.apk",
-  "apkFileName": "FXMT-Global-2.4.65.apk",
-  "versionedApkUrl": "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads/FXMT-Global-2.4.65.apk",
-  "apkUrls": ["https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads/FXMT-Global-2.4.65.apk", "https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/FXMT-Global-2.4.65.apk", "https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk"]
+  "version": "2.4.66",
+  "apkUrl": "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads/FXMT-Global-2.4.66.apk",
+  "apkFileName": "FXMT-Global-2.4.66.apk",
+  "versionedApkUrl": "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads/FXMT-Global-2.4.66.apk",
+  "apkUrls": ["https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads/FXMT-Global-2.4.66.apk", "https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/FXMT-Global-2.4.66.apk", "https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk"]
 }
