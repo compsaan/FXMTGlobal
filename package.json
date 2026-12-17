@@ -7,7 +7,7 @@
     "prepare:web": "node scripts/prepare-web.mjs",
     "cap:sync": "npm run prepare:web && cap sync android",
     "android:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug",
-    "android:init": "npm run prepare:web && cap add android && python3 scripts/customize-android.py && cap sync android && (cd android && ./gradlew assembleDebug --stacktrace > /tmp/g.log 2>&1; echo GRADLE_EXIT:$?; tail -n 80 /tmp/g.log | while IFS= read -r l; do echo \"::error::$l\"; done; true)"
+    "android:init": "npm run prepare:web && cap add android && python3 scripts/customize-android.py && cap sync android && (cd android && ./gradlew assembleDebug > /tmp/g.log 2>&1; echo GRADLE_EXIT:$?; grep -m1 -A12 'What went wrong' /tmp/g.log | while IFS= read -r l; do echo \"::error::$l\"; done; true)"
   },
   "dependencies": {
     "@capacitor-community/file-opener": "^7.0.1",
