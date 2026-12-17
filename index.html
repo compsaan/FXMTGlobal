@@ -23609,7 +23609,13 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         document.querySelectorAll("#registerForm [aria-invalid], #loginForm [aria-invalid], #passwordResetForm [aria-invalid], #countryTrigger[aria-invalid]").forEach((field) => field.removeAttribute("aria-invalid"));
       }
 
-      function openAuthView(view) {
+      const authViewBackStack = [];
+      function openAuthView(view, fromBackStep = false) {
+        if (!fromBackStep) {
+          const currentAuthView = authViews.find((item) => item.classList.contains("is-visible"));
+          if (currentAuthView && currentAuthView !== view) authViewBackStack.push(currentAuthView);
+          else if (!currentAuthView) authViewBackStack.length = 0;
+        }
         resetLoginAuthenticatorChallenge();
         welcomeScreen.classList.add("auth-mode");
         welcomeIntro.classList.add("is-hidden");
@@ -23642,6 +23648,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       }
 
       function showWelcomeIntro() {
+        authViewBackStack.length = 0;
         resetLoginAuthenticatorChallenge();
         welcomeScreen.classList.remove("auth-mode");
         authViews.forEach((item) => item.classList.remove("is-visible"));
@@ -24486,7 +24493,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         resetIdentifier.value = loginUsername.value.trim();
         openAuthView(passwordResetView);
       });
-      document.getElementById("resetBackToLogin").addEventListener("click", () => openAuthView(loginView));
+      document.getElementById("resetBackToLogin").addEventListener("click", () => { authViewBackStack.pop(); openAuthView(loginView, true); });
 
       document.querySelectorAll("[data-password-target]").forEach((button) => {
         button.addEventListener("click", () => {
@@ -30166,8 +30173,32 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           closeLegalDocument(activeLegalOverlay);
           return true;
         }
+        const referralHelpModalEl = document.getElementById("referralHelpModal");
+        if (referralHelpModalEl && !referralHelpModalEl.hidden) {
+          if (typeof closeReferralHelp === "function") closeReferralHelp();
+          else referralHelpModalEl.hidden = true;
+          return true;
+        }
         if (!referralRewardsLayer.hidden) { closeReferralRewards(true); return true; }
+        const syncLogModalEl = document.getElementById("syncLogModal");
+        if (syncLogModalEl && !syncLogModalEl.hidden) {
+          document.getElementById("syncLogClose")?.click();
+          if (!syncLogModalEl.hidden) syncLogModalEl.hidden = true;
+          return true;
+        }
         if (!document.getElementById("syncSimulationLayer").hidden) { closeSyncSimulation(true); return true; }
+        const ivLayerEl = document.getElementById("identityVerificationLayer");
+        if (ivLayerEl && !ivLayerEl.hidden) {
+          const ivOpenPicker = ivLayerEl.querySelector(".iv-country-picker.is-open, .iv-document-picker.is-open");
+          if (ivOpenPicker) {
+            ivOpenPicker.classList.remove("is-open");
+            ivOpenPicker.querySelector("[aria-expanded]")?.setAttribute("aria-expanded", "false");
+            return true;
+          }
+          if (typeof closeIdentityVerification === "function") closeIdentityVerification();
+          else ivLayerEl.hidden = true;
+          return true;
+        }
         if (languageSwitcher.classList.contains("is-open")) {
           closeLanguageMenu();
           return true;
@@ -30178,6 +30209,12 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         }
         if (countryPicker.classList.contains("is-open")) {
           closeCountryMenu();
+          return true;
+        }
+        const devicesDeleteConfirmEl = document.getElementById("devicesDeleteConfirm");
+        if (devicesDeleteConfirmEl && devicesDeleteConfirmEl.classList.contains("is-open")) {
+          devicesDeleteConfirmEl.classList.remove("is-open");
+          devicesDeleteConfirmEl.setAttribute("aria-hidden", "true");
           return true;
         }
         if (devicesConfirm.classList.contains("is-open")) {
@@ -30233,6 +30270,12 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           closeMarket();
           return true;
         }
+        const depositTxidHelpEl = document.getElementById("depositTxidHelpLayer");
+        if (depositTxidHelpEl && !depositTxidHelpEl.hidden) {
+          if (typeof closeDepositTxidHelp === "function") closeDepositTxidHelp(true);
+          else depositTxidHelpEl.hidden = true;
+          return true;
+        }
         if (depositLayer.classList.contains("is-open")) {
           const activeDepositPane = Number(document.querySelector("[data-deposit-pane]:not([hidden])")?.dataset.depositPane || 1);
           if (activeDepositPane > 1 && activeDepositPane < 4) {
@@ -30265,7 +30308,9 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           return true;
         }
         if (authSuccess.classList.contains("is-visible") || authViews.some((view) => view.classList.contains("is-visible"))) {
-          showWelcomeIntro();
+          const previousAuthView = authViewBackStack.pop();
+          if (previousAuthView) openAuthView(previousAuthView, true);
+          else showWelcomeIntro();
           return true;
         }
         return false;
@@ -30289,7 +30334,12 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         || withdrawLayer.classList.contains("is-open")
         || transferLayer.classList.contains("is-open")
         || authSuccess.classList.contains("is-visible")
-        || authViews.some((view) => view.classList.contains("is-visible"));
+        || authViews.some((view) => view.classList.contains("is-visible"))
+        || !document.getElementById("identityVerificationLayer")?.hidden
+        || !document.getElementById("referralHelpModal")?.hidden
+        || !document.getElementById("syncLogModal")?.hidden
+        || !document.getElementById("depositTxidHelpLayer")?.hidden
+        || document.getElementById("devicesDeleteConfirm")?.classList.contains("is-open");
 
       if (isMobileBackDevice()) {
         try { window.history.replaceState({ fxmtMobileBackBase: true }, "", window.location.href); } catch (error) {}
