@@ -24,6 +24,14 @@
     "LocalNotifications": {
       "smallIcon": "ic_stat_fxmt",
       "iconColor": "#9355E8"
+    },
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": false,
+        "twitter": false
+      }
     }
   }
 }
