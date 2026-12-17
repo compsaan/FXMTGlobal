@@ -466,3 +466,22 @@ if "default_notification_icon" not in _mtext:
     )
     _manifest.write_text(_mtext)
 print("FCM default notification icon/colour applied")
+
+# --- SocialLogin plugin dependency floor (v2.4.70) ---
+# @capgo/capacitor-social-login 7.20.0 pulls androidx.browser:browser:1.9.0
+# (Apple provider) whose AAR metadata requires compileSdk 36+ and
+# AGP 8.9.1+. The Capacitor 7 template generates compileSdk 35 / AGP 8.7.2,
+# so :app:checkDebugAarMetadata fails. Raise both in the generated project;
+# targetSdk/minSdk stay unchanged.
+_vars = ROOT / "android/variables.gradle"
+if _vars.exists():
+    _vt = _vars.read_text()
+    _vt = re.sub(r"compileSdkVersion\s*=\s*\d+", "compileSdkVersion = 36", _vt)
+    _vars.write_text(_vt)
+_root_bg = ROOT / "android/build.gradle"
+if _root_bg.exists():
+    _rt = _root_bg.read_text()
+    _rt = re.sub(r"com\.android\.tools\.build:gradle:[\d.]+",
+                 "com.android.tools.build:gradle:8.9.1", _rt)
+    _root_bg.write_text(_rt)
+print("compileSdk 36 + AGP 8.9.1 applied for SocialLogin deps")
