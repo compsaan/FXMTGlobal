@@ -2296,9 +2296,87 @@ for (const m of (fxmtLangGuard + fxmtI18n).matchAll(/<script id="(fxmt-[^"]+)">(
   try { new Function(m[2]); }
   catch (e) { throw new Error(`Injected script ${m[1]} has a syntax error: ${e.message}`); }
 }
+// FXMT native Google bridge — snippet to insert into scripts/prepare-web.mjs
+// (app branch only). It injects window.FXMTNativeGoogleSignIn into the
+// generated www/index.html copy. The platform file itself is not changed.
+//
+// How to wire it in prepare-web.mjs (after `html` is final, before writeFile):
+//   html = injectFxmtNativeGoogleBridge(html);
+//
+// The injection is idempotent: if the marker id is already present the
+// html is returned unchanged, so re-running prepare:web never duplicates it.
+//
+// At runtime the injected script defines the bridge ONLY on a native
+// Capacitor platform. In a normal browser window.FXMTNativeGoogleSignIn
+// stays undefined, so the platform keeps using its web Google flow.
+//
+// Plugin API (@capgo/capacitor-social-login v7, for Capacitor 7):
+//   SocialLogin.initialize({ google: { webClientId, mode: 'online' } })
+//   SocialLogin.login({ provider: 'google', options: {} })
+//     -> { result: { idToken, ... } }   (online mode)
+// The platform has no bundler/imports, so the plugin is reached through
+// the native bridge registry: window.Capacitor.Plugins.SocialLogin
+// (the plugin registers itself under the name "SocialLogin").
+// `webClientId` is the Google *Web application* OAuth client ID — the
+// same value a backend uses as the idToken audience (serverClientId).
+// It is NOT the Android OAuth client ID, and no client secret is used.
+
+const FXMT_GOOGLE_BRIDGE_ID = "fxmt-native-google-bridge";
+
+function injectFxmtNativeGoogleBridge(html) {
+  if (html.includes(`id="${FXMT_GOOGLE_BRIDGE_ID}"`)) return html;
+  const bridge = `<script id="${FXMT_GOOGLE_BRIDGE_ID}">
+(function () {
+  if (window.FXMTNativeGoogleSignIn) return;
+  var Cap = window.Capacitor;
+  if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
+  // Google Web OAuth client ID (public). Never a client secret.
+  var WEB_CLIENT_ID = '460572917731-qacb7pisso3l0hu6dmq34c0i3beu9pvt.apps.googleusercontent.com';
+  var initPromise = null;
+  function plugin() {
+    return Cap.Plugins && Cap.Plugins.SocialLogin;
+  }
+  function ensureInitialized() {
+    if (initPromise) return initPromise;
+    var SocialLogin = plugin();
+    if (!SocialLogin) {
+      return Promise.reject(new Error('SocialLogin plugin is not available in this app build'));
+    }
+    if (!WEB_CLIENT_ID || WEB_CLIENT_ID.indexOf('.apps.googleusercontent.com') === -1) {
+      return Promise.reject(new Error('Google Web client ID is not configured yet'));
+    }
+    initPromise = Promise.resolve(
+      SocialLogin.initialize({
+        google: { webClientId: WEB_CLIENT_ID, mode: 'online' }
+      })
+    ).catch(function (err) {
+      initPromise = null; // allow a retry on the next tap
+      throw err;
+    });
+    return initPromise;
+  }
+  window.FXMTNativeGoogleSignIn = function () {
+    return ensureInitialized()
+      .then(function () {
+        return plugin().login({ provider: 'google', options: {} });
+      })
+      .then(function (res) {
+        var result = res && res.result ? res.result : res;
+        var idToken = result && result.idToken;
+        if (!idToken) throw new Error('Google did not return an ID token');
+        return { idToken: idToken };
+      });
+  };
+})();
+</script>`;
+  if (html.includes("</body>")) return html.replace("</body>", `${bridge}\n</body>`);
+  return html + bridge;
+}
+
 html = html.includes("</body>")
   ? html.replace("</body>", inject + fxmtLangGuard + fxmtI18n + "</body>")
   : html + inject + fxmtLangGuard + fxmtI18n;
+html = injectFxmtNativeGoogleBridge(html);
 await writeFile(join(www, "platform.html"), html);
 const startupPage = `<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FXMT Global</title><style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.iconbox{width:155px;height:155px;border:3px solid #0147ff;border-radius:24%;overflow:hidden;box-sizing:border-box}img{width:100%;height:100%;display:block;object-fit:cover;transform:scale(1.24)}.name{margin-top:38px;font-size:27px;font-weight:700;color:#000}.dots{position:absolute;left:50%;bottom:15vh;transform:translateX(-50%);display:flex;gap:16px}.dots span{width:14px;height:14px;border-radius:50%;background:#0147ff;animation:b 1.1s ease-in-out infinite}.dots span:nth-child(3){background:#93c5fd}.dots span:nth-child(2){background:#3b82f6;animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}@keyframes b{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}} body.dark{background:#11091e}body.dark .name{color:#fff}body.dark .dots span{background:#d946ef}body.dark .dots span:nth-child(2){background:#c084fc}body.dark .dots span:nth-child(3){background:#e9d5ff}</style></head><body><div class="iconbox"><img src="${startupIcon}" alt=""></div><div class="name">FXMT Global</div><iframe src="platform.html" style="position:absolute;width:1px;height:1px;opacity:0;border:0"></iframe><div class="dots"><span></span><span></span><span></span></div><script>try{var _v=null;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("fxmtAssetsTheme")===0){var val=localStorage.getItem(k);if(val==="light"||val==="dark")_v=val}}if(_v==="dark"||(!_v&&matchMedia("(prefers-color-scheme: dark)").matches))document.body.classList.add("dark")}catch(e){} try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("fxmtAssetsTheme")===0)localStorage.setItem("fxmt-theme-backup:"+k,localStorage.getItem(k))}}catch(e){} setTimeout(function(){location.replace("platform.html")},1200);</script></body></html>`;
 await writeFile(indexPath, startupPage);
