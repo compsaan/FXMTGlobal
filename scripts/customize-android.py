@@ -485,3 +485,24 @@ if _root_bg.exists():
                  "com.android.tools.build:gradle:8.9.1", _rt)
     _root_bg.write_text(_rt)
 print("compileSdk 36 + AGP 8.9.1 applied for SocialLogin deps")
+
+# --- androidx.browser version conflict (v2.4.70, build #223 diagnostic) ---
+# SocialLogin wants browser:1.9.0 (Apple provider) while
+# androidbrowserhelper:2.5.0 pins strictly 1.4.0 via consistent
+# resolution, so :capgo-capacitor-social-login cannot resolve its
+# compile classpath. Force one version across the generated project.
+if _root_bg.exists():
+    _rt = _root_bg.read_text()
+    if "androidx.browser:browser:1.9.0" not in _rt:
+        _rt += """
+
+allprojects {
+    configurations.all {
+        resolutionStrategy {
+            force 'androidx.browser:browser:1.9.0'
+        }
+    }
+}
+"""
+        _root_bg.write_text(_rt)
+print("androidx.browser forced to 1.9.0")
