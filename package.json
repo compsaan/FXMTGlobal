@@ -2,7 +2,7 @@
   "name": "fxmt-global",
   "version": "2.4.71",
   "private": true,
-  "description": "FXMT Global Android app (Capacitor wrapper around the FXMT platform)",
+  "description": "FXMT Global Android app (Capacitor wrapper around the FXMT platform) v2.4.71",
   "scripts": {
     "prepare:web": "node scripts/prepare-web.mjs",
     "cap:sync": "npm run prepare:web && cap sync android",
