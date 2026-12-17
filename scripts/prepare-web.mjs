@@ -736,6 +736,12 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
 (function(){
   var Cap = window.Capacitor;
   if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
+  // Inside the APK the welcome "download the app" button must never show;
+  // it stays for browser/link visitors only.
+  var hideStyle = document.createElement('style');
+  hideStyle.id = 'fxmt-hide-download-in-app';
+  hideStyle.textContent = '#downloadAppButton{display:none!important}';
+  (document.head || document.documentElement).appendChild(hideStyle);
   var App = Cap.Plugins && Cap.Plugins.App;
   if (!App || !App.addListener) return;
   var lastRootPress = 0;
@@ -747,16 +753,31 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
     t.classList.add('show');
     setTimeout(function(){ t.classList.remove('show'); }, 2000);
   }
+  // Every platform back position: auth views, wizard, legal, menus,
+  // drawer/sub-views, wallet/market/deposit/withdraw/transfer layers.
+  // The platform owns a complete one-step back system driven by popstate
+  // (handleMobileBackNavigation); Capacitor's backButton does not fire
+  // popstate, so delegate to it instead of reimplementing a partial copy.
+  function hasOpenLayer(){
+    var sel = '.auth-view.is-visible, #authSuccess.is-visible, .is-open, ' +
+      '#authWizard:not([hidden]), #referralRewardsLayer:not([hidden]), ' +
+      '#syncSimulationLayer:not([hidden]), #termsLegalOverlay:not([hidden]), ' +
+      '#privacyLegalOverlay:not([hidden])';
+    var els = document.querySelectorAll(sel);
+    for (var i = 0; i < els.length; i++) { if (visible(els[i])) return true; }
+    return false;
+  }
   App.addListener('backButton', function(){
+    // App-injected notification centre is not a platform layer.
     var centerPage = document.getElementById('fxmt-center');
-    if (centerPage) { centerPage.remove(); return; }
-    var closers = document.querySelectorAll('[data-close], .modal-close, .drawer-close, [aria-label="إغلاق"], [aria-label="Close"]');
-    for (var i = closers.length - 1; i >= 0; i--) {
-      if (visible(closers[i])) { closers[i].click(); return; }
-    }
+    if (centerPage) { centerPage.remove(); lastRootPress = 0; return; }
+    if (hasOpenLayer()) { lastRootPress = 0; window.history.back(); return; }
+    var active = document.querySelector('.nav-item.is-active, [data-nav][aria-current="page"]');
     var home = document.querySelector('[data-nav="Home"]');
-    var active = document.querySelector('[data-nav].active, [data-nav][aria-current="page"]');
-    if (home && visible(home) && active && active !== home) { home.click(); return; }
+    if (home && visible(home) && active && active !== home) {
+      lastRootPress = 0; window.history.back(); return;
+    }
+    // Root (welcome or Home): exit only on a second press within 2s.
     var now = Date.now();
     if (now - lastRootPress < 2000) { App.exitApp(); }
     else { lastRootPress = now; toast(); }
