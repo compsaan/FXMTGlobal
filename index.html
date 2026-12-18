@@ -43333,11 +43333,7 @@ html:not([data-assets-theme="light"]) .fxmt-load-spin{background:conic-gradient(
 button.fxmt-load-busy{opacity:.75;pointer-events:none}
 #fxmt-load-overlay{position:fixed;inset:0;z-index:2147483000;display:none;pointer-events:none}
 #fxmt-load-overlay.on{display:block}
-#fxmt-load-overlay.slow #fxmt-load-pill{display:flex}
-#fxmt-load-pill{position:absolute;z-index:2;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);display:none;align-items:center;white-space:nowrap;background:rgba(17,24,39,.96);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:600;line-height:1.3;box-shadow:0 8px 28px rgba(15,23,42,.28);max-width:calc(100vw - 24px);box-sizing:border-box;text-align:center}
-html:not([data-assets-theme="light"]) #fxmt-load-pill{background:rgba(31,36,48,.96);color:#fff;border-color:rgba(255,255,255,.18)}
-#fxmt-load-pill .fxmt-load-spin{width:12px;height:12px;margin-inline-end:6px}
-#fxmt-load-pill>span:last-child,#fxmt-offline-bar>span:last-child{overflow:hidden;text-overflow:ellipsis}
+html:not([data-assets-theme="light"]) #fxmt-offline-bar>span:last-child{overflow:hidden;text-overflow:ellipsis}
 
 #fxmt-offline-bar{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);white-space:nowrap;left:50%;transform:translateX(-50%);z-index:2147483100;display:none;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;max-width:calc(100vw - 24px);padding:5px 11px;background:rgba(17,24,39,.96);color:#fff;font:inherit;font-size:11.5px;font-weight:600;line-height:1.35;text-align:center;border:1px solid rgba(255,255,255,.14);border-radius:999px;box-shadow:0 8px 28px rgba(15,23,42,.32);pointer-events:none}
 html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48,.96);color:#fff;border-color:rgba(255,255,255,.18);box-shadow:0 8px 28px rgba(0,0,0,.45)}
@@ -43349,17 +43345,17 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
 (function(){
   if(window.__fxmtLoadingInstalled)return;window.__fxmtLoadingInstalled=true;
   var TEXT={
-    ar:{offline:"انقطع الاتصال، جارٍ إعادة المحاولة…",loading:"جارٍ التحميل…",slow:"الاتصال بطيء، جارٍ المحاولة…"},
-    en:{offline:"Connection lost, retrying…",loading:"Loading…",slow:"Slow connection, still trying…"},
-    fr:{offline:"Connexion perdue, nouvel essai…",loading:"Chargement…",slow:"Connexion lente, nouvel essai…"},
-    es:{offline:"Conexión perdida, reintentando…",loading:"Cargando…",slow:"Conexión lenta, reintentando…"},
-    de:{offline:"Verbindung verloren, erneuter Versuch…",loading:"Wird geladen…",slow:"Langsame Verbindung, erneuter Versuch…"},
-    tr:{offline:"Bağlantı kesildi, tekrar deneniyor…",loading:"Yükleniyor…",slow:"Bağlantı yavaş, tekrar deneniyor…"},
-    pt:{offline:"Conexão perdida, tentando novamente…",loading:"Carregando…",slow:"Conexão lenta, tentando novamente…"},
-    ru:{offline:"Соединение потеряно, повторная попытка…",loading:"Загрузка…",slow:"Медленное соединение, повторная попытка…"},
-    zh:{offline:"连接已断开，正在重试…",loading:"加载中…",slow:"连接缓慢，正在重试…"},
-    ja:{offline:"接続が切れました。再試行しています…",loading:"読み込み中…",slow:"接続が遅いため、再試行しています…"},
-    hi:{offline:"कनेक्शन टूट गया, फिर प्रयास किया जा रहा है…",loading:"लोड हो रहा है…",slow:"कनेक्शन धीमा है, फिर प्रयास किया जा रहा है…"}
+    ar:{offline:"انقطع الاتصال، جارٍ إعادة المحاولة…",loading:"جارٍ التحميل…"},
+    en:{offline:"Connection lost, retrying…",loading:"Loading…"},
+    fr:{offline:"Connexion perdue, nouvel essai…",loading:"Chargement…"},
+    es:{offline:"Conexión perdida, reintentando…",loading:"Cargando…"},
+    de:{offline:"Verbindung verloren, erneuter Versuch…",loading:"Wird geladen…"},
+    tr:{offline:"Bağlantı kesildi, tekrar deneniyor…",loading:"Yükleniyor…"},
+    pt:{offline:"Conexão perdida, tentando novamente…",loading:"Carregando…"},
+    ru:{offline:"Соединение потеряно, повторная попытка…",loading:"Загрузка…"},
+    zh:{offline:"连接已断开，正在重试…",loading:"加载中…"},
+    ja:{offline:"接続が切れました。再試行しています…",loading:"読み込み中…"},
+    hi:{offline:"कनेक्शन टूट गया, फिर प्रयास किया जा रहा है…",loading:"लोड हो रहा है…"}
   };
   function lang(){
     var l="";
@@ -43367,34 +43363,30 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
     l=(l||document.documentElement.lang||navigator.language||"en").slice(0,2).toLowerCase();
     return TEXT[l]?l:"en";
   }
-  var overlay=null,pillText=null,active=0,slowTimer=null,lastClick=null,lastClickAt=0,lastInteractAt=0;
+  var overlay=null,active=0,lastClick=null,lastClickAt=0,lastInteractAt=0;
   function ensure(){
     if(overlay)return;
     overlay=document.createElement("div");overlay.id="fxmt-load-overlay";overlay.setAttribute("aria-live","polite");
-    var pill=document.createElement("div");pill.id="fxmt-load-pill";
-    var sp=document.createElement("span");sp.className="fxmt-load-spin";sp.setAttribute("aria-hidden","true");
-    pillText=document.createElement("span");
-    pill.appendChild(sp);pill.appendChild(pillText);
-    overlay.appendChild(pill);
     (document.body||document.documentElement).appendChild(overlay);
   }
+  var SERVER_BUTTONS="#loginForm button[type='submit'],#registerForm button[type='submit'],#registerSendCodeButton,#resetSubmitButton,#resetResendButton,#accountSecurityResetSubmit,#accountSecurityResendCode,#googleContinueButton,.fxmt-google-dialog-submit,#depositRequestButton,#withdrawSubmitButton,#transferSubmitButton,#ivSubmit,[data-sync-trade],.account-menu-item--logout,#devicesConfirmSubmit,#devicesDeleteConfirmSubmit,#authenticatorBeginButton,#authenticatorCompleteButton,#authenticatorDisableConfirm";
+  function isServerButton(b){return !!(b&&b.matches&&b.matches(SERVER_BUTTONS));}
   document.addEventListener("click",function(e){
     lastInteractAt=Date.now();
     var b=e.target&&e.target.closest?e.target.closest("button,[role='button'],a,input[type='submit']"):null;
-    if(b){lastClick=b;lastClickAt=Date.now();
-    }
+    if(isServerButton(b)){lastClick=b;lastClickAt=Date.now();}
+    else{lastClick=null;lastClickAt=0;}
   },true);
-  document.addEventListener("submit",function(){lastInteractAt=Date.now();},true);
+  document.addEventListener("submit",function(e){
+    lastInteractAt=Date.now();
+    var b=e.target&&e.target.querySelector?e.target.querySelector("button[type='submit'],input[type='submit']"):null;
+    if(isServerButton(b)){lastClick=b;lastClickAt=Date.now();}
+  },true);
   document.addEventListener("keydown",function(e){if(e.key==="Enter")lastInteractAt=Date.now();},true);
   function hasOwnSpinner(btn){
     if(!btn)return false;
     if(btn.classList&&btn.classList.contains("fxmt-load-busy"))return true;
     return !!btn.querySelector("[class*='spinner']");
-  }
-  function isNav(btn){
-    if(!btn)return false;
-    var c=" "+(btn.className||"")+" ";
-    return / nav-item | tab |bottom-nav/.test(c)||btn.hasAttribute("data-view")||btn.hasAttribute("data-tab")||btn.hasAttribute("data-nav");
   }
   function start(isGet){
     var now=Date.now();
@@ -43406,20 +43398,12 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
     entry.timer=setTimeout(function(){
       if(entry.done)return;
       ensure();
-      if(btn&&!isNav(btn)&&!isGet){
+      if(btn&&isServerButton(btn)&&!isGet){
         entry.btn=btn;entry.wasDisabled=!!btn.disabled;
         btn.disabled=true;btn.classList.add("fxmt-load-busy");btn.setAttribute("aria-busy","true");
         entry.spin=document.createElement("span");entry.spin.className="fxmt-load-spin";entry.spin.setAttribute("aria-hidden","true");
         btn.insertBefore(entry.spin,btn.firstChild);
-      }else{
-        overlay.classList.remove("slow");
-        overlay.classList.add("on");
       }
-      slowTimer=setTimeout(function(){
-        if(entry.done)return;
-        ensure();pillText.textContent=TEXT[lang()].slow;
-        overlay.classList.add("on","slow");
-      },11700);
     },300);
     return entry;
   }
@@ -43432,10 +43416,7 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
       entry.btn.classList.remove("fxmt-load-busy");entry.btn.removeAttribute("aria-busy");
       if(!entry.wasDisabled)entry.btn.disabled=false;
     }
-    if(active===0){
-      if(slowTimer)clearTimeout(slowTimer);
-      if(overlay)overlay.classList.remove("on","slow");
-    }
+    if(active===0&&overlay)overlay.classList.remove("on");
   }
 
   var offlineBar=null;
@@ -43450,7 +43431,7 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
     var bar=ensureOffline();
     bar.innerHTML="<span class=\"fxmt-offline-spin\" aria-hidden=\"true\"></span><span>"+TEXT[lang()].offline+"</span>";
     bar.classList.toggle("on",off);
-    if(!off&&active===0&&overlay)overlay.classList.remove("on","slow");
+    if(!off&&active===0&&overlay)overlay.classList.remove("on");
   }
   window.addEventListener("offline",updateOffline);
   window.addEventListener("online",updateOffline);
