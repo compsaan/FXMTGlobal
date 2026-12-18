@@ -22940,6 +22940,9 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
 
       function closeWelcome(message) {
         welcomeScreen.classList.add("is-hidden");
+        authViews.forEach((v) => v.classList.remove("is-visible"));
+        authSuccess.classList.remove("is-visible");
+        authViewBackStack.length = 0;
         setTimeout(() => showToast(message), 380);
       }
 
@@ -23658,7 +23661,9 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         welcomeScreen.setAttribute("aria-labelledby", "welcomeTitle");
       }
 
+      let fxmtAccountCreatedTimer = null;
       function showAccountCreated(account, password) {
+        authViewBackStack.length = 0; authViewBackStack.push(registerView);
         welcomeIntro.classList.add("is-hidden");
         authViews.forEach((item) => {
           item.classList.remove("is-visible", "auth-enter");
@@ -23667,7 +23672,10 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         window.requestAnimationFrame(() => authSuccess.classList.add("is-visible"));
         welcomeScreen.setAttribute("aria-labelledby", "successTitle");
 
-        setTimeout(() => {
+        if (fxmtAccountCreatedTimer) clearTimeout(fxmtAccountCreatedTimer);
+        fxmtAccountCreatedTimer = setTimeout(() => {
+          fxmtAccountCreatedTimer = null;
+          authViewBackStack.length = 0;
           loginForm.reset();
           loginUsername.classList.remove("autofill-highlight");
           loginPassword.classList.remove("autofill-highlight");
@@ -24822,7 +24830,8 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           resetSubmitButton.dataset.submitLabel = "sendingVerificationCode";
           resetSubmitButton.textContent = t("sendResetCode");
           loginForm.reset();
-          openAuthView(loginView);
+          authViewBackStack.length = 0;
+          openAuthView(loginView, true);
           loginUsername.value = identifier;
           loginPassword.value = newPassword;
           loginUsername.classList.add("autofill-highlight");
@@ -25077,6 +25086,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         return copy.generic;
       }
       function closeGoogleDialog() {
+        if (window.__fxmtBackStack) window.__fxmtBackStack.remove('google-dialog');
         if (googleDialog) googleDialog.remove();
         googleDialog = null;
         googleDialogSubmitting = false;
@@ -25203,6 +25213,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         overlay.addEventListener("click", (event) => { if (event.target === overlay) cancel(); });
         overlay.addEventListener("keydown", (event) => { if (event.key === "Escape") cancel(); });
         document.body.appendChild(overlay);
+        if (window.__fxmtBackStack) window.__fxmtBackStack.push('google-dialog', cancel);
         googleDialog = overlay;
         return overlay;
       }
@@ -25625,6 +25636,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         const previouslyFocused = document.activeElement;
         const previousBodyOverflow = document.body.style.overflow;
         const closeGuide = () => {
+          if (window.__fxmtBackStack) window.__fxmtBackStack.remove('install-guide');
           document.removeEventListener("keydown", onGuideKeydown);
           overlay.remove();
           document.body.style.overflow = previousBodyOverflow;
@@ -25640,6 +25652,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         document.addEventListener("keydown", onGuideKeydown);
         document.body.style.overflow = "hidden";
         document.body.appendChild(overlay);
+        if (window.__fxmtBackStack) window.__fxmtBackStack.push('install-guide', closeGuide);
         card.focus();
       }
 
@@ -27448,6 +27461,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           .slice(0, 50);
       };
       const closeAccountNotifications = (restoreFocus = false) => {
+        if (window.__fxmtBackStack) window.__fxmtBackStack.remove('bell');
         notificationPopover.hidden = true;
         notificationButton.setAttribute("aria-expanded", "false");
         notificationButton.classList.remove("is-active");
@@ -27569,6 +27583,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         renderAccountNotifications();
         syncReferralRewardNotifications();
         notificationPopover.hidden = false;
+        if (window.__fxmtBackStack) window.__fxmtBackStack.push('bell', () => closeAccountNotifications(false));
         notificationButton.setAttribute("aria-expanded", "true");
         notificationButton.classList.add("is-active");
         notificationCloseButton.focus();
@@ -27582,6 +27597,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       });
       notificationList.addEventListener("click", (event) => {
         if (!event.target.closest("[data-notification-devices]")) return;
+        window.__fxmtDevicesReturnToBell = true;
         closeAccountNotifications(false);
         if (typeof openActiveDevices === "function") openActiveDevices(notificationButton);
         else if (typeof openAccountDevices === "function") { openAccountDrawer(); openAccountDevices(); }
@@ -28130,6 +28146,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         const record = walletActivityGetAll().find((item) => item.id === recordId);
         if (!record) return;
         walletActivityDetailRecordId = recordId;
+        fxmtWalletDetailFromHistory = walletHistoryLayer.classList.contains("is-open");
         renderWalletActivityDetail(record);
         walletHistoryLayer.classList.remove("is-open");
         walletActivityDetailLayer.classList.add("is-open");
@@ -28198,7 +28215,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         walletDetailsLayer.classList.remove("is-open");
         walletDetailsLayer.setAttribute("aria-hidden", "true");
         document.body.style.overflow = "";
-        if (wasOpen) setActiveNav("Home");
+        if (wasOpen) setActiveNav(fxmtMarketReturnNav || "Home");
         const focusTarget = walletDetailsLastFocus && document.contains(walletDetailsLastFocus)
           ? walletDetailsLastFocus
           : document.getElementById("viewWalletButton");
@@ -28242,7 +28259,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           renderWalletActivity();
         });
       });
-      document.getElementById("walletActivityDetailClose").addEventListener("click", () => closeWalletActivityDetail(true));
+      document.getElementById("walletActivityDetailClose").addEventListener("click", () => closeWalletActivityDetail(fxmtWalletDetailFromHistory));
       walletHistoryLayer.addEventListener("click", (event) => {
         if (event.target === walletHistoryLayer) closeWalletHistory();
       });
@@ -28839,6 +28856,8 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
 
       const openMarket = (assetKey, trigger) => {
         if (!marketAssets[assetKey]) return;
+        fxmtMarketReturnNav = document.querySelector(".nav-item.is-active")?.dataset.nav || "Home";
+        if (fxmtMarketReturnNav === "Markets") fxmtMarketReturnNav = "Home";
         setActiveNav("Markets");
         activeMarketAsset = assetKey;
         activeMarketTrigger = trigger;
@@ -29704,9 +29723,10 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         resetIdentifier.value = String(identifier).trim();
         document.getElementById("withdrawPasswordInput").value = "";
         refreshWithdrawSubmitState();
+        fxmtForgotReturn = { flow: "withdraw", step: Number(document.querySelector("[data-withdraw-pane]:not([hidden])")?.dataset.withdrawPane || 1) };
         closeWithdrawFlow();
         welcomeScreen.classList.remove("is-hidden");
-        openAuthView(passwordResetView);
+        openAuthView(passwordResetView, true);
       });
 
       document.getElementById("withdrawEnableAuthenticatorButton").addEventListener("click", () => {
@@ -30034,10 +30054,11 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         document.getElementById("transferPasswordInput").value = "";
         document.getElementById("transferConfirmCheck").checked = false;
         refreshTransferSubmitState();
+        fxmtForgotReturn = { flow: "transfer", step: Number(document.querySelector("[data-transfer-pane]:not([hidden])")?.dataset.transferPane || 1) };
         transferReturnToWalletDetails = false;
         closeTransferFlow();
         welcomeScreen.classList.remove("is-hidden");
-        openAuthView(passwordResetView);
+        openAuthView(passwordResetView, true);
       });
 
       document.getElementById("transferSubmitButton").addEventListener("click", async (event) => {
@@ -30163,8 +30184,38 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       const pushMobileBackHistoryEntry = () => ensureMobileBackGuard();
       const keepMobileBackHistoryEntry = () => ensureMobileBackGuard();
       const syncMobileBackHistoryOnClose = () => {};
+      // مكدّس رجوع موحّد: كل نافذة/بطاقة تسجّل نفسها عند الفتح، والرجوع يغلق الأعلى فقط.
+      window.__fxmtBackStack = window.__fxmtBackStack || (() => {
+        let st = [];
+        return {
+          push(id, fn) { this.remove(id); st.push({ id, fn }); },
+          remove(id) { st = st.filter((e) => e.id !== id); },
+          has() { return st.length > 0; },
+          pop() { const e = st.pop(); if (e) { try { e.fn(); } catch (_) {} } return !!e; },
+          ids() { return st.map((e) => e.id); }
+        };
+      })();
+      let fxmtWalletDetailFromHistory = true;
+      let fxmtMarketReturnNav = "Home";
+      let fxmtForgotReturn = null;
 
       const handleMobileBackNavigation = () => {
+        const appLockEl = document.getElementById("fxmtAppLockOverlay");
+        if (appLockEl && !appLockEl.hidden) return true;
+        if (window.__fxmtBackStack && window.__fxmtBackStack.has()) {
+          window.__fxmtBackStack.pop();
+          return true;
+        }
+        const googleDlg = document.querySelector(".fxmt-google-dialog");
+        if (googleDlg) { googleDlg.querySelector(".fxmt-google-dialog-cancel")?.click(); return true; }
+        const installGuide = document.getElementById("fxmtInstallGuide");
+        if (installGuide) { installGuide.querySelector(".fxmt-install-guide-close")?.click(); return true; }
+        const notifPop = document.getElementById("notificationPopover");
+        if (notifPop && !notifPop.hidden) {
+          if (typeof closeAccountNotifications === "function") closeAccountNotifications(false);
+          else notifPop.hidden = true;
+          return true;
+        }
         if (typeof isAuthWizardOpen === "function" && isAuthWizardOpen()) {
           authWizBack();
           return true;
@@ -30186,6 +30237,14 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           if (!syncLogModalEl.hidden) syncLogModalEl.hidden = true;
           return true;
         }
+        const syncErrEl = document.getElementById("syncError");
+        if (syncErrEl && !syncErrEl.hidden) {
+          syncErrEl.hidden = true;
+          document.getElementById("syncErrorHelp")?.setAttribute("aria-expanded", "false");
+          return true;
+        }
+        const syncTopEl = document.getElementById("syncTopAlert");
+        if (syncTopEl && syncTopEl.classList.contains("is-visible")) { syncTopEl.classList.remove("is-visible"); return true; }
         if (!document.getElementById("syncSimulationLayer").hidden) { closeSyncSimulation(true); return true; }
         const ivLayerEl = document.getElementById("identityVerificationLayer");
         if (ivLayerEl && !ivLayerEl.hidden) {
@@ -30223,6 +30282,8 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           return true;
         }
         if (devicesLayer.classList.contains("is-open")) {
+          const openSession = devicesLayer.querySelector("details.fx-device[open]");
+          if (openSession) { openSession.removeAttribute("open"); return true; }
           closeActiveDevices();
           return true;
         }
@@ -30255,7 +30316,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           return true;
         }
         if (walletActivityDetailLayer.classList.contains("is-open")) {
-          closeWalletActivityDetail(true);
+          closeWalletActivityDetail(fxmtWalletDetailFromHistory);
           return true;
         }
         if (walletHistoryLayer.classList.contains("is-open")) {
@@ -30267,6 +30328,14 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           return true;
         }
         if (marketLayer.classList.contains("is-open")) {
+          try {
+            const frame = document.getElementById("fxmtTradingFrame");
+            const fdoc = frame && frame.contentDocument;
+            const dlg = fdoc && fdoc.querySelector("#dialog[open], dialog[open]");
+            if (dlg) { dlg.close(); return true; }
+            const fs = fdoc && fdoc.querySelector(".app.fullscreen");
+            if (fs) { fs.classList.remove("fullscreen"); return true; }
+          } catch (_) {}
           closeMarket();
           return true;
         }
@@ -30307,7 +30376,21 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           }
           return true;
         }
-        if (authSuccess.classList.contains("is-visible") || authViews.some((view) => view.classList.contains("is-visible"))) {
+        if (!welcomeScreen.classList.contains("is-hidden") && (authSuccess.classList.contains("is-visible") || authViews.some((view) => view.classList.contains("is-visible")))) {
+          if (typeof loginAuthenticatorRequired !== "undefined" && loginAuthenticatorRequired) {
+            resetLoginAuthenticatorChallenge();
+            return true;
+          }
+          if (fxmtForgotReturn) {
+            const ret = fxmtForgotReturn; fxmtForgotReturn = null;
+            authViews.forEach((v) => v.classList.remove("is-visible"));
+            authViewBackStack.length = 0;
+            welcomeScreen.classList.add("is-hidden");
+            if (ret.flow === "withdraw" && typeof openWithdrawFlow === "function") { openWithdrawFlow(); if (typeof setWithdrawStep === "function") setWithdrawStep(ret.step || 1); }
+            else if (ret.flow === "transfer" && typeof openTransferFlow === "function") { openTransferFlow(); if (typeof setTransferStep === "function") setTransferStep(ret.step || 1); }
+            return true;
+          }
+          if (typeof fxmtAccountCreatedTimer !== "undefined" && fxmtAccountCreatedTimer) { clearTimeout(fxmtAccountCreatedTimer); fxmtAccountCreatedTimer = null; }
           const previousAuthView = authViewBackStack.pop();
           if (previousAuthView) openAuthView(previousAuthView, true);
           else showWelcomeIntro();
@@ -30624,6 +30707,12 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         devicesLayer.setAttribute("aria-hidden","true");
         const returnToHome=devicesReturnToHome;
         devicesReturnToHome=false;
+        if(window.__fxmtDevicesReturnToBell){
+          window.__fxmtDevicesReturnToBell=false;
+          closeAccountDrawer();
+          setTimeout(()=>document.getElementById("notificationButton")?.click(),60);
+          return;
+        }
         if(returnToHome){
           const returnFocus=devicesLastFocus;
           closeAccountDrawer();
