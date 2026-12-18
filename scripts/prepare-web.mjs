@@ -1889,34 +1889,12 @@ html:not([data-assets-theme="light"]) #fxmt-app-offline{background:rgba(31,36,48
 (function(){
   if(window.__fxmtAppOfflineInstalled)return;window.__fxmtAppOfflineInstalled=true;
   var TEXT={ar:"لا يتوفر الإنترنت",en:"No internet connection",fr:"Pas de connexion Internet",es:"Sin conexión a Internet",de:"Keine Internetverbindung",tr:"İnternet bağlantısı yok",pt:"Sem conexão com a Internet",ru:"Нет подключения к интернету",zh:"无互联网连接",ja:"インターネット接続がありません",hi:"इंटरनेट कनेक्शन नहीं है"};
-  var API="https://script.google.com/macros/s/AKfycbwghouvy96CpKDUxUNIlDSYFFOacteOSxblynfEBnx-phH3aUu8pc2oKAtKBd0dIjseig/exec";
-  var offline=false,known=false,probing=false,probeSeq=0,pendingNav=null,bar=null,barText=null;
+  var offline=(typeof navigator!=="undefined"&&navigator.onLine===false),known=true,pendingNav=null,bar=null,barText=null;
   function lang(){var l="";try{l=localStorage.getItem("fxmt-lang-choice")||localStorage.getItem("fxmt-wallet-language")||"";}catch(e){}l=(l||document.documentElement.lang||navigator.language||"en").slice(0,2).toLowerCase();return TEXT[l]?l:"en";}
   function ensure(){if(bar&&document.contains(bar))return bar;bar=document.createElement("div");bar.id="fxmt-app-offline";bar.setAttribute("role","alert");var sp=document.createElement("span");sp.className="fxmt-load-spin";sp.setAttribute("aria-hidden","true");barText=document.createElement("span");bar.appendChild(sp);bar.appendChild(barText);(document.body||document.documentElement).appendChild(bar);return bar;}
   function render(){var b=ensure();if(barText)barText.textContent=TEXT[lang()];b.classList.toggle("on",offline);try{document.documentElement.classList.toggle("fxmt-is-offline",offline);}catch(e){}}
   function setOffline(v){var was=offline;offline=!!v;known=true;render();if(was&&!offline&&pendingNav){var el=pendingNav;pendingNav=null;if(document.contains(el))setTimeout(function(){el.click();},30);}if(offline)pendingNav=null;}
-  function probe(timeoutMs){
-    if(probing)return;if(typeof navigator!=="undefined"&&navigator.onLine===false){setOffline(true);return;}
-    probing=true;var seq=++probeSeq,ctrl=null,timer=null;
-    try{ctrl=new AbortController();}catch(e){}
-    var opts={method:"GET",mode:"no-cors",cache:"no-store",credentials:"omit"};
-    if(ctrl){opts.signal=ctrl.signal;timer=setTimeout(function(){try{ctrl.abort();}catch(e){}},timeoutMs||4500);}
-    var done=function(ok){if(seq!==probeSeq)return;probing=false;if(timer)clearTimeout(timer);setOffline(!ok);};
-    try{origFetch(API+"?fxmtPing="+Date.now(),opts).then(function(){done(true);},function(){done(false);});}
-    catch(e){done(false);}
-  }
-  var origFetch=window.fetch;
-  if(typeof origFetch==="function"){
-    window.fetch=function(input,init){
-      var url="";try{url=typeof input==="string"?input:(input&&input.url)||"";}catch(e){}
-      var isProbe=url.indexOf("fxmtPing=")>-1;
-      var isServer=url.indexOf("script.google.com/macros")>-1&&!isProbe;
-      var slowTimer=null;
-      if(isServer)slowTimer=setTimeout(function(){setOffline(true);},12000);
-      var p;try{p=origFetch.apply(this,arguments);}catch(err){if(slowTimer)clearTimeout(slowTimer);if(isServer)setOffline(true);throw err;}
-      return Promise.resolve(p).then(function(r){if(slowTimer)clearTimeout(slowTimer);if(isServer&&!(typeof navigator!=="undefined"&&navigator.onLine===false))setOffline(false);return r;},function(err){if(slowTimer)clearTimeout(slowTimer);if(isServer){setOffline(true);setTimeout(function(){probe(8000);},600);}throw err;});
-    };
-  }
+  function probe(){setOffline(typeof navigator!=="undefined"&&navigator.onLine===false);}
   var BLOCK_IDS={notificationButton:1,profileAvatarButton:1,viewAllButton:1,viewWalletButton:1,depositButton:1,walletActionsHistoryButton:1,walletConvertButton:1,walletOverviewButton:1,walletWithdrawButton:1,accountActiveDevicesOpen:1,accountPasswordResetOpen:1,accountSecurityAuthenticatorOpen:1,fxmtCenterRow:1,fxmtAdminPushRow:1,syncLogOpen:1};
   function navTarget(e){
     var t=e.target;if(!t||!t.closest)return null;
@@ -1932,12 +1910,11 @@ html:not([data-assets-theme="light"]) #fxmt-app-offline{background:rgba(31,36,48
   document.addEventListener("click",function(e){
     var target=navTarget(e);if(!target)return;
     if(offline){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();render();return;}
-    if(!known&&probing){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();pendingNav=target;}
   },true);
   window.addEventListener("offline",function(){setOffline(true);});
-  window.addEventListener("online",function(){probe(8000);});
-  document.addEventListener("visibilitychange",function(){if(!document.hidden)probe(8000);});
-  function boot(){render();if(typeof navigator!=="undefined"&&navigator.onLine===false)setOffline(true);else probe(8000);setInterval(render,1000);setInterval(function(){probe(8000);},15000);}
+  window.addEventListener("online",function(){setOffline(false);});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)probe();});
+  function boot(){probe();setInterval(render,1000);}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
   window.__fxmtAppOffline={probe:probe,isOffline:function(){return offline;}};
 })();
