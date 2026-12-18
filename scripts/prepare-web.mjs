@@ -1997,7 +1997,6 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
 #fxmt-app-offline{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:2147483200;display:none;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;max-width:calc(100vw - 24px);padding:5px 11px;background:rgba(17,24,39,.96);color:#fff;font:inherit;font-size:11.5px;font-weight:600;line-height:1.35;text-align:center;white-space:nowrap;border:1px solid rgba(255,255,255,.14);border-radius:999px;box-shadow:0 8px 28px rgba(15,23,42,.32);pointer-events:none}
 html:not([data-assets-theme="light"]) #fxmt-app-offline{background:rgba(31,36,48,.96);border-color:rgba(255,255,255,.18);box-shadow:0 8px 28px rgba(0,0,0,.45)}
 #fxmt-app-offline.on{display:flex;animation:fxmt-offline-in .3s ease-out}
-#fxmt-app-offline .fxmt-load-spin{width:12px;height:12px;margin:0}
 </style>
 <script id="fxmt-offline-app">
 (function(){
@@ -2006,7 +2005,7 @@ html:not([data-assets-theme="light"]) #fxmt-app-offline{background:rgba(31,36,48
   var offline=(typeof navigator!=="undefined"&&navigator.onLine===false),known=true,pendingNav=null,bar=null,barText=null;
   function lang(){var l="";try{l=localStorage.getItem("fxmt-lang-choice")||localStorage.getItem("fxmt-wallet-language")||"";}catch(e){}l=(l||document.documentElement.lang||navigator.language||"en").slice(0,2).toLowerCase();return TEXT[l]?l:"en";}
   // Deliberately not registered in __fxmtBackStack: back passes through.
-  function ensure(){if(bar&&document.contains(bar))return bar;bar=document.createElement("div");bar.id="fxmt-app-offline";bar.setAttribute("role","alert");var sp=document.createElement("span");sp.className="fxmt-load-spin";sp.setAttribute("aria-hidden","true");barText=document.createElement("span");bar.appendChild(sp);bar.appendChild(barText);(document.body||document.documentElement).appendChild(bar);return bar;}
+  function ensure(){if(bar&&document.contains(bar))return bar;bar=document.createElement("div");bar.id="fxmt-app-offline";bar.setAttribute("role","alert");barText=document.createElement("span");bar.appendChild(barText);(document.body||document.documentElement).appendChild(bar);return bar;}
   function render(){var b=ensure();if(barText)barText.textContent=TEXT[lang()];b.classList.toggle("on",offline);try{document.documentElement.classList.toggle("fxmt-is-offline",offline);}catch(e){}}
   function setOffline(v){var was=offline;offline=!!v;known=true;render();if(was&&!offline&&pendingNav){var el=pendingNav;pendingNav=null;if(document.contains(el))setTimeout(function(){el.click();},30);}if(offline)pendingNav=null;}
   function probe(){setOffline(typeof navigator!=="undefined"&&navigator.onLine===false);}
