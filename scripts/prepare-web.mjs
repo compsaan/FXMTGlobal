@@ -749,7 +749,18 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
   var App = Cap.Plugins && Cap.Plugins.App;
   if (!App || !App.addListener) return;
   var lastRootPress = 0;
-  function visible(el){ return el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden'; }
+  // Actual rendered visibility, not offsetParent: position:fixed layers
+  // (e.g. the sync page and its log modal) report offsetParent === null
+  // even while fully on screen, so the old check missed them and the
+  // back handler treated them as root and exited on a double press.
+  function visible(el){
+    if (!el) return false;
+    var cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') return false;
+    if (parseFloat(cs.opacity) === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
   function toast(){
     var t = document.getElementById('fxmt-exit-toast');
     if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; document.body.appendChild(t); }
