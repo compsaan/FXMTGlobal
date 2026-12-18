@@ -88,7 +88,65 @@ const startup = `
     var iv=setInterval(function(){try{var u=localStorage.getItem('fxmt-current-user-v1');var w=document.body&&document.body.innerText.indexOf('إنشاء حساب')>-1;if(!u||!w){clearInterval(iv);hide()}}catch(e){clearInterval(iv);hide()}},300); setTimeout(function(){clearInterval(iv);hide()},5000);
   })();
 </script>`;
-const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=window.__fxmtBackStack||(function(){var st=[];return{push:function(id,fn){this.remove(id);st.push({id:id,fn:fn});},remove:function(id){st=st.filter(function(e){return e.id!==id;});},has:function(){return st.length>0;},pop:function(){var e=st.pop();if(e){try{e.fn();}catch(_){}}return !!e;},ids:function(){return st.map(function(e){return e.id;});}};})();</script><style>#launchSplash{display:none!important}</style><script>try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('fxmt-theme-backup:')===0||k.indexOf('fxmt-account-backup:')===0){var o=k.slice(19);if(!localStorage.getItem(o))localStorage.setItem(o,localStorage.getItem(k))}}}catch(e){}</script>
+const inject = `<script id="fxmt-back-stack-registry">// Fallback only: the new platform defines __fxmtBackStack early with
+// this same interface (push/ensure/remove/clear/has/pop/ids, optional
+// validator as 3rd arg); when present it is kept untouched. pop()
+// drops stale entries (validator false/throwing) and returns true
+// only when a live top layer actually handled the back press.
+window.__fxmtBackStack=window.__fxmtBackStack||(function(){
+  var st=[];
+  function normValidator(fn,validator){
+    if(typeof validator==='function')return validator;
+    if(validator&&typeof validator==='object'){
+      if(typeof validator.validator==='function')return validator.validator;
+      if(typeof validator.isValid==='function')return validator.isValid;
+      if(typeof validator.valid==='function')return validator.valid;
+    }
+    if(fn&&typeof fn.validator==='function')return fn.validator;
+    return null;
+  }
+  function valid(e){
+    if(!e||typeof e.fn!=='function')return false;
+    if(!e.validator)return true;
+    try{return !!e.validator();}catch(_){return false;}
+  }
+  function prune(){st=st.filter(valid);}
+  var api={
+    push:function(id,fn,validator){
+      api.remove(id);
+      st.push({id:id,fn:fn,validator:normValidator(fn,validator)});
+    },
+    ensure:function(id,fn,validator){
+      for(var i=0;i<st.length;i++){
+        if(st[i].id===id){
+          st[i].fn=fn;
+          var v=normValidator(fn,validator);
+          if(v)st[i].validator=v;
+          return false;
+        }
+      }
+      st.push({id:id,fn:fn,validator:normValidator(fn,validator)});
+      return true;
+    },
+    remove:function(id){st=st.filter(function(e){return e.id!==id;});},
+    clear:function(id){
+      if(id===undefined||id===null)st=[];
+      else api.remove(id);
+    },
+    has:function(){prune();return st.length>0;},
+    pop:function(){
+      while(st.length){
+        var e=st.pop();
+        if(!valid(e))continue;
+        try{e.fn();}catch(_){}
+        return true;
+      }
+      return false;
+    },
+    ids:function(){prune();return st.map(function(e){return e.id;});}
+  };
+  return api;
+})();</script><style>#launchSplash{display:none!important}</style><script>try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('fxmt-theme-backup:')===0||k.indexOf('fxmt-account-backup:')===0){var o=k.slice(19);if(!localStorage.getItem(o))localStorage.setItem(o,localStorage.getItem(k))}}}catch(e){}</script>
 <style id="fxmt-android-safe-area">
   body { padding-top: env(safe-area-inset-top, 0px); }
   @keyframes fxmt-fade{from{opacity:0}to{opacity:1}}
@@ -388,7 +446,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     d.querySelector('.t').textContent = titleText;
     d.querySelector('.sub').innerHTML = subHtml;
     document.body.appendChild(d);
-    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-dl',function(){var b=d.querySelector('.hide')||d.querySelector('.later')||d.querySelector('.close')||d.querySelector('.cancel');if(b)b.click();else closeDl();});
+    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-dl',function(){var b=d.querySelector('.hide')||d.querySelector('.later')||d.querySelector('.close')||d.querySelector('.cancel');if(b)b.click();else closeDl();},function(){return d.isConnected;});
     return d;
   }
   function showReadyCard(version, path){
@@ -524,7 +582,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     var saveName = remote ? apkFileName(remote) : 'fxmt-update.apk';
     if (updatePlugin()) { startBgDownload(remote, info, apkUrls(remote, info), 0); return; }
     var upd = document.getElementById('fxmt-update');
-    if (upd) upd.remove();
+    if (upd) { if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-update'); upd.remove(); }
     closeDl();
     var state = dlState = { cancelled: false, path: null, listener: null };
     var d = updDir(document.createElement('div')); d.id = 'fxmt-dl';
@@ -539,6 +597,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     d.querySelector('.t').textContent = updT('downloading');
     d.querySelector('.cancel').textContent = updT('cancel');
     document.body.appendChild(d);
+    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-dl',function(){var b=d.querySelector('.hide')||d.querySelector('.later')||d.querySelector('.close')||d.querySelector('.cancel');if(b)b.click();else closeDl();},function(){return d.isConnected;});
     var bar = d.querySelector('.bar'), fill = d.querySelector('.fill'), pct = d.querySelector('.pct'),
         mb = d.querySelector('.mb'), title = d.querySelector('.t'),
         sub = d.querySelector('.sub'), row = d.querySelector('.row');
@@ -694,7 +753,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     d.querySelector('.later').textContent = updT('later');
     d.querySelector('.dl').textContent = updT('updateNow');
     document.body.appendChild(d);
-    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-update',function(){var b=d.querySelector('.later');if(b)b.click();});
+    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-update',function(){var b=d.querySelector('.later');if(b)b.click();},function(){return d.isConnected;});
     d.querySelector('.later').onclick = function(){
       if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-update');
       d.classList.add('closing');
@@ -768,36 +827,32 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     t.classList.add('show');
     setTimeout(function(){ t.classList.remove('show'); }, 2000);
   }
-  // Every platform back position: auth views, wizard, legal, menus,
-  // drawer/sub-views, wallet/market/deposit/withdraw/transfer layers.
-  // The platform owns a complete one-step back system driven by popstate
-  // (handleMobileBackNavigation); Capacitor's backButton does not fire
-  // popstate, so delegate to it instead of reimplementing a partial copy.
-  function hasOpenLayer(){
-    var sel = '.auth-view.is-visible, #authSuccess.is-visible, .is-open, ' +
-      '#authWizard:not([hidden]), #referralRewardsLayer:not([hidden]), ' +
-      '#syncSimulationLayer:not([hidden]), #termsLegalOverlay:not([hidden]), ' +
-      '#privacyLegalOverlay:not([hidden]), #fxmtInstallGuide:not([hidden]), ' +
-      '#notificationPopover:not([hidden]), #identityVerificationLayer:not([hidden]), ' +
-      '#referralHelpModal:not([hidden]), #syncLogModal:not([hidden]), #depositTxidHelpLayer:not([hidden])';
-    var els = document.querySelectorAll(sel);
-    for (var i = 0; i < els.length; i++) { if (visible(els[i])) return true; }
-    return false;
-  }
+  // Unified back stack only: the platform registers every open layer
+  // (auth, wizard, legal, menus, wallet/deposit/withdraw/transfer,
+  // bell, sessions, chart windows, ...) and pop() drops stale entries,
+  // returning true only when the live top layer handled the press.
+  // No fixed selector list and no special cases here. The offline
+  // capsule is deliberately never registered, so it cannot swallow
+  // a back press. Any real interaction cancels a pending root-exit.
+  ['pointerdown','touchstart','keydown','input'].forEach(function(ev){
+    document.addEventListener(ev, function(){ lastRootPress = 0; }, true);
+  });
   App.addListener('backButton', function(){
     var lock = document.getElementById('fxmtAppLockOverlay');
     if (lock && !lock.hidden) { lastRootPress = 0; return; }
-    if (window.__fxmtBackStack && window.__fxmtBackStack.has()) { lastRootPress = 0; window.__fxmtBackStack.pop(); return; }
-    var centerPage = document.getElementById('fxmt-center');
-    if (centerPage) {
-      var openItem = centerPage.querySelector('.item .detail');
-      if (openItem) { var it = openItem.closest('.item'); if (it) { it.click(); lastRootPress = 0; return; } }
-      centerPage.remove(); lastRootPress = 0; return;
-    }
-    if (hasOpenLayer()) { lastRootPress = 0; window.history.back(); return; }
-    var active = document.querySelector('.nav-item.is-active, [data-nav][aria-current="page"]');
+    var handled = false;
+    try {
+      handled = !!(window.__fxmtBackStack && window.__fxmtBackStack.pop());
+    } catch (e) { handled = false; }
+    if (handled) { lastRootPress = 0; return; }
     var home = document.querySelector('[data-nav="Home"]');
-    if (home && visible(home) && active && active !== home) {
+    var active = document.querySelector('.nav-item.is-active, [data-nav][aria-current="page"]');
+    var atHome = !!(home && visible(home) && active === home);
+    var loggedIn = false;
+    try { loggedIn = !!localStorage.getItem('fxmt-current-user-v1'); } catch (e) {}
+    var atWelcome = !loggedIn && !(home && visible(home));
+    if (!atHome && !atWelcome) {
+      // Non-root screen with no registered layer: one platform step.
       lastRootPress = 0; window.history.back(); return;
     }
     // Root (welcome or Home): exit only on a second press within 2s.
@@ -830,6 +885,25 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     };
   }
   function loggedIn(){ var u = currentUser(); return !!(u.id || u.username || u.email); }
+  // Unified bell: the new platform defines window.__fxmtBellUnified and
+  // html[data-fxmt-bell-unified="2"] and fetches/counts/marks-read
+  // itself. When present this injection must not fetch getNotifications,
+  // add to its badge count, intercept the bell click, or open the old
+  // Arabic #fxmt-center; the fallback below runs only without it.
+  function bellUnified(){
+    try { return window.__fxmtBellUnified || null; } catch (e) { return null; }
+  }
+  function bellIsUnified(){
+    try {
+      return !!bellUnified() ||
+        document.documentElement.getAttribute('data-fxmt-bell-unified') === '2';
+    } catch (e) { return false; }
+  }
+  function bellUnifiedRefresh(){
+    var u = bellUnified();
+    if (u && u.refresh) { try { u.refresh(); } catch (e) {} return true; }
+    return false;
+  }
   function toast(msg){
     var t = document.getElementById('fxmt-exit-toast');
     if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; document.body.appendChild(t); }
@@ -990,7 +1064,11 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     // No in-app toast: external system notification + bell only.
     showSystemNotification(n);
     // Server stored it in the bell before sending; refresh shortly.
-    setTimeout(function(){ fetchBell(); }, 1500);
+    // Unified platform bell refreshes itself; fallback fetches its own.
+    setTimeout(function(){
+      if (bellIsUnified()) bellUnifiedRefresh();
+      else fetchBell();
+    }, 1500);
   });
   if (Local && Local.addListener) {
     Local.addListener('localNotificationActionPerformed', function(ev){
@@ -1134,7 +1212,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
   function openAdminPush(){
     adminStyles();
     var old = document.getElementById('fxmt-admin-push');
-    if (old) old.remove();
+    if (old) { if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-admin-push'); old.remove(); }
     var wrap = document.createElement('div'); wrap.id = 'fxmt-admin-push';
     wrap.innerHTML = '<div class="card"><h2>إرسال إشعار</h2>' +
       '<label>العنوان</label><input id="fxmtApTitle" value="FXMT Global 🔔">' +
@@ -1149,7 +1227,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
       '<button type="button" class="send" id="fxmtApSend">إرسال الآن</button>' +
       '<button type="button" class="cancel" id="fxmtApCancel">إلغاء</button></div>';
     document.body.appendChild(wrap);
-    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-admin-push',function adminBack(){var b=wrap.querySelector('#fxmtApSend');if(b&&b.disabled){if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-admin-push',adminBack);return;}var c=wrap.querySelector('#fxmtApCancel');if(c)c.click();});
+    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-admin-push',function adminBack(){var b=wrap.querySelector('#fxmtApSend');if(b&&b.disabled){if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-admin-push',adminBack,function(){return wrap.isConnected;});return;}var c=wrap.querySelector('#fxmtApCancel');if(c)c.click();},function(){return wrap.isConnected;});
     var target = 'all';
     var allBtn = wrap.querySelector('#fxmtApAll'), someBtn = wrap.querySelector('#fxmtApSome');
     var usersWrap = wrap.querySelector('#fxmtApUsersWrap');
@@ -1217,7 +1295,22 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
   // platform item classes, and add server unread to the badge count.
   var bellItems = [], bellUnread = 0, bellUser = '', bellFetching = false,
       platformUnread = 0, lastBadgeText = null, bellApplying = false,
-      bellMarkTimer = null;
+      bellMarkTimer = null, bellUnifiedCleaned = false;
+  // If the unified interface appears after fallback pieces were added,
+  // remove them once so there is exactly one bell source/count/center.
+  function cleanupUnifiedBell(){
+    if (!bellIsUnified() || bellUnifiedCleaned) return bellIsUnified();
+    bellUnifiedCleaned = true;
+    if (window.__fxmtBackStack) window.__fxmtBackStack.remove('fxmt-center');
+    var center = document.getElementById('fxmt-center');
+    if (center) center.remove();
+    var row = document.getElementById('fxmtCenterRow');
+    if (row) row.remove();
+    var ours = document.querySelectorAll('.fxmt-server-notif');
+    for (var i = 0; i < ours.length; i++) ours[i].remove();
+    bellItems = []; bellUnread = 0; centerOpenId = '';
+    return true;
+  }
   function bellEsc(s){
     return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -1273,6 +1366,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
       '<span class="account-notification-unread" aria-hidden="true"></span></button>';
   }
   function renderBell(){
+    if (bellIsUnified()) return;
     bellStyles();
     var list = document.getElementById('notificationList');
     if (!list) return;
@@ -1301,6 +1395,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     } catch (e) { return String(total); }
   }
   function applyBadge(){
+    if (bellIsUnified()) return;
     var badge = document.getElementById('notificationBadge');
     if (!badge) return;
     var total = platformUnread + bellUnread;
@@ -1332,7 +1427,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
   // after any mutation that was not ours.
   var bellReconcileQueued = false;
   function reconcileBell(){
-    if (bellApplying || bellReconcileQueued) return;
+    if (bellIsUnified() || bellApplying || bellReconcileQueued) return;
     bellReconcileQueued = true;
     setTimeout(function(){
       bellReconcileQueued = false;
@@ -1359,6 +1454,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     }, 0);
   }
   function observeBell(){
+    if (bellIsUnified()) return;
     var list = document.getElementById('notificationList');
     var badge = document.getElementById('notificationBadge');
     if (!list || !badge || list.__fxmtBellObserved) return;
@@ -1381,6 +1477,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     return body;
   }
   function fetchBell(){
+    if (cleanupUnifiedBell()) return Promise.resolve();
     if (!loggedIn() || bellFetching) return Promise.resolve();
     var u = currentUser();
     var who = String(u.username || u.email || u.id || '').toLowerCase();
@@ -1402,7 +1499,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
       .catch(function(){ bellFetching = false; });
   }
   function markBellRead(ids){
-    if (!loggedIn() || !bellUnread) return;
+    if (bellIsUnified() || !loggedIn() || !bellUnread) return;
     var changed = false;
     bellItems.forEach(function(n){
       if (!n.read && (!ids || ids.indexOf(n.id) >= 0)) { n.read = true; changed = true; try{var r=JSON.parse(localStorage.getItem('fxmt-read-ids')||'[]'); if(r.indexOf(n.id)<0)r.push(n.id); localStorage.setItem('fxmt-read-ids',JSON.stringify(r.slice(-200)))}catch(e){} }
@@ -1494,8 +1591,13 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
 
   var SHOW_MORE_I18N = {ar:'عرض المزيد',en:'Show more',fr:'Afficher plus',es:'Mostrar más',de:'Mehr anzeigen',tr:'Daha fazla göster',pt:'Mostrar mais',ru:'Показать ещё',zh:'显示更多',ja:'もっと見る',hi:'और दिखाएँ'};
   function openSessionsPage(){
-    window.__fxmtDevicesReturnToBell = true;
     closeNotificationCenter();
+    if (window.__fxmtOpenActiveDevices) {
+      try {
+        window.__fxmtOpenActiveDevices(null, { returnToBell: true });
+        return;
+      } catch (e) {}
+    }
     var nav = document.querySelector('[data-nav="Account"]');
     if (nav) nav.click();
     setTimeout(function(){
@@ -1593,6 +1695,14 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     centerOpenId = '';
   }
   function openNotificationCenter(eventId, data){
+    if (cleanupUnifiedBell()) {
+      bellUnifiedRefresh();
+      var unifiedBellBtn = document.getElementById('notificationButton');
+      if (unifiedBellBtn &&
+          unifiedBellBtn.getAttribute('aria-expanded') !== 'true')
+        unifiedBellBtn.click();
+      return;
+    }
     // Close the platform bell panel first so the center opens on top.
     var pop = document.getElementById('notificationPopover');
     if (pop && !pop.hidden) pop.hidden = true;
@@ -1625,7 +1735,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
         }
       });
     }
-    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-center',function centerBack(){if(centerOpenId){centerOpenId='';renderCenter();if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-center',centerBack);}else closeNotificationCenter();});
+    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-center',function centerBack(){if(centerOpenId){centerOpenId='';renderCenter();if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-center',centerBack,function(){return box.isConnected;});}else closeNotificationCenter();},function(){return box.isConnected;});
     centerFilter = 'all';
     centerOpenId = eventId ? String(eventId) : '';
     renderCenter();
@@ -1642,6 +1752,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     });
   }
   function addCenterRow(){
+    if (cleanupUnifiedBell()) return;
     var existing = document.getElementById('fxmtCenterRow');
     if (existing) {
       insertAccountRow(existing, accountAnchor());
@@ -1661,6 +1772,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     updateCenterBadge();
   }
   function updateCenterBadge(){
+    if (bellIsUnified()) return;
     var b = document.getElementById('fxmtCenterBadge');
     if (!b) return;
     b.hidden = !bellUnread;
@@ -1674,6 +1786,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
   // short delay so unread dots are visible first; «قراءة الكل» and
   // tapping an item mark read immediately.
   document.addEventListener('click', function(e){
+    if (bellIsUnified()) { cleanupUnifiedBell(); return; }
     if (!e.target || !e.target.closest) return;
     if (e.target.closest('#notificationButton')) {
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); fetchBell(); openNotificationCenter(null,null);
@@ -1685,6 +1798,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     }
   }, true);
   setInterval(function(){
+    if (bellIsUnified()) { cleanupUnifiedBell(); return; }
     if (loggedIn()) fetchBell();
     else if (bellItems.length || bellUnread) {
       bellItems = []; bellUnread = 0; bellUser = '';
@@ -1696,7 +1810,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
     if (ensuringRows) return;
     ensuringRows = true;
     try {
-      // Order after «تحميل التطبيق»: center, notifications toggle, admin send.
+      // Order after «تحميل التطبيق»: center (fallback only), toggle, admin.
       try { addCenterRow(); } catch (e) {}
       try { addSettingsRow(); } catch (e) {}
       try { addAdminRow(); } catch (e) {}
@@ -1712,7 +1826,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
       var rowTimer = null;
       new MutationObserver(function(){
         if (ensuringRows) return;
-        if (document.getElementById('fxmtCenterRow') &&
+        if ((bellIsUnified() || document.getElementById('fxmtCenterRow')) &&
             document.getElementById('fxmtPushToggle') &&
             (!isAdminDevice() || document.getElementById('fxmtAdminPushRow'))) return;
         clearTimeout(rowTimer);
@@ -1734,7 +1848,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
   function heartbeat(){
     ensureAccountRows();
     ensurePermissionAndRegister();
-    if (loggedIn()) {
+    if (loggedIn() && !bellIsUnified()) {
       var bellWho = String(currentUser().username || currentUser().email || currentUser().id || '').toLowerCase();
       if (bellWho && bellWho !== bellUser) fetchBell();
     }
@@ -1798,7 +1912,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
   }
   function showChooser(input){
     var old = document.getElementById('fxmt-photo');
-    if (old) old.remove();
+    if (old) { if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-photo'); old.remove(); }
     var wrap = document.createElement('div');
     wrap.id = 'fxmt-photo';
     wrap.innerHTML =
@@ -1810,7 +1924,7 @@ const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=win
       '<button type="button" class="cancel">إلغاء</button>' +
       '</div>';
     document.body.appendChild(wrap);
-    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-photo',function(){var c=wrap.querySelector('.cancel');if(c)c.click();});
+    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-photo',function(){var c=wrap.querySelector('.cancel');if(c)c.click();},function(){return wrap.isConnected;});
     wrap.addEventListener('click', function(e){ if (e.target === wrap){ if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-photo'); wrap.remove(); } });
     wrap.querySelector('.cancel').onclick = function(){ if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-photo'); wrap.remove(); };
     wrap.querySelector('.gal').onclick = function(){ if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-photo'); wrap.remove(); input.click(); };
@@ -1891,6 +2005,7 @@ html:not([data-assets-theme="light"]) #fxmt-app-offline{background:rgba(31,36,48
   var TEXT={ar:"لا يتوفر الإنترنت",en:"No internet connection",fr:"Pas de connexion Internet",es:"Sin conexión a Internet",de:"Keine Internetverbindung",tr:"İnternet bağlantısı yok",pt:"Sem conexão com a Internet",ru:"Нет подключения к интернету",zh:"无互联网连接",ja:"インターネット接続がありません",hi:"इंटरनेट कनेक्शन नहीं है"};
   var offline=(typeof navigator!=="undefined"&&navigator.onLine===false),known=true,pendingNav=null,bar=null,barText=null;
   function lang(){var l="";try{l=localStorage.getItem("fxmt-lang-choice")||localStorage.getItem("fxmt-wallet-language")||"";}catch(e){}l=(l||document.documentElement.lang||navigator.language||"en").slice(0,2).toLowerCase();return TEXT[l]?l:"en";}
+  // Deliberately not registered in __fxmtBackStack: back passes through.
   function ensure(){if(bar&&document.contains(bar))return bar;bar=document.createElement("div");bar.id="fxmt-app-offline";bar.setAttribute("role","alert");var sp=document.createElement("span");sp.className="fxmt-load-spin";sp.setAttribute("aria-hidden","true");barText=document.createElement("span");bar.appendChild(sp);bar.appendChild(barText);(document.body||document.documentElement).appendChild(bar);return bar;}
   function render(){var b=ensure();if(barText)barText.textContent=TEXT[lang()];b.classList.toggle("on",offline);try{document.documentElement.classList.toggle("fxmt-is-offline",offline);}catch(e){}}
   function setOffline(v){var was=offline;offline=!!v;known=true;render();if(was&&!offline&&pendingNav){var el=pendingNav;pendingNav=null;if(document.contains(el))setTimeout(function(){el.click();},30);}if(offline)pendingNav=null;}
