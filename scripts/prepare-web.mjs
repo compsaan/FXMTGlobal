@@ -88,7 +88,7 @@ const startup = `
     var iv=setInterval(function(){try{var u=localStorage.getItem('fxmt-current-user-v1');var w=document.body&&document.body.innerText.indexOf('إنشاء حساب')>-1;if(!u||!w){clearInterval(iv);hide()}}catch(e){clearInterval(iv);hide()}},300); setTimeout(function(){clearInterval(iv);hide()},5000);
   })();
 </script>`;
-const inject = `<style>#launchSplash{display:none!important}</style><script>try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('fxmt-theme-backup:')===0||k.indexOf('fxmt-account-backup:')===0){var o=k.slice(19);if(!localStorage.getItem(o))localStorage.setItem(o,localStorage.getItem(k))}}}catch(e){}</script>
+const inject = `<script id="fxmt-back-stack-registry">window.__fxmtBackStack=window.__fxmtBackStack||(function(){var st=[];return{push:function(id,fn){this.remove(id);st.push({id:id,fn:fn});},remove:function(id){st=st.filter(function(e){return e.id!==id;});},has:function(){return st.length>0;},pop:function(){var e=st.pop();if(e){try{e.fn();}catch(_){}}return !!e;},ids:function(){return st.map(function(e){return e.id;});}};})();</script><style>#launchSplash{display:none!important}</style><script>try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf('fxmt-theme-backup:')===0||k.indexOf('fxmt-account-backup:')===0){var o=k.slice(19);if(!localStorage.getItem(o))localStorage.setItem(o,localStorage.getItem(k))}}}catch(e){}</script>
 <style id="fxmt-android-safe-area">
   body { padding-top: env(safe-area-inset-top, 0px); }
   @keyframes fxmt-fade{from{opacity:0}to{opacity:1}}
@@ -351,6 +351,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
   var dlState = null;
   function fmtMb(n){ return (n / 1048576).toFixed(2) + ' MB'; }
   function closeDl(){
+    if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-dl');
     var d = document.getElementById('fxmt-dl');
     if (!d) return;
     d.classList.add('closing');
@@ -376,7 +377,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
   function dlCard(titleText, subHtml){
     closeDl();
     var upd = document.getElementById('fxmt-update');
-    if (upd) upd.remove();
+    if (upd) { if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-update'); upd.remove(); }
     var d = updDir(document.createElement('div')); d.id = 'fxmt-dl';
     d.innerHTML = '<div class="card">' +
       '<div class="head"><div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
@@ -387,6 +388,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
     d.querySelector('.t').textContent = titleText;
     d.querySelector('.sub').innerHTML = subHtml;
     document.body.appendChild(d);
+    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-dl',function(){var b=d.querySelector('.hide')||d.querySelector('.later')||d.querySelector('.close')||d.querySelector('.cancel');if(b)b.click();else closeDl();});
     return d;
   }
   function showReadyCard(version, path){
@@ -692,7 +694,9 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
     d.querySelector('.later').textContent = updT('later');
     d.querySelector('.dl').textContent = updT('updateNow');
     document.body.appendChild(d);
+    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-update',function(){var b=d.querySelector('.later');if(b)b.click();});
     d.querySelector('.later').onclick = function(){
+      if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-update');
       d.classList.add('closing');
       setTimeout(function(){ d.remove(); }, 230);
     };
@@ -762,15 +766,23 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
     var sel = '.auth-view.is-visible, #authSuccess.is-visible, .is-open, ' +
       '#authWizard:not([hidden]), #referralRewardsLayer:not([hidden]), ' +
       '#syncSimulationLayer:not([hidden]), #termsLegalOverlay:not([hidden]), ' +
-      '#privacyLegalOverlay:not([hidden])';
+      '#privacyLegalOverlay:not([hidden]), #fxmtInstallGuide:not([hidden]), ' +
+      '#notificationPopover:not([hidden]), #identityVerificationLayer:not([hidden]), ' +
+      '#referralHelpModal:not([hidden]), #syncLogModal:not([hidden]), #depositTxidHelpLayer:not([hidden])';
     var els = document.querySelectorAll(sel);
     for (var i = 0; i < els.length; i++) { if (visible(els[i])) return true; }
     return false;
   }
   App.addListener('backButton', function(){
-    // App-injected notification centre is not a platform layer.
+    var lock = document.getElementById('fxmtAppLockOverlay');
+    if (lock && !lock.hidden) { lastRootPress = 0; return; }
+    if (window.__fxmtBackStack && window.__fxmtBackStack.has()) { lastRootPress = 0; window.__fxmtBackStack.pop(); return; }
     var centerPage = document.getElementById('fxmt-center');
-    if (centerPage) { centerPage.remove(); lastRootPress = 0; return; }
+    if (centerPage) {
+      var openItem = centerPage.querySelector('.item .detail');
+      if (openItem) { var it = openItem.closest('.item'); if (it) { it.click(); lastRootPress = 0; return; } }
+      centerPage.remove(); lastRootPress = 0; return;
+    }
     if (hasOpenLayer()) { lastRootPress = 0; window.history.back(); return; }
     var active = document.querySelector('.nav-item.is-active, [data-nav][aria-current="page"]');
     var home = document.querySelector('[data-nav="Home"]');
@@ -1126,14 +1138,15 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
       '<button type="button" class="send" id="fxmtApSend">إرسال الآن</button>' +
       '<button type="button" class="cancel" id="fxmtApCancel">إلغاء</button></div>';
     document.body.appendChild(wrap);
+    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-admin-push',function adminBack(){var b=wrap.querySelector('#fxmtApSend');if(b&&b.disabled){if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-admin-push',adminBack);return;}var c=wrap.querySelector('#fxmtApCancel');if(c)c.click();});
     var target = 'all';
     var allBtn = wrap.querySelector('#fxmtApAll'), someBtn = wrap.querySelector('#fxmtApSome');
     var usersWrap = wrap.querySelector('#fxmtApUsersWrap');
     allBtn.onclick = function(){ target = 'all'; allBtn.classList.add('on'); someBtn.classList.remove('on'); usersWrap.style.display = 'none'; };
     someBtn.onclick = function(){ target = 'some'; someBtn.classList.add('on'); allBtn.classList.remove('on'); usersWrap.style.display = ''; };
     wrap.querySelector('#fxmtApSecret').value = lsGet(ADMIN_SECRET_KEY);
-    wrap.querySelector('#fxmtApCancel').onclick = function(){ wrap.remove(); };
-    wrap.addEventListener('click', function(e){ if (e.target === wrap) wrap.remove(); });
+    wrap.querySelector('#fxmtApCancel').onclick = function(){ if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-admin-push'); wrap.remove(); };
+    wrap.addEventListener('click', function(e){ if (e.target === wrap){ if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-admin-push'); wrap.remove(); } });
     var sendBtn = wrap.querySelector('#fxmtApSend');
     sendBtn.onclick = function(){
       var title = wrap.querySelector('#fxmtApTitle').value.trim() || 'FXMT Global';
@@ -1151,6 +1164,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
         .then(function(res){
           if (res && res.success) {
             lsSet(ADMIN_SECRET_KEY, secret);
+            if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-admin-push');
             wrap.remove();
             toast('تم إرسال الإشعار إلى ' + (res.sent || 0) + ' جهاز ✅');
           } else if (res && res.error === 'unauthorized') {
@@ -1469,6 +1483,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
 
   var SHOW_MORE_I18N = {ar:'عرض المزيد',en:'Show more',fr:'Afficher plus',es:'Mostrar más',de:'Mehr anzeigen',tr:'Daha fazla göster',pt:'Mostrar mais',ru:'Показать ещё',zh:'显示更多',ja:'もっと見る',hi:'और दिखाएँ'};
   function openSessionsPage(){
+    window.__fxmtDevicesReturnToBell = true;
     closeNotificationCenter();
     var nav = document.querySelector('[data-nav="Account"]');
     if (nav) nav.click();
@@ -1561,6 +1576,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
     box.innerHTML = html + '</div></div>';
   }
   function closeNotificationCenter(){
+    if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-center');
     var box = document.getElementById('fxmt-center');
     if (box) box.remove();
     centerOpenId = '';
@@ -1598,6 +1614,7 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
         }
       });
     }
+    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-center',function centerBack(){if(centerOpenId){centerOpenId='';renderCenter();if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-center',centerBack);}else closeNotificationCenter();});
     centerFilter = 'all';
     centerOpenId = eventId ? String(eventId) : '';
     renderCenter();
@@ -1782,10 +1799,11 @@ const inject = `<style>#launchSplash{display:none!important}</style><script>try{
       '<button type="button" class="cancel">إلغاء</button>' +
       '</div>';
     document.body.appendChild(wrap);
-    wrap.addEventListener('click', function(e){ if (e.target === wrap) wrap.remove(); });
-    wrap.querySelector('.cancel').onclick = function(){ wrap.remove(); };
-    wrap.querySelector('.gal').onclick = function(){ wrap.remove(); input.click(); };
-    wrap.querySelector('.cam').onclick = function(){ wrap.remove(); takePhoto(input); };
+    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-photo',function(){var c=wrap.querySelector('.cancel');if(c)c.click();});
+    wrap.addEventListener('click', function(e){ if (e.target === wrap){ if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-photo'); wrap.remove(); } });
+    wrap.querySelector('.cancel').onclick = function(){ if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-photo'); wrap.remove(); };
+    wrap.querySelector('.gal').onclick = function(){ if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-photo'); wrap.remove(); input.click(); };
+    wrap.querySelector('.cam').onclick = function(){ if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-photo'); wrap.remove(); takePhoto(input); };
   }
   // Verification labels would otherwise open the gallery only (the file
   // inputs have no capture attribute); offer camera or gallery instead.
