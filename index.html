@@ -15181,6 +15181,39 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       .fxmt-google-dialog-submit .google-continue-spinner[hidden] { display: none !important; }
       #welcomeScreen .welcome-google.is-busy .welcome-google-icon,
       #welcomeScreen .welcome-google.is-busy .welcome-google-label { visibility: hidden; }
+      /* Original approved look stays visible; Google's own button sits
+         transparently on top of it at the exact same size, so the tap
+         reaches Google's button and the account chooser opens directly,
+         while the appearance is unchanged (small icon, centred label,
+         white in light mode, platform violet in dark mode). The GIS
+         "large" button is 40px tall, scaled uniformly to the 47px slot. */
+      #welcomeScreen .welcome-google-slot {
+        position: relative;
+        width: 100%;
+      }
+      #welcomeScreen .welcome-google-slot .welcome-google { width: 100%; }
+      #welcomeScreen .welcome-google-slot:focus-within .welcome-google {
+        outline: 2px solid rgba(96, 165, 250, .75);
+        outline-offset: 2px;
+      }
+      #welcomeScreen .welcome-google-official {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        opacity: .001;
+        z-index: 2;
+      }
+      #welcomeScreen .welcome-google-official[hidden],
+      #welcomeScreen .welcome-action.welcome-google[hidden] { display: none !important; }
+      #welcomeScreen .welcome-google-official-inner {
+        flex: none;
+        line-height: 0;
+        transform-origin: center center;
+      }
+      /* While busy, taps stop at the layer and the spinner on the
+         original-look button underneath shows through. */
+      #welcomeScreen .welcome-google-official.is-busy { pointer-events: none; }
       #welcomeScreen .welcome-google:disabled { cursor: wait; opacity: .8; }
       #welcomeScreen .google-continue-status {
         position: relative;
@@ -15457,11 +15490,16 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
                 <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
                  <span data-i18n="login">تسجيل الدخول</span>
               </button>
-              <button class="welcome-action welcome-google" id="googleContinueButton" type="button">
+              <div class="welcome-google-slot">
+                <button class="welcome-action welcome-google" id="googleContinueButton" type="button">
                 <span class="welcome-google-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.3-11.283-7.951l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.204 4.166-4.087 5.571.001-.001.002-.001.003-.002l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"/></svg></span>
                 <span class="welcome-google-label" id="googleContinueLabel">المتابعة باستخدام Google</span>
                 <span class="fxmt-load-spin google-continue-spinner" aria-hidden="true" hidden></span>
               </button>
+                <div class="welcome-google-official" id="googleOfficialButtonWrap" hidden>
+                  <div class="welcome-google-official-inner" id="googleOfficialButton"></div>
+                </div>
+              </div>
               <button class="welcome-action welcome-download" id="downloadAppButton" type="button">
                 <span class="download-brand-icon">
                   <span class="fxmt-brand-mark fxmt-brand-mark--tiny">
@@ -24988,6 +25026,8 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       const googleContinueButton = document.getElementById("googleContinueButton");
       const googleContinueLabel = document.getElementById("googleContinueLabel");
       const googleContinueStatus = document.getElementById("googleContinueStatus");
+      const googleOfficialWrap = document.getElementById("googleOfficialButtonWrap");
+      const googleOfficialInner = document.getElementById("googleOfficialButton");
       const googleCopy = {
         ar: { button: "المتابعة باستخدام Google", notConfigured: "تسجيل الدخول بـ Google غير مهيأ بعد. جرّب تسجيل الدخول أو إنشاء حساب.", loadFailed: "تعذّر تحميل تسجيل الدخول بـ Google. تحقق من الاتصال ثم أعد المحاولة.", generic: "تعذّر إكمال تسجيل الدخول بـ Google. أعد المحاولة.", network: "لا يوجد اتصال بالإنترنت. تحقق من الاتصال ثم أعد المحاولة.", invalidToken: "انتهت صلاحية جلسة Google. أعد المحاولة.", emailNotVerified: "بريد حساب Google غير موثّق. وثّقه في Google ثم أعد المحاولة.", referralInvalid: "رمز الدعوة غير صالح.", wrongPassword: "كلمة المرور غير صحيحة. أعد المحاولة.", wrongCode: "رمز المصادقة غير صحيح. أعد المحاولة.", passwordTitle: "ربط حساب Google", passwordText: "يوجد حساب FXMT بهذا البريد. أدخل كلمة مرور الحساب لربطه بـ Google وإكمال تسجيل الدخول.", passwordLabel: "كلمة مرور الحساب", twoTitle: "رمز المصادقة الثنائية", twoText: "أدخل الرمز المكوّن من 6 أرقام من تطبيق المصادقة لإكمال تسجيل الدخول.", codeLabel: "رمز تطبيق المصادقة", codeHint: "افتح تطبيق المصادقة وأدخل الرمز الحالي.", cont: "متابعة", cancel: "إلغاء", passwordRequired: "أدخل كلمة مرور الحساب.", codeRequired: "أدخل رمز المصادقة المكوّن من 6 أرقام.", fallbackTitle: "المتابعة باستخدام Google", fallbackText: "اختر حساب Google للمتابعة." },
         en: { button: "Continue with Google", notConfigured: "Google sign-in is not set up yet. Please log in or create an account instead.", loadFailed: "Could not load Google sign-in. Check your connection and try again.", generic: "Could not complete Google sign-in. Please try again.", network: "No internet connection. Check your connection and try again.", invalidToken: "Your Google session expired. Please try again.", emailNotVerified: "Your Google email is not verified. Verify it with Google and try again.", referralInvalid: "The invitation code is invalid.", wrongPassword: "Incorrect password. Please try again.", wrongCode: "Incorrect authenticator code. Please try again.", passwordTitle: "Link your Google account", passwordText: "An FXMT account already exists with this email. Enter its password to link Google and finish signing in.", passwordLabel: "Account password", twoTitle: "Two-factor code", twoText: "Enter the 6-digit code from your authenticator app to finish signing in.", codeLabel: "Authenticator code", codeHint: "Open your authenticator app and enter the current code.", cont: "Continue", cancel: "Cancel", passwordRequired: "Enter your account password.", codeRequired: "Enter the 6-digit authenticator code.", fallbackTitle: "Continue with Google", fallbackText: "Choose your Google account to continue." },
@@ -25009,6 +25049,9 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
       let googleGisInitializedFor = "";
       let googleDialog = null;
       let googleDialogSubmitting = false;
+      let googleOfficialReady = false;
+      let googleOfficialRenderKey = "";
+      let googleOfficialPreparing = null;
 
       function updateGoogleContinueLabel() {
         if (googleContinueLabel) googleContinueLabel.textContent = googleText().button;
@@ -25019,6 +25062,13 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
 
       function setGoogleBusy(isBusy) {
         googleBusy = isBusy;
+        if (googleOfficialWrap) {
+          googleOfficialWrap.classList.toggle("is-busy", isBusy);
+          const officialSpinner = googleOfficialWrap.querySelector(".google-continue-spinner");
+          if (officialSpinner) officialSpinner.hidden = !isBusy;
+          if (isBusy) googleOfficialWrap.setAttribute("aria-busy", "true");
+          else googleOfficialWrap.removeAttribute("aria-busy");
+        }
         if (!googleContinueButton) return;
         googleContinueButton.disabled = isBusy;
         googleContinueButton.classList.toggle("is-busy", isBusy);
@@ -25290,6 +25340,141 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         const firstField = overlay.querySelector("input, select");
         if (firstField) setTimeout(() => firstField.focus({ preventScroll: true }), 60);
       }
+      /* --- Google account chooser in the browser, original look kept ---
+         The GIS library is loaded and initialized as soon as the welcome
+         intro is shown. Google's own rendered button cannot be recoloured
+         (it lives in a closed Google frame), so it is layered
+         transparently over the original approved button at the exact same
+         size: the visible appearance is unchanged, and a single tap lands
+         on Google's button, opening the account chooser directly (no One
+         Tap prompt, no second dialog). Until that layer is ready, if GIS
+         fails, and inside the Android app (native picker, GIS never
+         loaded), the original button itself handles the tap as before.
+         The credential still goes through the same submitGoogleCredential
+         path, so referral code, existing account linking and 2FA behave
+         exactly as before. */
+      const googleGisLocales = {
+        ar: "ar", en: "en", fr: "fr", es: "es", de: "de", tr: "tr",
+        pt: "pt-PT", ru: "ru", zh: "zh-CN", ja: "ja", hi: "hi",
+      };
+      function googleGisLocale() {
+        return googleGisLocales[currentLanguage] || "en";
+      }
+      function googleWebClientId() {
+        /* Google OAuth Web client ID (public, not a secret). The platform
+           origin is an Authorized JavaScript origin for this client. */
+        return String(window.FXMT_GOOGLE_WEB_CLIENT_ID || "460572917731-qacb7pisso3l0hu6dmq34c0i3beu9pvt.apps.googleusercontent.com").trim();
+      }
+      function isNativeGoogleApp() {
+        return typeof window.FXMTNativeGoogleSignIn === "function" ||
+          Boolean(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" &&
+            window.Capacitor.isNativePlatform());
+      }
+      function ensureGoogleInitialized(clientId) {
+        if (googleGisInitializedFor === clientId) return;
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          ux_mode: "popup",
+          context: "use",
+          auto_select: false,
+          cancel_on_tap_outside: true,
+          itp_support: true,
+          callback: (response) => {
+            googleCredentialReceived = true;
+            closeGoogleDialog();
+            submitGoogleCredential(response?.credential || "");
+          },
+        });
+        googleGisInitializedFor = clientId;
+      }
+      function googleOfficialSize(slotWidth) {
+        /* GIS "large" is 40px tall; welcome buttons are 47px. Scale the
+           whole official button uniformly so its outer size matches the
+           neighbouring welcome buttons exactly. */
+        const width = Math.max(200, Math.min(400, Math.ceil(slotWidth / (47 / 40))));
+        const scale = slotWidth / width;
+        return { renderWidth: width, scale, height: 40 * scale };
+      }
+      function renderGoogleOfficialButton() {
+        if (!googleOfficialWrap || !googleOfficialInner || !window.google?.accounts?.id) return false;
+        const slotWidth = Math.round(googleContinueButton?.getBoundingClientRect().width || 0);
+        if (!slotWidth) return false;
+        const theme = document.documentElement.getAttribute("data-assets-theme") === "light" ? "outline" : "filled_black";
+        const locale = googleGisLocale();
+        const { renderWidth, scale } = googleOfficialSize(slotWidth);
+        const renderKey = [theme, locale, renderWidth].join("|");
+        if (googleOfficialReady && renderKey === googleOfficialRenderKey) return true;
+        googleOfficialInner.innerHTML = "";
+        googleOfficialInner.style.width = renderWidth + "px";
+        googleOfficialInner.style.height = "40px";
+        googleOfficialInner.style.transform = "scale(" + scale + ")";
+        try {
+          window.google.accounts.id.renderButton(googleOfficialInner, {
+            type: "standard",
+            theme,
+            size: "large",
+            text: "continue_with",
+            shape: "pill",
+            logo_alignment: "left",
+            width: renderWidth,
+            locale,
+            click_listener: () => {
+              /* The chooser opens from this same tap; just prepare state.
+                 No busy spinner here: closing the chooser has no callback,
+                 so a spinner would stick. It starts when the credential
+                 arrives, in submitGoogleCredential. */
+              if (googleBusy) return;
+              setGoogleStatus("");
+              googleCredentialReceived = false;
+              googleReferralCode();
+            },
+          });
+        } catch (error) {
+          googleOfficialReady = false;
+          googleOfficialRenderKey = "";
+          return false;
+        }
+        if (!googleOfficialInner.firstChild) {
+          googleOfficialReady = false;
+          googleOfficialRenderKey = "";
+          return false;
+        }
+        googleOfficialRenderKey = renderKey;
+        googleOfficialReady = true;
+        googleOfficialWrap.hidden = false;
+        /* The original-look button stays visible underneath; keyboard and
+           screen-reader focus go to Google's button in the layer above. */
+        if (googleContinueButton) {
+          googleContinueButton.tabIndex = -1;
+          googleContinueButton.setAttribute("aria-hidden", "true");
+        }
+        return true;
+      }
+      function isWelcomeIntroShown() {
+        return Boolean(welcomeScreen) && !welcomeScreen.classList.contains("is-hidden") &&
+          !welcomeScreen.classList.contains("auth-mode");
+      }
+      function prepareGoogleOfficialButton() {
+        if (isNativeGoogleApp() || !isWelcomeIntroShown()) return Promise.resolve(false);
+        const clientId = googleWebClientId();
+        if (!/\.apps\.googleusercontent\.com$/.test(clientId)) return Promise.resolve(false);
+        if (googleOfficialPreparing) return googleOfficialPreparing;
+        googleOfficialPreparing = (async () => {
+          try {
+            await loadGoogleIdentityServices();
+            if (isNativeGoogleApp() || !isWelcomeIntroShown()) return false;
+            ensureGoogleInitialized(clientId);
+            return renderGoogleOfficialButton();
+          } catch (error) {
+            /* Preload failure stays silent: the custom button remains and
+               tapping it retries with a visible error if it still fails. */
+            return false;
+          } finally {
+            googleOfficialPreparing = null;
+          }
+        })();
+        return googleOfficialPreparing;
+      }
       function loadGoogleIdentityServices() {
         if (window.google?.accounts?.id) return Promise.resolve();
         if (googleGisLoadPromise) return googleGisLoadPromise;
@@ -25318,10 +25503,10 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
             theme: document.documentElement.getAttribute("data-assets-theme") === "light" ? "outline" : "filled_black",
             size: "large",
             text: "continue_with",
-            shape: "rectangular",
+            shape: "pill",
             logo_alignment: "left",
             width: Math.min(320, Math.max(240, window.innerWidth - 90)),
-            locale: currentLanguage,
+            locale: googleGisLocale(),
           });
         } catch (error) {
           closeGoogleDialog();
@@ -25353,9 +25538,8 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           setGoogleStatus(googleText().notConfigured);
           return;
         }
-        /* Google OAuth Web client ID (public, not a secret). The platform
-           origin is an Authorized JavaScript origin for this client. */
-        const clientId = String(window.FXMT_GOOGLE_WEB_CLIENT_ID || "460572917731-qacb7pisso3l0hu6dmq34c0i3beu9pvt.apps.googleusercontent.com").trim();
+        if (googleOfficialReady) return;
+        const clientId = googleWebClientId();
         if (!/\.apps\.googleusercontent\.com$/.test(clientId)) {
           setGoogleStatus(googleText().notConfigured);
           return;
@@ -25375,22 +25559,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
           openGoogleGisFallback(clientId);
         };
         try {
-          if (googleGisInitializedFor !== clientId) {
-            window.google.accounts.id.initialize({
-              client_id: clientId,
-              ux_mode: "popup",
-              context: "use",
-              auto_select: false,
-              cancel_on_tap_outside: true,
-              itp_support: true,
-              callback: (response) => {
-                googleCredentialReceived = true;
-                closeGoogleDialog();
-                submitGoogleCredential(response?.credential || "");
-              },
-            });
-            googleGisInitializedFor = clientId;
-          }
+          ensureGoogleInitialized(clientId);
           window.google.accounts.id.prompt((notification) => {
             if (googleCredentialReceived) return;
             if (notification.isNotDisplayed() || notification.isSkippedMoment()) showFallback();
@@ -25401,6 +25570,30 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         }
       }
       if (googleContinueButton) googleContinueButton.addEventListener("click", startGoogleContinue);
+
+      /* Preload + initialize GIS and layer Google's button over the
+         original-look button as soon as
+         the welcome intro appears (browser only; never in the native app,
+         and not for a signed-in user whose welcome stays hidden). Theme or
+         language changes re-render it in place; returning to the welcome
+         intro (logout, session end, back from an auth view) prepares it. */
+      new MutationObserver(() => { if (isWelcomeIntroShown()) prepareGoogleOfficialButton(); })
+        .observe(welcomeScreen, { attributes: true, attributeFilter: ["class"] });
+      new MutationObserver(() => {
+        if (!isWelcomeIntroShown()) return;
+        if (googleOfficialReady) renderGoogleOfficialButton();
+        else prepareGoogleOfficialButton();
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-assets-theme", "lang"] });
+      let googleOfficialResizeTimer = null;
+      window.addEventListener("resize", () => {
+        if (!googleOfficialReady || !isWelcomeIntroShown()) return;
+        window.clearTimeout(googleOfficialResizeTimer);
+        googleOfficialResizeTimer = window.setTimeout(renderGoogleOfficialButton, 180);
+      });
+      let googleHasSavedSession = false;
+      try { googleHasSavedSession = Boolean(localStorage.getItem(authSessionStorageKey)); } catch (e) {}
+      if (!googleHasSavedSession) prepareGoogleOfficialButton();
+      window.setTimeout(() => { if (isWelcomeIntroShown()) prepareGoogleOfficialButton(); }, 1800);
 
       let deferredInstallPrompt = null;
       const installButtons = [
@@ -29044,18 +29237,36 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         depositLayer.classList.add("is-open");
         depositLayer.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
+        if (window.__fxmtBackStack) window.__fxmtBackStack.push("deposit-flow", fxmtDepositBackStep);
         pushMobileBackHistoryEntry();
         window.setTimeout(() => document.getElementById("depositCloseButton").focus(), 80);
       }
 
       function closeDepositTxidHelp(restoreFocus = true) {
+        if (window.__fxmtBackStack) window.__fxmtBackStack.remove("deposit-txid-help");
         if (depositTxidHelpLayer.hidden) return;
         depositTxidHelpLayer.hidden = true;
         depositTxidHelpButton.setAttribute("aria-expanded", "false");
         if (restoreFocus) depositTxidHelpButton.focus();
       }
 
+      function fxmtDepositBackStep() {
+        if (!depositLayer.classList.contains("is-open")) return;
+        const activeDepositPane = Number(document.querySelector("[data-deposit-pane]:not([hidden])")?.dataset.depositPane || 1);
+        if (activeDepositPane > 1 && activeDepositPane < 4) {
+          if (activeDepositPane === 3 && depositTimerInterval) {
+            window.clearInterval(depositTimerInterval);
+            depositTimerInterval = null;
+          }
+          setDepositStep(activeDepositPane - 1);
+          if (window.__fxmtBackStack) window.__fxmtBackStack.push("deposit-flow", fxmtDepositBackStep);
+        } else {
+          closeDepositFlow();
+        }
+      }
+
       function closeDepositFlow() {
+        if (window.__fxmtBackStack) window.__fxmtBackStack.remove("deposit-flow");
         closeDepositTxidHelp(false);
         depositLayer.classList.remove("is-open");
         depositLayer.setAttribute("aria-hidden", "true");
@@ -29329,6 +29540,7 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
 
       depositTxidHelpButton.addEventListener("click", () => {
         depositTxidHelpLayer.hidden = false;
+        if (window.__fxmtBackStack) window.__fxmtBackStack.push("deposit-txid-help", () => closeDepositTxidHelp(true));
         depositTxidHelpButton.setAttribute("aria-expanded", "true");
         depositTxidHelpCloseButton.focus();
       });
@@ -29572,11 +29784,24 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         withdrawLayer.classList.add("is-open");
         withdrawLayer.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
+        if (window.__fxmtBackStack) window.__fxmtBackStack.push("withdraw-flow", fxmtWithdrawBackStep);
         pushMobileBackHistoryEntry();
         window.setTimeout(() => document.getElementById("withdrawCloseButton").focus(), 80);
       }
 
+      function fxmtWithdrawBackStep() {
+        if (!withdrawLayer.classList.contains("is-open")) return;
+        const activeWithdrawPane = Number(document.querySelector("[data-withdraw-pane]:not([hidden])")?.dataset.withdrawPane || 1);
+        if (activeWithdrawPane > 1 && activeWithdrawPane < 5) {
+          setWithdrawStep(activeWithdrawPane - 1);
+          if (window.__fxmtBackStack) window.__fxmtBackStack.push("withdraw-flow", fxmtWithdrawBackStep);
+        } else {
+          closeWithdrawFlow();
+        }
+      }
+
       function closeWithdrawFlow({ goHome = false } = {}) {
+        if (window.__fxmtBackStack) window.__fxmtBackStack.remove("withdraw-flow");
         withdrawLayer.classList.remove("is-open");
         withdrawLayer.setAttribute("aria-hidden", "true");
         if (goHome) {
@@ -29926,11 +30151,24 @@ html[data-assets-theme="light"] #welcomeScreen #countryMenu .country-empty {
         transferLayer.classList.add("is-open");
         transferLayer.setAttribute("aria-hidden", "false");
         document.body.style.overflow = "hidden";
+        if (window.__fxmtBackStack) window.__fxmtBackStack.push("transfer-flow", fxmtTransferBackStep);
         pushMobileBackHistoryEntry();
         window.setTimeout(() => document.getElementById("transferCloseButton").focus(), 80);
       }
 
+      function fxmtTransferBackStep() {
+        if (!transferLayer.classList.contains("is-open")) return;
+        const activeTransferPane = Number(document.querySelector("[data-transfer-pane]:not([hidden])")?.dataset.transferPane || 1);
+        if (activeTransferPane > 1 && activeTransferPane < 4) {
+          setTransferStep(activeTransferPane - 1);
+          if (window.__fxmtBackStack) window.__fxmtBackStack.push("transfer-flow", fxmtTransferBackStep);
+        } else {
+          closeTransferFlow();
+        }
+      }
+
       function closeTransferFlow({ goHome = false } = {}) {
+        if (window.__fxmtBackStack) window.__fxmtBackStack.remove("transfer-flow");
         transferLayer.classList.remove("is-open");
         transferLayer.setAttribute("aria-hidden", "true");
         const returnToWalletDetails = transferReturnToWalletDetails;
