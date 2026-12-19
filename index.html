@@ -28988,7 +28988,7 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
       const accountNotificationIdentity = () =>
         String(currentUser?.username || "").trim().toLowerCase();
       const accountNotificationStripEmoji = (value) => String(value || "")
-        .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, "")
+        .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}\u{203C}\u{2049}\u{3030}\u{303D}\u{3297}\u{3299}\u{FE00}-\u{FE0F}\u{200D}\u{20E3}]/gu, "")
         .replace(/\s{2,}/g, " ").trim();
       const accountNotificationGeneralLabel = () => ({
         ar: "إشعار عام", en: "General notification", fr: "Notification générale",
@@ -45898,7 +45898,7 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
   #notificationPopover .notification-popover-actions{gap:14px!important;align-items:center!important}
   #notificationPopover .notification-read-all{padding:4px 0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#c99aff!important;font-size:12px!important;font-weight:650!important}
   #notificationPopover .notification-close{width:32px!important;height:32px!important;flex-basis:32px!important;border:0!important;border-radius:50%!important;background:rgba(183,92,255,.14)!important;color:#f3e8ff!important;box-shadow:none!important}
-  #notificationPopover .notification-filters{display:flex;gap:20px;overflow-x:auto;padding:8px 18px 0;scrollbar-width:none;border-bottom:1px solid rgba(218,139,255,.24)}
+  #notificationPopover .notification-filters{display:flex;flex:0 0 auto;flex-shrink:0;gap:20px;overflow-x:auto;overflow-y:hidden;padding:8px 18px 0;scrollbar-width:none;border-bottom:1px solid rgba(218,139,255,.24)}
   #notificationPopover .notification-filters::-webkit-scrollbar{display:none}
   #notificationPopover .notification-filter{flex:0 0 auto;padding:0 0 9px;border:0;border-bottom:2px solid transparent;background:transparent;color:#b9a3cf;font:inherit;font-size:12.5px;font-weight:650;cursor:pointer}
   #notificationPopover .notification-filter.is-active{border-bottom-color:#d18cff;color:#fff}
