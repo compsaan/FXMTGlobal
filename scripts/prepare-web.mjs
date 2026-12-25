@@ -490,7 +490,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     row.innerHTML = '<button class="ghost cancel"></button><button class="main hide"></button>';
     row.querySelector('.cancel').textContent = updT('cancel');
     row.querySelector('.hide').textContent = updT('background');
-    var timer = null, stopped = false;
+    var timer = null, stopped = false, statusFailures = 0;
     function stop(){ stopped = true; if (timer) clearInterval(timer); }
     row.querySelector('.hide').onclick = function(){ stop(); closeDl(); toast(updT('continues')); startReadyWatcher(); };
     row.querySelector('.cancel').onclick = function(){
@@ -498,9 +498,24 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
       UP.cancel().catch(function(){});
       closeDl(); toast(updT('cancelled'));
     };
+    function statusFailed(){
+      // v2.5.7: a failing status check used to be swallowed silently,
+      // leaving the card stuck on «connecting» forever. After a few
+      // consecutive failures, fall through to the next URL or show the
+      // clear download-error card (11 languages) with retry.
+      if (stopped) return;
+      statusFailures++;
+      if (statusFailures < 5) return;
+      stop();
+      if (urls && urlIndex + 1 < urls.length) {
+        startBgDownload(remote, info, urls, urlIndex + 1);
+      } else showBgError(remote, info);
+    }
     function poll(){
       UP.status().then(function(st){
-        if (stopped || !st) return;
+        if (stopped) return;
+        if (!st) { statusFailed(); return; }
+        statusFailures = 0;
         if (st.state === 'complete') {
           stop();
           if (st.valid && st.path) { closeDl(); showReadyCard(st.version || remote, st.path); }
@@ -524,7 +539,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
           } else { pct.textContent = fmtMb(done).replace(' MB',''); mb.textContent = fmtMb(done); }
         }
         if (st.state === 'paused') mb.textContent = updT('paused');
-      }).catch(function(){});
+      }).catch(function(){ statusFailed(); });
     }
     poll();
     timer = setInterval(poll, 900);
@@ -568,7 +583,11 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
         if (st.state === 'complete' && st.valid && st.path && newer(st.version, CURRENT)) {
           clearInterval(readyWatcher); readyWatcher = null;
           showReadyCard(st.version, st.path);
-        } else if (st.state === 'failed') { clearInterval(readyWatcher); readyWatcher = null; }
+        } else if (st.state === 'failed') {
+          clearInterval(readyWatcher); readyWatcher = null;
+          clearDlState();
+          if (st.version && newer(st.version, CURRENT)) showBgError(st.version, latestInfo);
+        }
       }).catch(function(){});
     }, 2500);
   }
@@ -582,6 +601,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
       }
       if (st.state === 'complete' && st.valid && st.path) showReadyCard(st.version, st.path);
       else if (st.state === 'running' || st.state === 'paused') { watchBgDownload(st.version, latestInfo); startReadyWatcher(); }
+      else if (st.state === 'failed') { clearDlState(); showBgError(st.version, latestInfo); }
     }).catch(function(){});
   }
   function startDownload(remote, info){
@@ -2905,17 +2925,61 @@ html = injectFxmtNativeGoogleBridge(html);
       'function saveDlState(){} function watchBgDownload(){} function startReadyWatcher(){}',
       'function showBgError(){} function browserDownload(u){ throw new Error("browser fallback hit: " + u); }',
       extractFn("startBgDownload"), extractFn("startDownload"),
-      'startDownload("2.5.7", { apkSize: 13226733 });'
+      'startDownload("2.5.8", { apkSize: 13226733 });'
     ].join("\n");
     const vm = await import("node:vm");
     vm.createContext(sandbox);
     vm.runInContext(code, sandbox);
     await new Promise(r => setTimeout(r, 50));
-    const expect = "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-final/FXMT-Global-2.5.7.apk";
+    const expect = "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-final/FXMT-Global-2.5.8.apk";
     if (!calls.length || calls[0].url !== expect) {
       throw new Error("Updater gate: tap simulation did not start background download with mirror URL, got " + JSON.stringify(calls));
     }
     console.log("updater tap gate OK: startDownload -> background download " + calls[0].url);
+    // Error-path gate (v2.5.7): download failure must surface the clear
+    // error card, never silence. Assert the status-failure path exists
+    // in the final html and simulate start() rejecting on every URL.
+    if (!html.includes("statusFailures >= 5") && !html.includes("statusFailures < 5")) {
+      throw new Error("Updater gate: status-failure error path missing from platform.html");
+    }
+    {
+      const errCalls = [];
+      const Cap2 = { Plugins: {
+        Filesystem: { downloadFile: () => Promise.resolve({}) },
+        FileOpener: { open: () => Promise.resolve({}) },
+        FxmtUpdate: {
+          cancel: () => Promise.resolve({}),
+          start: () => Promise.reject(new Error("mock download failure")),
+          status: () => Promise.resolve({ state: "failed" })
+        }
+      }};
+      const sandbox2 = {
+        Cap: Cap2, console, setInterval: () => 0, clearInterval: () => {},
+        setTimeout: () => 0, clearTimeout: () => {},
+        localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+        document: { getElementById: () => null, createElement: () => ({ style: {}, querySelector: () => null }), body: { appendChild: () => {} } },
+        window: {}, __errCalls: errCalls
+      };
+      sandbox2.window = sandbox2;
+      const code2 = [
+        'var APK = "https://compsaan.github.io/FXMTGlobal/download.html";',
+        'var CURRENT = ' + JSON.stringify(appVersion) + ';',
+        'var latestInfo = null;',
+        extractFn("apkFileName"), extractFn("isFinalVersion"), extractFn("apkUrls"),
+        extractFn("parts"), extractFn("newer"), extractFn("updatePlugin"),
+        'function saveDlState(){} function watchBgDownload(){} function startReadyWatcher(){}',
+        'function showBgError(v){ __errCalls.push(v); } function browserDownload(u){ throw new Error("browser fallback hit: " + u); }',
+        extractFn("startBgDownload"), extractFn("startDownload"),
+        'startDownload("2.5.8", { apkSize: 13226733 });'
+      ].join("\n");
+      vm.createContext(sandbox2);
+      vm.runInContext(code2, sandbox2);
+      await new Promise(r => setTimeout(r, 50));
+      if (!errCalls.length || errCalls[0] !== "2.5.8") {
+        throw new Error("Updater gate: download failure did not surface error card, got " + JSON.stringify(errCalls));
+      }
+      console.log("updater error gate OK: download failure -> clear error card");
+    }
   }
   console.log(`updater gate OK: ${goodCount} correct version regexes, validInfo simulation passed`);
 }
