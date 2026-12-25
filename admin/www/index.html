@@ -572,6 +572,14 @@
   <button class="ghost" id="modalCancel">إلغاء</button>
 </div></div>
 
+<div id="userPicker" class="hidden"><div class="sheet">
+<b>اختر المستخدمين (عندهم تطبيق/جهاز مسجل)</b>
+<input id="pickSearch" placeholder="ابحث باسم المستخدم…" style="margin:10px 0">
+<div id="pickList"><p class="hint">جارٍ الجلب…</p></div>
+<button class="primary" id="pickDone" type="button">تم</button>
+<button class="ghost" id="pickCancel" type="button">إلغاء</button>
+</div></div>
+
 <script>
 (function(){
   "use strict";
@@ -4765,9 +4773,7 @@
   } else if (secret) { markBioUnlocked(); showApp(); }
   else showLogin();
   initPush();
-})();
-
-  /* v1.5.3 complete user picker (adminListPushUsers, no 50 cap) + quick schedule */
+  /* v1.5.4 complete user picker (inside app scope; element before script) (adminListPushUsers, no 50 cap) + quick schedule */
   function v152Users(){return $("usersInput").value.split(/[\n,،]+/).map(function(x){return x.trim()}).filter(Boolean)}
   function v152Chips(){var u=v152Users();$("userChips").innerHTML=u.map(function(x){return '<span class="uchip">'+esc(x)+'<b data-rm="'+esc(x)+'">×</b></span>'}).join("");
     $("userChips").querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){$("usersInput").value=v152Users().filter(function(x){return x!==b.dataset.rm}).join("\n");v152Chips();if(window.v140InvalidatePreview)v140InvalidatePreview()}})}
@@ -4792,14 +4798,9 @@
     $("scheduleAtInput").value=g.year+"-"+g.month+"-"+g.day+"T"+g.hour+":"+g.minute;
     v150ScheduleAtHint();}});
   v152Chips();
+})();
+
 </script>
 
-<div id="userPicker" class="hidden"><div class="sheet">
-<b>اختر المستخدمين (عندهم تطبيق/جهاز مسجل)</b>
-<input id="pickSearch" placeholder="ابحث باسم المستخدم…" style="margin:10px 0">
-<div id="pickList"><p class="hint">جارٍ الجلب…</p></div>
-<button class="primary" id="pickDone" type="button">تم</button>
-<button class="ghost" id="pickCancel" type="button">إلغاء</button>
-</div></div>
 </body>
 </html>

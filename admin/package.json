@@ -17,5 +17,5 @@
     "android:init": "cap add android && python3 scripts/customize-admin.py && cap sync android",
     "cap:sync": "cap sync android"
   },
-  "version": "1.5.3"
+  "version": "1.5.4"
 }
