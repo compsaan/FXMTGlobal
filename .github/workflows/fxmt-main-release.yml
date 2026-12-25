@@ -1,0 +1,404 @@
+# FXMT Global customer app — ONE generic build + publish workflow for every
+# future FINAL-channel release, replacing the hardcoded v2.5.0 pair
+# (fxmt-build-main-final.yml + fxmt-publish-final.yml), mirroring the proven
+# fxmt-admin-release.yml pattern.
+#
+# DRAFT prepared locally 2026-12-25, NOT uploaded, NOT run.
+# Upload this file ONCE to branch main as:
+#   .github/workflows/fxmt-main-release.yml
+# That single upload is the last manual step. After it, each release is
+# triggered WITHOUT manual upload or manual run: Miral pushes the
+# android-app source (version bumped in package.json + package-lock.json +
+# platform-version.json), pushes the platform index.html to main first
+# (bump-platform-version.yml auto-increments platform-version.json), then
+# pushes ONE commit to main updating .github/main-release-request.json with
+#   {"sourceRef": "<40-char android-app commit SHA>",
+#    "mainRef": "<40-char main commit SHA whose index.html is bundled>",
+#    "version": "2.5.1", "confirm": "PUBLISH",
+#    "requestId": "<unique id for this request>"}
+# The push trigger below (main + that exact path) starts this workflow,
+# which reads the request, builds and publishes. Users then only tap
+# update inside the app (manual update notice, «ذكّرني لاحقاً» unchanged).
+# Manual workflow_dispatch remains as a fallback with the same inputs.
+# A request whose requestId already matches main/app-download.json is
+# skipped (idempotent). Never put [skip ci] in the request commit message.
+#
+# Final channel ONLY: android-final release + downloads-final mirror +
+# main/app-download.json written LAST. It never touches the legacy
+# channels (android-latest, downloads, app-version.json), which stay
+# frozen on v2.4.89, and never touches main/index.html.
+#
+# Order is deliberate and must not be reordered:
+#   1) validate inputs, refuse a downgrade vs main/app-download.json
+#   2) build the release APK from sourceRef bundling mainRef/index.html
+#      and verify it (package, versionName, versionCode formula,
+#      debuggable=false, new-main certificate fingerprint from the
+#      repository variable, size/hash)
+#   3) publish android-final assets: FXMT-Global-<version>.apk + FXMT-Global.apk
+#   4) publish the downloads-final mirror branch (same two files)
+#   5) full-GET verify both channels (size + SHA-256)
+#   6) write main/app-download.json LAST ([skip ci]) so the in-app update
+#      notice appears only when the download it points to already works
+#
+# WARNING: this builds AND publishes in one run — no staging/phone-test
+# gate inside it. Push a request only after the owner approves direct
+# publishing of that exact sourceRef + mainRef + version.
+#
+# Prerequisites (already set up for the v2.5.0 final build):
+#   Secrets:   FXMT_MAIN_KEYSTORE_B64, FXMT_MAIN_KEYSTORE_PASSWORD,
+#              FXMT_MAIN_KEY_ALIAS, FXMT_MAIN_KEY_PASSWORD
+#   Variable:  FXMT_MAIN_CERT_SHA256 (public SHA-256 fingerprint of the
+#              NEW main signing certificate; not a secret)
+# package.json version at sourceRef must equal the version input;
+# versionCode = major*10000 + minor*100 + patch (minor/patch < 100).
+name: FXMT main release (build + publish, final channel)
+
+"on":
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "android-app branch or commit SHA to build"
+        required: true
+        type: string
+      main_ref:
+        description: "Full 40-char main commit SHA whose index.html is bundled"
+        required: true
+        type: string
+      version:
+        description: "Exact version to publish; must match package.json at source_ref"
+        required: true
+        type: string
+      confirm:
+        description: "Type exactly: PUBLISH"
+        required: true
+        type: string
+  # No-manual trigger: one commit to main updating only the request file.
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/main-release-request.json"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fxmt-main-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Resolve request (dispatch inputs or request file)
+        id: req
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
+          HEAD_SHA: ${{ github.sha }}
+          IN_SOURCE_REF: ${{ inputs.source_ref }}
+          IN_MAIN_REF: ${{ inputs.main_ref }}
+          IN_VERSION: ${{ inputs.version }}
+          IN_CONFIRM: ${{ inputs.confirm }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, subprocess, sys
+
+          def out(key, value):
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+                  fh.write(f"{key}={value}\n")
+
+          if os.environ["EVENT_NAME"] == "push" and os.environ["ACTOR"] == "github-actions[bot]":
+              print("bot push never triggers a release; skipping")
+              out("skip", "true"); sys.exit(0)
+
+          if os.environ["EVENT_NAME"] == "workflow_dispatch":
+              req = {"sourceRef": os.environ["IN_SOURCE_REF"],
+                     "mainRef": os.environ["IN_MAIN_REF"],
+                     "version": os.environ["IN_VERSION"],
+                     "confirm": os.environ["IN_CONFIRM"],
+                     "requestId": f"workflow_dispatch-{os.environ.get('GITHUB_RUN_ID','')}"}
+          else:
+              raw = subprocess.check_output(
+                  ["gh", "api",
+                   f"repos/{os.environ['GITHUB_REPOSITORY']}/contents/.github/main-release-request.json?ref={os.environ['HEAD_SHA']}",
+                   "--jq", ".content"], text=True)
+              import base64
+              req = json.loads(base64.b64decode(raw).decode("utf-8"))
+
+          version = str(req.get("version", "")).strip()
+          if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+              sys.exit(f"::error::Bad version: {version!r}")
+          major, minor, patch = (int(x) for x in version.split("."))
+          if minor >= 100 or patch >= 100:
+              sys.exit("::error::minor/patch must be < 100 for the versionCode formula")
+          if str(req.get("confirm", "")) != "PUBLISH":
+              sys.exit("::error::confirm must be exactly PUBLISH")
+          for key in ("sourceRef", "mainRef"):
+              if not re.fullmatch(r"[0-9a-f]{40}", str(req.get(key, ""))):
+                  sys.exit(f"::error::{key} must be a full 40-char commit SHA")
+          request_id = str(req.get("requestId", "")).strip()
+          if not request_id:
+              sys.exit("::error::requestId is required")
+
+          # Idempotency + no-downgrade vs the live app-download.json on main.
+          try:
+              raw = subprocess.check_output(
+                  ["gh", "api",
+                   f"repos/{os.environ['GITHUB_REPOSITORY']}/contents/app-download.json?ref=main",
+                   "--jq", ".content"], text=True)
+              import base64
+              live = json.loads(base64.b64decode(raw).decode("utf-8"))
+          except Exception:
+              live = {}
+          if live.get("requestId") == request_id:
+              print("requestId already published; skipping (idempotent)")
+              out("skip", "true"); sys.exit(0)
+          live_version = str(live.get("version", "0.0.0"))
+          if re.fullmatch(r"\d+\.\d+\.\d+", live_version):
+              if tuple(int(x) for x in version.split(".")) <= tuple(int(x) for x in live_version.split(".")):
+                  sys.exit(f"::error::Refusing downgrade/same version: {version} <= live {live_version}")
+
+          out("skip", "false")
+          out("source_ref", req["sourceRef"])
+          out("main_ref", req["mainRef"])
+          out("version", version)
+          out("version_code", str(major * 10000 + minor * 100 + patch))
+          out("request_id", request_id)
+          print(f"release {version} source {req['sourceRef']} main {req['mainRef']} request {request_id}")
+          PY
+
+      - name: Check out source ref
+        if: steps.req.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.req.outputs.source_ref }}
+
+      - name: Preflight (exact version, no legacy key, no literal passwords)
+        if: steps.req.outputs.skip != 'true'
+        env:
+          VERSION: ${{ steps.req.outputs.version }}
+        run: |
+          set -euo pipefail
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          echo "package.json version: $PKG_VERSION"
+          [ "$PKG_VERSION" = "$VERSION" ] || { echo "::error::Expected version $VERSION, got $PKG_VERSION. Bump package.json (+ lockfile) first."; exit 1; }
+          if [ -e scripts/fxmt-signing.keystore.b64 ]; then
+            echo "::error::Legacy keystore file present in this checkout. Final builds must not carry it."
+            exit 1
+          fi
+          if grep -InE "(storePassword|keyPassword)[[:space:]]+['\"]" scripts/customize-*.py 2>/dev/null; then
+            echo "::error::Literal signing password found in a customize script."
+            exit 1
+          fi
+          if grep -In "fxmt-signing.keystore.b64" scripts/customize-*.py 2>/dev/null; then
+            echo "::error::Customize script still references the committed legacy keystore file."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        if: steps.req.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up JDK 21
+        if: steps.req.outputs.skip != 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        if: steps.req.outputs.skip != 'true'
+        run: npm ci
+
+      - name: Set up Python (icon generation)
+        if: steps.req.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Signing material comes ONLY from GitHub Secrets, mapped to env for
+      # this single step. Never add a fallback to a committed file.
+      - name: Generate Android project and sync Capacitor (release signing)
+        if: steps.req.outputs.skip != 'true'
+        env:
+          FXMT_MAIN_INDEX_REF: ${{ steps.req.outputs.main_ref }}
+          FXMT_SIGNING_KEYSTORE_B64: ${{ secrets.FXMT_MAIN_KEYSTORE_B64 }}
+          FXMT_SIGNING_STORE_PASSWORD: ${{ secrets.FXMT_MAIN_KEYSTORE_PASSWORD }}
+          FXMT_SIGNING_KEY_ALIAS: ${{ secrets.FXMT_MAIN_KEY_ALIAS }}
+          FXMT_SIGNING_KEY_PASSWORD: ${{ secrets.FXMT_MAIN_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in FXMT_SIGNING_KEYSTORE_B64 FXMT_SIGNING_STORE_PASSWORD FXMT_SIGNING_KEY_ALIAS FXMT_SIGNING_KEY_PASSWORD; do
+            if [ -z "${!v:-}" ]; then echo "::error::Missing GitHub Secret for $v"; exit 1; fi
+          done
+          pip install "pillow>=10.4,<12"
+          npm run android:init
+
+      - name: Build release APK (not debug)
+        if: steps.req.outputs.skip != 'true'
+        working-directory: android
+        env:
+          FXMT_SIGNING_STORE_PASSWORD: ${{ secrets.FXMT_MAIN_KEYSTORE_PASSWORD }}
+          FXMT_SIGNING_KEY_ALIAS: ${{ secrets.FXMT_MAIN_KEY_ALIAS }}
+          FXMT_SIGNING_KEY_PASSWORD: ${{ secrets.FXMT_MAIN_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Stage and verify APK (package, version, debuggable, certificate, hash)
+        if: steps.req.outputs.skip != 'true'
+        id: apk
+        env:
+          VERSION: ${{ steps.req.outputs.version }}
+          EXPECTED_VERSION_CODE: ${{ steps.req.outputs.version_code }}
+          EXPECTED_CERT_SHA256: ${{ vars.FXMT_MAIN_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          APK="FXMT-Global-${VERSION}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$APK"
+          cp "$APK" "FXMT-Global.apk"
+          if [ -z "${EXPECTED_CERT_SHA256:-}" ]; then
+            echo "::error::Repository variable FXMT_MAIN_CERT_SHA256 is empty."
+            exit 1
+          fi
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          BADGING="$("$BT/aapt2" dump badging "$APK")"
+          echo "$BADGING" | head -n 3
+          echo "$BADGING" | grep -q "package: name='com.compsaan.fxmtglobal' versionCode='${EXPECTED_VERSION_CODE}' versionName='${VERSION}'" \
+            || { echo "::error::Package/version mismatch"; exit 1; }
+          if "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml | grep -i 'debuggable' | grep -qiE 'true|0xffffffff'; then
+            echo "::error::APK is debuggable"; exit 1
+          fi
+          "$BT/apksigner" verify --verbose "$APK"
+          CERT="$("$BT/apksigner" verify --print-certs "$APK" | grep -i 'SHA-256 digest' | head -n 1 | sed 's/.*: //' | tr -d ': ' | tr 'a-f' 'A-F')"
+          WANT="$(echo "$EXPECTED_CERT_SHA256" | tr -d ': ' | tr 'a-f' 'A-F')"
+          [ "$CERT" = "$WANT" ] || { echo "::error::Certificate fingerprint mismatch"; exit 1; }
+          SIZE="$(stat -c%s "$APK")"
+          SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
+          echo "size bytes: $SIZE"
+          echo "apk sha256: $SHA"
+          echo "apk=$APK" >> "$GITHUB_OUTPUT"
+          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          {
+            echo "### FXMT main release $VERSION (final channel)"
+            echo "- package: com.compsaan.fxmtglobal"
+            echo "- version: $VERSION ($EXPECTED_VERSION_CODE)"
+            echo "- debuggable: false"
+            echo "- certificate SHA-256: $CERT"
+            echo "- size bytes: $SIZE"
+            echo "- apk SHA-256: $SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep APK as run artifact (record)
+        if: steps.req.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: fxmt-main-final-${{ steps.req.outputs.version }}
+          path: ${{ steps.apk.outputs.apk }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish to android-final and downloads-final only
+        if: steps.req.outputs.skip != 'true'
+        env:
+          APK: ${{ steps.apk.outputs.apk }}
+          VERSION: ${{ steps.req.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view android-final --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload android-final "$APK" "FXMT-Global.apk" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create android-final "$APK" "FXMT-Global.apk" --repo "$GITHUB_REPOSITORY" \
+              --prerelease --title "FXMT Global Android (final signing key)" \
+              --notes "FXMT Global $VERSION signed with the new key."
+          fi
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mirror
+          cd mirror
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan downloads-final-tmp
+          git rm -rf . >/dev/null 2>&1 || true
+          cp "../$APK" "$APK"
+          cp "../FXMT-Global.apk" "FXMT-Global.apk"
+          git add "$APK" "FXMT-Global.apk"
+          git commit -m "mirror $APK (final signing key)"
+          git push -f origin HEAD:downloads-final
+
+      - name: Verify published APK by full GET (both channels)
+        if: steps.req.outputs.skip != 'true'
+        env:
+          APK: ${{ steps.apk.outputs.apk }}
+          EXPECTED_SIZE: ${{ steps.apk.outputs.size }}
+          EXPECTED_SHA256: ${{ steps.apk.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          check_url() {
+            url="$1"; tries="$2"
+            for i in $(seq 1 "$tries"); do
+              if curl -fsSL -o /tmp/fxmt-final-get.apk "$url"; then
+                size="$(stat -c%s /tmp/fxmt-final-get.apk)"
+                sha="$(sha256sum /tmp/fxmt-final-get.apk | cut -d' ' -f1)"
+                echo "GET $url -> $size bytes $sha"
+                if [ "$size" = "$EXPECTED_SIZE" ] && [ "$sha" = "$EXPECTED_SHA256" ]; then
+                  return 0
+                fi
+              fi
+              echo "retry $i/$tries for $url"
+              sleep 10
+            done
+            echo "::error::Full GET verification failed: $url"
+            return 1
+          }
+          check_url "https://github.com/compsaan/FXMTGlobal/releases/download/android-final/${APK}" 6
+          curl -fsSL "https://purge.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-final/${APK}" || true
+          check_url "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-final/${APK}" 18
+
+      # LAST: flip app-download.json on main so the in-app update notice
+      # appears only after both download channels verified above.
+      - name: Write app-download.json on main (last)
+        if: steps.req.outputs.skip != 'true'
+        env:
+          APK: ${{ steps.apk.outputs.apk }}
+          VERSION: ${{ steps.req.outputs.version }}
+          SIZE: ${{ steps.apk.outputs.size }}
+          SHA256: ${{ steps.apk.outputs.sha256 }}
+          REQUEST_ID: ${{ steps.req.outputs.request_id }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch main "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mainclone
+          cd mainclone
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 - <<'PY'
+          import json, os
+          apk = os.environ["APK"]
+          data = {
+              "apkFileName": apk,
+              "apkUrls": [
+                  f"https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-final/{apk}",
+                  f"https://github.com/compsaan/FXMTGlobal/releases/download/android-final/{apk}",
+              ],
+              "channel": "main",
+              "publishedAt": None,
+              "releaseTag": "android-final",
+              "requestId": os.environ["REQUEST_ID"],
+              "schema": 1,
+              "sha256": os.environ["SHA256"],
+              "sizeBytes": int(os.environ["SIZE"]),
+              "state": "ready",
+              "version": os.environ["VERSION"],
+          }
+          with open("app-download.json", "w", encoding="utf-8") as fh:
+              fh.write(json.dumps(data, sort_keys=True, separators=(",", ":")) + "\n")
+          PY
+          git add app-download.json
+          git commit -m "chore: publish FXMT Global ${VERSION} to final channel [skip ci]"
+          git push origin HEAD:main
+          curl -fsSL "https://purge.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json" || true
+          echo "app-download.json flipped to ${VERSION}; legacy channels untouched."
