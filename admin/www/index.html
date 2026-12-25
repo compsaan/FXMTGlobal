@@ -4767,7 +4767,7 @@
   initPush();
 })();
 
-  /* v1.5.2 user picker + quick schedule */
+  /* v1.5.3 complete user picker (adminListPushUsers, no 50 cap) + quick schedule */
   function v152Users(){return $("usersInput").value.split(/[\n,،]+/).map(function(x){return x.trim()}).filter(Boolean)}
   function v152Chips(){var u=v152Users();$("userChips").innerHTML=u.map(function(x){return '<span class="uchip">'+esc(x)+'<b data-rm="'+esc(x)+'">×</b></span>'}).join("");
     $("userChips").querySelectorAll("[data-rm]").forEach(function(b){b.onclick=function(){$("usersInput").value=v152Users().filter(function(x){return x!==b.dataset.rm}).join("\n");v152Chips();if(window.v140InvalidatePreview)v140InvalidatePreview()}})}
@@ -4779,10 +4779,9 @@
     $("pickList").querySelectorAll("[data-pick]").forEach(function(c){c.onchange=function(){var u=v152Users();if(c.checked&&u.indexOf(c.dataset.pick)<0)u.push(c.dataset.pick);if(!c.checked)u=u.filter(function(x){return x!==c.dataset.pick});$("usersInput").value=u.join("\n");v152Chips();if(window.v140InvalidatePreview)v140InvalidatePreview()}})}
   $("pickSearch").addEventListener("input",v152RenderPick);
   $("pickUsersBtn").onclick=function(){$("userPicker").classList.remove("hidden");$("pickList").innerHTML='<p class="hint">جارٍ الجلب…</p>';
-    api({action:"adminPushDiagnostics",secret:secret},60000).then(function(res){
-      if(!res||!res.success){$("pickList").innerHTML='<p class="hint">تعذر جلب القائمة من الخادم.</p>';return}
-      var map={};(res.devices||[]).forEach(function(d){if(!d.username||d.username==="(بدون حساب)")return;var u=map[d.username]||(map[d.username]={username:d.username,count:0,version:d.appVersion||"?",at:""});u.count++;if(String(d.updatedAt)>u.at){u.at=d.updatedAt;u.version=d.appVersion||u.version}});
-      v152Pick=Object.keys(map).map(function(k){return map[k]}).sort(function(a,b){return a.username.localeCompare(b.username)});v152RenderPick();
+    api({action:"adminListPushUsers",secret:secret},60000).then(function(res){
+      if(!res||!res.success||!Array.isArray(res.users)){$("pickList").innerHTML='<p class="hint">تعذر جلب القائمة الكاملة من الخادم.</p>';return}
+      v152Pick=res.users.filter(function(u){return u&&u.username}).map(function(u){return {username:String(u.username),count:Number(u.deviceCount||u.count||0),version:String(u.appVersion||u.version||"?"),at:String(u.updatedAt||u.at||"")}}).sort(function(a,b){return a.username.localeCompare(b.username)});v152RenderPick();
     }).catch(function(){$("pickList").innerHTML='<p class="hint">تعذر جلب القائمة.</p>'})};
   $("pickDone").onclick=function(){$("userPicker").classList.add("hidden")};
   $("pickCancel").onclick=function(){$("userPicker").classList.add("hidden")};
