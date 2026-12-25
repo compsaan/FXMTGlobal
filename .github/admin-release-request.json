@@ -1,6 +1,6 @@
 {
-  "sourceRef": "962cc67880ad8a10dcc5fc05c0b55a1571835003",
-  "version": "1.5.3",
+  "sourceRef": "f6af777463d4b973c6c97e14393a2482e599a976",
+  "version": "1.5.4",
   "confirm": "PUBLISH",
-  "requestId": "admin-1.5.3-20261225-complete-picker"
+  "requestId": "admin-1.5.4-20261225-picker-scope-fix"
 }
