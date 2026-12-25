@@ -1,19 +1,19 @@
 {
   "state": "ready",
   "package": "com.compsaan.fxmtadmin",
-  "version": "1.5.1",
-  "versionCode": 10501,
-  "sizeBytes": 4878268,
-  "sha256": "cf7831421c880bde2932a6c1f1953410a871bcac8354ee0e17cc8e6ce63d8231",
+  "version": "1.5.2",
+  "versionCode": 10502,
+  "sizeBytes": 4879690,
+  "sha256": "64df7dd02b052d212b4b0bafb6f8e6e8e8e486fd29ede3b8cba8c0b0402134d6",
   "certificateSha256": "A24DD58FFB81BD81991F71038698BAFD3975E002E46B15D019E1A978AFCD8529",
-  "sourceSha": "a5c821700d40d30153177ae4e7e89dccca6ee78f",
-  "requestId": "admin-1.5.1-20261225-updater-sha-case",
+  "sourceSha": "a72871bff88e7ef337401858d108dbe4bfb6b967",
+  "requestId": "admin-1.5.2-20261225-picker-retry",
   "releaseTag": "admin-latest",
   "mirrorBranch": "downloads-admin",
-  "apkFileName": "FXMT-Admin-1.5.1.apk",
+  "apkFileName": "FXMT-Admin-1.5.2.apk",
   "apkUrls": [
-    "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-admin/FXMT-Admin-1.5.1.apk",
-    "https://github.com/compsaan/FXMTGlobal/releases/download/admin-latest/FXMT-Admin-1.5.1.apk",
+    "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-admin/FXMT-Admin-1.5.2.apk",
+    "https://github.com/compsaan/FXMTGlobal/releases/download/admin-latest/FXMT-Admin-1.5.2.apk",
     "https://github.com/compsaan/FXMTGlobal/releases/download/admin-latest/fxmt-admin.apk"
   ]
 }
