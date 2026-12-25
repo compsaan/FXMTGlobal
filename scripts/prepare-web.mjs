@@ -784,27 +784,53 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     var finalApp = isFinalVersion(CURRENT);
     var sources = finalApp ? [
       'https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json',
+      'https://compsaan.github.io/FXMTGlobal/app-download.json',
       'https://raw.githubusercontent.com/compsaan/FXMTGlobal/main/app-download.json'
     ] : [
       'https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json'
     ];
-    return Promise.all(sources.map(function(u){
-        return fetch(u + '?t=' + Date.now(), { cache: 'no-store' })
-          .then(function(r){ return r.ok ? r.json() : null; })
-          .catch(function(){ return null; });
-      }))
-      .then(function(infos){
-        var valid = infos.filter(function(j){
-          if (!j || !/^\d+\.\d+\.\d+$/.test(String(j.version || ''))) return false;
-          if (finalApp) return j.state === 'ready' && isFinalVersion(j.version);
-          return !isFinalVersion(j.version);
-        }).sort(function(a, b){ return newer(a.version, b.version) ? 1 : -1; });
+    function validInfo(j){
+      if (!j || !/^\d+\.\d+\.\d+$/.test(String(j.version || ''))) return false;
+      if (finalApp) return j.state === 'ready' && isFinalVersion(j.version);
+      return !isFinalVersion(j.version);
+    }
+    return new Promise(function(resolve){
+      var infos = [], pending = sources.length, settled = false;
+      var graceTimer = null;
+      var capTimer = setTimeout(finish, 7000);
+      function finish(){
+        if (settled) return;
+        settled = true;
+        clearTimeout(capTimer);
+        if (graceTimer) clearTimeout(graceTimer);
+        var valid = infos.filter(validInfo)
+          .sort(function(a, b){ return newer(a.version, b.version) ? 1 : -1; });
         var j = valid[valid.length - 1] || null;
         if (j) { latestInfo = j; }
         if (j && newer(j.version, CURRENT)) show(j.version, j);
-        else if (manual) toast(updT('latest') + CURRENT + ')');
-      })
-      .catch(function(){ if (manual) toast(updT('checkErr')); });
+        else if (manual) toast(j ? updT('latest') + CURRENT + ')' : updT('checkErr'));
+        resolve(j);
+      }
+      sources.forEach(function(u){
+        var ctrl = ('AbortController' in window) ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 7000) : null;
+        var opts = { cache: 'no-store' };
+        if (ctrl) opts.signal = ctrl.signal;
+        fetch(u + '?t=' + Date.now(), opts)
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .catch(function(){ return null; })
+          .then(function(j){
+            if (timer) clearTimeout(timer);
+            if (settled) return;
+            infos.push(j);
+            pending--;
+            if (validInfo(j) && newer(j.version, CURRENT) && !graceTimer) {
+              graceTimer = setTimeout(finish, 2500);
+            }
+            if (pending === 0) finish();
+          });
+      });
+    });
   }
   setTimeout(checkPendingDownload, 900);
   document.addEventListener('visibilitychange', function(){
