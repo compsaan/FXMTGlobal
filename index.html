@@ -4122,6 +4122,36 @@
         outline-offset: 2px;
       }
 
+      .username-check-status {
+        min-height: 16px;
+        margin-top: -2px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.5;
+        text-align: start;
+      }
+      .username-check-status[hidden] { display: none; }
+      .username-check-status[data-state="available"] { color: #35d07f; }
+      .username-check-status[data-state="taken"] { color: #ff6b6b; }
+      .username-check-status[data-state="invalid"],
+      .username-check-status[data-state="failed"] { color: #ffb020; }
+      .username-check-status[data-state="checking"] { color: #c9b8e8; }
+      #welcomeScreen.auth-mode .auth-field input[data-username-state="available"],
+      .auth-form .auth-field input[data-username-state="available"] {
+        border-color: #35d07f;
+        box-shadow: 0 0 0 3px rgba(53, 208, 127, 0.16);
+      }
+      #welcomeScreen.auth-mode .auth-field input[data-username-state="taken"],
+      .auth-form .auth-field input[data-username-state="taken"] {
+        border-color: #ff6b6b;
+        box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.16);
+      }
+      #welcomeScreen.auth-mode .auth-field input[data-username-state="invalid"],
+      .auth-form .auth-field input[data-username-state="invalid"] {
+        border-color: #ffb020;
+        box-shadow: 0 0 0 3px rgba(255, 176, 32, 0.16);
+      }
+
       /* Deposit flow */
 
       /* Complete wallet details view */
@@ -15676,7 +15706,8 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
 
               <div class="auth-field">
                  <label for="registerUsername" data-i18n="usernameLabel">اسم المستخدم</label>
-                 <input id="registerUsername" name="username" type="text" dir="ltr" placeholder="مثال: user_2026" data-i18n-placeholder="usernamePlaceholder" autocomplete="username" minlength="3" maxlength="20" required />
+                 <input id="registerUsername" name="username" type="text" dir="ltr" placeholder="مثال: user_2026" data-i18n-placeholder="usernamePlaceholder" autocomplete="username" minlength="3" maxlength="20" required aria-describedby="registerUsernameStatus" />
+                 <div class="username-check-status" id="registerUsernameStatus" role="status" aria-live="polite" hidden></div>
               </div>
 
               <div class="auth-field">
@@ -18299,6 +18330,12 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
         termsRequired: "You must accept the terms and conditions to continue.",
         usernameTaken: "That username is already in use. Choose another one.",
         usernameNoSpaces: "Username must not contain spaces.",
+        usernameChecking: "Checking…",
+        usernameAvailable: "Username is available",
+        usernameTakenShort: "That username is already taken",
+        usernameInvalidSpaces: "Invalid: spaces are not allowed",
+        usernameInvalidLength: "Username must be 3–20 characters",
+        usernameCheckFailed: "Could not check availability. Try again.",
          invitationCodeRule: "The invitation code must contain exactly 8 letters or numbers.",
          invitationCodeTaken: "That invitation code is already in use. Enter a unique code.",
         saveAccountError: "Could not save the account on this device. Try again.",
@@ -18729,6 +18766,12 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           termsRequired: "يجب الموافقة على الشروط والأحكام للمتابعة.",
           usernameTaken: "اسم المستخدم مستخدم مسبقًا. اختر اسمًا آخر.",
           usernameNoSpaces: "اسم المستخدم يجب ألا يحتوي على فراغات.",
+          usernameChecking: "جارٍ التحقق",
+          usernameAvailable: "اسم المستخدم متاح",
+          usernameTakenShort: "اسم المستخدم مستخدم مسبقاً",
+          usernameInvalidSpaces: "غير صالح: لا يسمح بالفراغات",
+          usernameInvalidLength: "اسم المستخدم يجب أن يكون 3–20 حرفاً",
+          usernameCheckFailed: "تعذر التحقق من التوفر. حاول مرة أخرى.",
            invitationCodeRule: "كود الدعوة يجب أن يتكون من 8 أحرف أو أرقام بالضبط.",
            invitationCodeTaken: "كود الدعوة مستخدم من قبل. أدخل كودًا فريدًا.",
           saveAccountError: "تعذر حفظ الحساب على هذا الجهاز. حاول مرة أخرى.",
@@ -18877,6 +18920,12 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           termsRequired: "Vous devez accepter les conditions pour continuer.",
           usernameTaken: "Ce nom d’utilisateur est déjà utilisé. Choisissez-en un autre.",
           usernameNoSpaces: "Le nom d’utilisateur ne doit pas contenir d’espaces.",
+          usernameChecking: "Vérification…",
+          usernameAvailable: "Ce nom d’utilisateur est disponible",
+          usernameTakenShort: "Ce nom d’utilisateur est déjà utilisé",
+          usernameInvalidSpaces: "Invalide : les espaces ne sont pas autorisés",
+          usernameInvalidLength: "Le nom d’utilisateur doit contenir 3 à 20 caractères",
+          usernameCheckFailed: "Impossible de vérifier la disponibilité. Réessayez.",
           saveAccountError: "Impossible d’enregistrer le compte sur cet appareil. Réessayez.",
           loginRequired: "Saisissez votre nom d’utilisateur et votre mot de passe.",
           accountMissing: "Nom d’utilisateur introuvable. Vérifiez-le ou créez un compte.",
@@ -19307,6 +19356,12 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           termsRequired: "Debes aceptar los términos para continuar.",
           usernameTaken: "Ese nombre ya está en uso. Elige otro.",
           usernameNoSpaces: "El nombre de usuario no debe contener espacios.",
+          usernameChecking: "Comprobando…",
+          usernameAvailable: "El nombre de usuario está disponible",
+          usernameTakenShort: "Ese nombre de usuario ya está en uso",
+          usernameInvalidSpaces: "No válido: no se permiten espacios",
+          usernameInvalidLength: "El nombre de usuario debe tener de 3 a 20 caracteres",
+          usernameCheckFailed: "No se pudo comprobar la disponibilidad. Inténtalo de nuevo.",
           saveAccountError: "No se pudo guardar la cuenta en este dispositivo. Inténtalo de nuevo.",
           loginRequired: "Introduce tu nombre de usuario y contraseña.",
           accountMissing: "No se encontró el usuario. Compruébalo o crea una cuenta.",
@@ -19737,6 +19792,12 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           termsRequired: "Du musst die Bedingungen akzeptieren, um fortzufahren.",
           usernameTaken: "Dieser Benutzername wird bereits verwendet. Wähle einen anderen.",
           usernameNoSpaces: "Der Benutzername darf keine Leerzeichen enthalten.",
+          usernameChecking: "Wird geprüft…",
+          usernameAvailable: "Der Benutzername ist verfügbar",
+          usernameTakenShort: "Dieser Benutzername ist bereits vergeben",
+          usernameInvalidSpaces: "Ungültig: Leerzeichen sind nicht erlaubt",
+          usernameInvalidLength: "Der Benutzername muss 3–20 Zeichen lang sein",
+          usernameCheckFailed: "Verfügbarkeit konnte nicht geprüft werden. Bitte erneut versuchen.",
           saveAccountError: "Konto konnte auf diesem Gerät nicht gespeichert werden. Versuche es erneut.",
           loginRequired: "Gib Benutzername und Passwort ein.",
           accountMissing: "Benutzername nicht gefunden. Prüfe ihn oder erstelle ein Konto.",
@@ -20167,6 +20228,12 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           termsRequired: "Devam etmek için şartları kabul etmelisiniz.",
           usernameTaken: "Bu kullanıcı adı zaten kullanılıyor. Başka bir ad seçin.",
           usernameNoSpaces: "Kullanıcı adı boşluk içeremez.",
+          usernameChecking: "Kontrol ediliyor…",
+          usernameAvailable: "Kullanıcı adı kullanılabilir",
+          usernameTakenShort: "Bu kullanıcı adı zaten kullanılıyor",
+          usernameInvalidSpaces: "Geçersiz: boşluk kullanılamaz",
+          usernameInvalidLength: "Kullanıcı adı 3–20 karakter olmalıdır",
+          usernameCheckFailed: "Kullanılabilirlik kontrol edilemedi. Tekrar deneyin.",
           saveAccountError: "Hesap bu cihaza kaydedilemedi. Tekrar deneyin.",
           loginRequired: "Kullanıcı adı ve şifrenizi girin.",
           accountMissing: "Kullanıcı adı bulunamadı. Kontrol edin veya hesap oluşturun.",
@@ -20597,6 +20664,12 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           termsRequired: "Você deve aceitar os termos para continuar.",
           usernameTaken: "Esse nome de usuário já está em uso. Escolha outro.",
           usernameNoSpaces: "O nome de usuário não pode conter espaços.",
+          usernameChecking: "A verificar…",
+          usernameAvailable: "O nome de usuário está disponível",
+          usernameTakenShort: "Esse nome de usuário já está em uso",
+          usernameInvalidSpaces: "Inválido: espaços não são permitidos",
+          usernameInvalidLength: "O nome de usuário deve ter de 3 a 20 caracteres",
+          usernameCheckFailed: "Não foi possível verificar a disponibilidade. Tente novamente.",
           saveAccountError: "Não foi possível salvar a conta neste dispositivo. Tente novamente.",
           loginRequired: "Digite seu nome de usuário e senha.",
           accountMissing: "Usuário não encontrado. Verifique ou crie uma conta.",
@@ -21027,6 +21100,12 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           termsRequired: "Примите условия, чтобы продолжить.",
           usernameTaken: "Это имя уже используется. Выберите другое.",
           usernameNoSpaces: "Имя пользователя не должно содержать пробелов.",
+          usernameChecking: "Проверка…",
+          usernameAvailable: "Имя пользователя доступно",
+          usernameTakenShort: "Это имя пользователя уже занято",
+          usernameInvalidSpaces: "Недопустимо: пробелы запрещены",
+          usernameInvalidLength: "Имя пользователя должно содержать от 3 до 20 символов",
+          usernameCheckFailed: "Не удалось проверить доступность. Попробуйте ещё раз.",
           saveAccountError: "Не удалось сохранить аккаунт на устройстве. Попробуйте снова.",
           loginRequired: "Введите имя пользователя и пароль.",
           accountMissing: "Пользователь не найден. Проверьте данные или создайте аккаунт.",
@@ -21457,6 +21536,12 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           termsRequired: "请同意条款后继续。",
           usernameTaken: "该用户名已被使用，请选择其他用户名。",
           usernameNoSpaces: "用户名不能包含空格。",
+          usernameChecking: "正在检查…",
+          usernameAvailable: "该用户名可用",
+          usernameTakenShort: "该用户名已被使用",
+          usernameInvalidSpaces: "无效：不能包含空格",
+          usernameInvalidLength: "用户名必须为 3–20 个字符",
+          usernameCheckFailed: "无法检查是否可用，请重试。",
           saveAccountError: "无法在此设备保存账户，请重试。",
           loginRequired: "请输入用户名和密码。",
           accountMissing: "未找到用户名，请检查或创建新账户。",
@@ -21887,6 +21972,12 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           termsRequired: "続行するには規約に同意してください。",
           usernameTaken: "そのユーザー名は使用されています。別の名前を選んでください。",
           usernameNoSpaces: "ユーザー名にスペースは使えません。",
+          usernameChecking: "確認中…",
+          usernameAvailable: "このユーザー名は使用できます",
+          usernameTakenShort: "このユーザー名はすでに使用されています",
+          usernameInvalidSpaces: "無効：スペースは使用できません",
+          usernameInvalidLength: "ユーザー名は3～20文字にしてください",
+          usernameCheckFailed: "空き状況を確認できませんでした。もう一度お試しください。",
           saveAccountError: "この端末にアカウントを保存できませんでした。再試行してください。",
           loginRequired: "ユーザー名とパスワードを入力してください。",
           accountMissing: "ユーザー名が見つかりません。確認するか新規作成してください。",
@@ -22317,6 +22408,12 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           termsRequired: "जारी रखने के लिए नियम स्वीकार करें।",
           usernameTaken: "यह उपयोगकर्ता नाम पहले से उपयोग में है। दूसरा चुनें।",
           usernameNoSpaces: "उपयोगकर्ता नाम में स्पेस नहीं होना चाहिए।",
+          usernameChecking: "जांच हो रही है…",
+          usernameAvailable: "उपयोगकर्ता नाम उपलब्ध है",
+          usernameTakenShort: "यह उपयोगकर्ता नाम पहले से उपयोग में है",
+          usernameInvalidSpaces: "अमान्य: स्पेस की अनुमति नहीं है",
+          usernameInvalidLength: "उपयोगकर्ता नाम 3–20 अक्षरों का होना चाहिए",
+          usernameCheckFailed: "उपलब्धता की जांच नहीं हो सकी। फिर से प्रयास करें।",
           saveAccountError: "इस डिवाइस पर खाता सहेजा नहीं जा सका। फिर प्रयास करें।",
           loginRequired: "उपयोगकर्ता नाम और पासवर्ड दर्ज करें।",
           accountMissing: "उपयोगकर्ता नाम नहीं मिला। जाँचें या नया खाता बनाएँ।",
@@ -25676,7 +25773,105 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           registerSendCodeButton.textContent = t("sendVerificationCode");
           setAuthStatus(registerStatus, t("codeIdentityChanged"));
         }
+        fxScheduleUsernameCheck();
       });
+
+      /* Instant username availability (approved preview): checking /
+         available / taken / invalid under the field while typing,
+         before sending the code or creating the account. */
+      const fxUsernameStatusEl = document.getElementById("registerUsernameStatus");
+      let fxUsernameCheckTimer = null;
+      let fxUsernameCheckSeq = 0;
+      let fxUsernameCheckController = null;
+      let fxUsernameCheckState = "";
+      let fxUsernameCheckKey = "";
+      let fxUsernameCheckedName = "";
+      function fxSetUsernameCheckState(state, key, name) {
+        fxUsernameCheckState = state || "";
+        fxUsernameCheckKey = key || "";
+        fxUsernameCheckedName = name || "";
+        const input = registerForm.elements.username;
+        if (!fxUsernameStatusEl || !input) return;
+        if (!state) {
+          fxUsernameStatusEl.hidden = true;
+          fxUsernameStatusEl.textContent = "";
+          fxUsernameStatusEl.removeAttribute("data-state");
+          input.removeAttribute("data-username-state");
+          return;
+        }
+        fxUsernameStatusEl.hidden = false;
+        fxUsernameStatusEl.dataset.state = state;
+        fxUsernameStatusEl.textContent = key ? t(key) : "";
+        input.dataset.usernameState = state;
+        if (state === "taken" || state === "invalid") {
+          input.setAttribute("aria-invalid", "true");
+        } else {
+          input.removeAttribute("aria-invalid");
+        }
+      }
+      window.addEventListener("fxmt-language-change", () => {
+        if (fxUsernameCheckState && fxUsernameCheckKey) {
+          fxSetUsernameCheckState(fxUsernameCheckState, fxUsernameCheckKey, fxUsernameCheckedName);
+        }
+      });
+      function fxScheduleUsernameCheck() {
+        const raw = String(registerForm.elements.username.value || "");
+        const trimmed = raw.trim();
+        const normalized = trimmed.toLowerCase();
+        fxUsernameCheckSeq += 1;
+        if (fxUsernameCheckTimer) window.clearTimeout(fxUsernameCheckTimer);
+        if (!trimmed) { fxSetUsernameCheckState("", "", ""); return; }
+        if (/\s/.test(trimmed)) {
+          fxSetUsernameCheckState("invalid", "usernameInvalidSpaces", normalized);
+          return;
+        }
+        if (normalized.length < 3 || normalized.length > 20) {
+          fxSetUsernameCheckState("invalid", "usernameInvalidLength", normalized);
+          return;
+        }
+        fxSetUsernameCheckState("checking", "usernameChecking", normalized);
+        const seq = fxUsernameCheckSeq;
+        fxUsernameCheckTimer = window.setTimeout(() => fxRunUsernameCheck(normalized, seq), 450);
+      }
+      async function fxRunUsernameCheck(normalized, seq) {
+        if (fxUsernameCheckController) {
+          try { fxUsernameCheckController.abort(); } catch (e) {}
+        }
+        const controller = typeof AbortController === "function" ? new AbortController() : null;
+        fxUsernameCheckController = controller;
+        const timeoutId = controller
+          ? window.setTimeout(() => { try { controller.abort(); } catch (e) {} }, 8000)
+          : null;
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=UTF-8" },
+            body: JSON.stringify({ action: "checkUsernameAvailability", username: normalized }),
+            signal: controller ? controller.signal : undefined,
+          });
+          const result = await res.json();
+          const current = String(registerForm.elements.username.value || "").trim().toLowerCase();
+          if (seq !== fxUsernameCheckSeq || current !== normalized) return;
+          if (result && result.available === true) {
+            fxSetUsernameCheckState("available", "usernameAvailable", normalized);
+          } else if (result && result.status === "taken") {
+            fxSetUsernameCheckState("taken", "usernameTakenShort", normalized);
+          } else if (result && result.reason === "invalid_username_spaces") {
+            fxSetUsernameCheckState("invalid", "usernameInvalidSpaces", normalized);
+          } else if (result && result.status === "invalid") {
+            fxSetUsernameCheckState("invalid", "usernameInvalidLength", normalized);
+          } else {
+            fxSetUsernameCheckState("failed", "usernameCheckFailed", normalized);
+          }
+        } catch (error) {
+          const current = String(registerForm.elements.username.value || "").trim().toLowerCase();
+          if (seq !== fxUsernameCheckSeq || current !== normalized) return;
+          fxSetUsernameCheckState("failed", "usernameCheckFailed", normalized);
+        } finally {
+          if (timeoutId) window.clearTimeout(timeoutId);
+        }
+      }
+      registerForm.elements.username?.addEventListener("change", fxScheduleUsernameCheck);
 
       registerPassword.addEventListener("input", updatePasswordStrength);
 
@@ -25768,6 +25963,11 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           return;
         }
         const username = String(registerForm.elements.username.value || "").trim().toLowerCase();
+        if (fxUsernameCheckedName === username &&
+            (fxUsernameCheckState === "taken" || fxUsernameCheckState === "invalid")) {
+          reportAuthIssue(registerStatus, t(fxUsernameCheckKey), [registerForm.elements.username]);
+          return;
+        }
         setAuthStatus(registerStatus);
         if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
           reportAuthIssue(registerStatus, t("invalidEmail"), [registerEmailInput]);
@@ -25888,6 +26088,11 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
 
         if (/\s/.test(String(formData.get("username") || "").trim())) {
           reportAuthIssue(registerStatus, t("usernameNoSpaces"), [registerForm.elements.username]);
+          return;
+        }
+        if (fxUsernameCheckedName === username &&
+            (fxUsernameCheckState === "taken" || fxUsernameCheckState === "invalid")) {
+          reportAuthIssue(registerStatus, t(fxUsernameCheckKey), [registerForm.elements.username]);
           return;
         }
         if (fullName.length > 100) {
