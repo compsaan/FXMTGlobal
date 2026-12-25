@@ -1,0 +1,158 @@
+# FXMT Global signing-key transition: publish FINAL v2.5.0 only.
+# Manual only. Publishes the already-built staging artifact to the NEW
+# channels android-final + downloads-final. It does not touch
+# android-latest, downloads, app-version.json, main/index.html,
+# main/download.html, or main/app-download.json.
+name: FXMT publish FINAL v2.5.0 (new channels only)
+
+"on":
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Staging build run ID"
+        required: true
+        default: "51590528486"
+        type: string
+      expected_apk_sha256:
+        description: "APK SHA-256 from staging summary"
+        required: true
+        default: "1124c7e76eb20c01085d62e4b2fad9174a93e97cd40b95b9497bd3869dc63283"
+        type: string
+      expected_size_bytes:
+        description: "APK size bytes from staging summary"
+        required: true
+        default: "13217091"
+        type: string
+      expected_cert_sha256:
+        description: "Certificate SHA-256 (public)"
+        required: true
+        default: "9BDFD3AACBB288BB5FA3FE8224106D125725E8AAC6DBB9523989D4F695B50519"
+        type: string
+      confirm:
+        description: "Type exactly: PUBLISH"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: fxmt-publish-final
+  cancel-in-progress: false
+
+jobs:
+  publish-final:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ARTIFACT: fxmt-main-final-2.5.0
+      APK: FXMT-Global-2.5.0.apk
+      STABLE_APK: FXMT-Global.apk
+    steps:
+      - name: Check confirmation
+        run: |
+          set -euo pipefail
+          [ "${{ inputs.confirm }}" = "PUBLISH" ] || { echo "::error::Confirmation text mismatch"; exit 1; }
+
+      - name: Download staging artifact
+        run: |
+          set -euo pipefail
+          mkdir -p staged
+          gh run download "${{ inputs.source_run_id }}" \
+            --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT" --dir staged
+          find staged -type f -printf '%s  %p\n'
+          test -f "staged/$APK"
+
+      - name: Re-verify APK before touching any channel
+        env:
+          EXPECTED_APK_SHA256: ${{ inputs.expected_apk_sha256 }}
+          EXPECTED_SIZE_BYTES: ${{ inputs.expected_size_bytes }}
+          EXPECTED_CERT_SHA256: ${{ inputs.expected_cert_sha256 }}
+        run: |
+          set -euo pipefail
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          SIZE="$(stat -c%s "staged/$APK")"
+          SHA="$(sha256sum "staged/$APK" | cut -d' ' -f1)"
+          echo "size bytes: $SIZE"
+          echo "apk sha256: $SHA"
+          [ "$SIZE" = "$EXPECTED_SIZE_BYTES" ] || { echo "::error::APK size mismatch"; exit 1; }
+          [ "$SHA" = "$(echo "$EXPECTED_APK_SHA256" | tr 'A-F' 'a-f' | tr -d ' ')" ] \
+            || { echo "::error::APK SHA-256 mismatch"; exit 1; }
+          BADGING="$("$BT/aapt2" dump badging "staged/$APK")"
+          echo "$BADGING" | head -n 3
+          echo "$BADGING" | grep -q "package: name='com.compsaan.fxmtglobal' versionCode='20500' versionName='2.5.0'" \
+            || { echo "::error::Package/version mismatch"; exit 1; }
+          XML="$("$BT/aapt2" dump xmltree "staged/$APK" --file AndroidManifest.xml)"
+          if echo "$XML" | grep -i 'debuggable' | grep -qiE 'true|0xffffffff'; then
+            echo "::error::APK is debuggable"; exit 1
+          fi
+          echo "$XML" | grep -i 'allowBackup' || true
+          if echo "$XML" | grep -i 'allowBackup' | grep -qiE 'true|0xffffffff'; then
+            echo "::error::allowBackup is true"; exit 1
+          fi
+          "$BT/apksigner" verify --verbose "staged/$APK"
+          CERT="$("$BT/apksigner" verify --print-certs "staged/$APK" | grep -i 'SHA-256 digest' | head -n 1 | sed 's/.*: //' | tr -d ': ' | tr 'a-f' 'A-F')"
+          WANT="$(echo "$EXPECTED_CERT_SHA256" | tr -d ': ' | tr 'a-f' 'A-F')"
+          echo "certificate SHA-256: $CERT"
+          [ "$CERT" = "$WANT" ] || { echo "::error::Certificate fingerprint mismatch"; exit 1; }
+          cp "staged/$APK" "staged/$STABLE_APK"
+
+      - name: Publish to android-final and downloads-final only
+        run: |
+          set -euo pipefail
+          if gh release view android-final --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload android-final "staged/$APK" "staged/$STABLE_APK" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create android-final "staged/$APK" "staged/$STABLE_APK" --repo "$GITHUB_REPOSITORY" \
+              --prerelease --title "FXMT Global Android (final signing key)" \
+              --notes "FXMT Global 2.5.0 signed with the new key. Requires uninstalling the old app first."
+          fi
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mirror
+          cd mirror
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan downloads-final-tmp
+          git rm -rf . >/dev/null 2>&1 || true
+          cp "../staged/$APK" "$APK"
+          cp "../staged/$STABLE_APK" "$STABLE_APK"
+          git add "$APK" "$STABLE_APK"
+          git commit -m "mirror $APK (final signing key)"
+          git push -f origin HEAD:downloads-final
+
+      - name: Verify published APK by full GET
+        env:
+          EXPECTED_APK_SHA256: ${{ inputs.expected_apk_sha256 }}
+          EXPECTED_SIZE_BYTES: ${{ inputs.expected_size_bytes }}
+        run: |
+          set -euo pipefail
+          check_url() {
+            url="$1"; tries="$2"
+            for i in $(seq 1 "$tries"); do
+              if curl -fsSL -o /tmp/fxmt-final-get.apk "$url"; then
+                size="$(stat -c%s /tmp/fxmt-final-get.apk)"
+                sha="$(sha256sum /tmp/fxmt-final-get.apk | cut -d' ' -f1)"
+                echo "GET $url -> $size bytes $sha"
+                if [ "$size" = "$EXPECTED_SIZE_BYTES" ] && [ "$sha" = "$EXPECTED_APK_SHA256" ]; then
+                  return 0
+                fi
+              fi
+              echo "retry $i/$tries for $url"
+              sleep 10
+            done
+            echo "::error::Full GET verification failed: $url"
+            return 1
+          }
+          check_url "https://github.com/compsaan/FXMTGlobal/releases/download/android-final/FXMT-Global-2.5.0.apk" 6
+          curl -fsSL "https://purge.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-final/FXMT-Global-2.5.0.apk" || true
+          check_url "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-final/FXMT-Global-2.5.0.apk" 18
+
+      - name: Summary
+        run: |
+          {
+            echo "### Published FINAL v2.5.0 to new channels only"
+            echo "- release: android-final"
+            echo "- mirror branch: downloads-final"
+            echo "- legacy channels and app-version.json untouched"
+            echo "- app-download.json not flipped by this workflow"
+          } >> "$GITHUB_STEP_SUMMARY"

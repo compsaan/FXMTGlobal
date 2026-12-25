@@ -1,0 +1,261 @@
+# FXMT «الإدارة» publish + auto-update channel.
+# MANUAL ONLY, and only after the exact staged APK was phone-tested.
+# Order is deliberate:
+#   1) verify exact artifact
+#   2) publish admin-latest release
+#   3) publish downloads-admin mirror
+#   4) full-GET verify both APK copies
+#   5) write main/admin-download.json LAST
+# It never touches legacy/final customer channels.
+name: FXMT publish ADMIN + update channel
+
+"on":
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Phone-tested staging build run ID"
+        required: true
+        type: string
+      artifact_name:
+        description: "Exact staging artifact name"
+        required: true
+        default: "fxmt-admin-1.2.1-shortcuts-autoupdate"
+        type: string
+      version:
+        description: "Exact version to publish, e.g. 1.2.1"
+        required: true
+        default: "1.2.1"
+        type: string
+      confirm:
+        description: "Type exactly: PUBLISH"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: fxmt-publish-admin-final
+  cancel-in-progress: false
+
+jobs:
+  publish-admin:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+      ARTIFACT: ${{ inputs.artifact_name }}
+      VERSION: ${{ inputs.version }}
+      EXPECTED_CERT_SHA256: "A24DD58FFB81BD81991F71038698BAFD3975E002E46B15D019E1A978AFCD8529"
+    steps:
+      - name: Check confirmation and inputs
+        run: |
+          set -euo pipefail
+          [ "${{ inputs.confirm }}" = "PUBLISH" ] || { echo "::error::Confirmation text mismatch"; exit 1; }
+          echo "$SOURCE_RUN_ID" | grep -Eq '^[0-9]+$' || { echo "::error::Invalid run ID"; exit 1; }
+          echo "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "::error::Invalid version"; exit 1; }
+          echo "$ARTIFACT" | grep -Eq '^[A-Za-z0-9._-]+$' || { echo "::error::Invalid artifact name"; exit 1; }
+          echo "APK=FXMT-Admin-$VERSION.apk" >> "$GITHUB_ENV"
+          echo "STABLE_APK=fxmt-admin.apk" >> "$GITHUB_ENV"
+
+      - name: Check out main for metadata-last commit
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-checkout
+          fetch-depth: 1
+
+      - name: Download exact phone-tested artifact
+        run: |
+          set -euo pipefail
+          mkdir -p staged
+          gh run download "$SOURCE_RUN_ID" \
+            --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT" --dir staged
+          find staged -type f -printf '%s  %p\n'
+          test -f "staged/$APK"
+          test -f staged/build-info.json
+
+      - name: Re-verify APK and build-info before touching any channel
+        run: |
+          set -euo pipefail
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          SIZE="$(stat -c%s "staged/$APK")"
+          SHA="$(sha256sum "staged/$APK" | cut -d' ' -f1)"
+          BADGING="$("$BT/aapt2" dump badging "staged/$APK")"
+          echo "$BADGING" | head -n 3
+          VERSION_CODE="$(python3 -c 'import sys; p=[int(x) for x in sys.argv[1].split(".")]; print(p[0]*10000+p[1]*100+p[2])' "$VERSION")"
+          echo "$BADGING" | grep -q "package: name='com.compsaan.fxmtadmin' versionCode='$VERSION_CODE' versionName='$VERSION'" \
+            || { echo "::error::Package/version mismatch"; exit 1; }
+          XML="$("$BT/aapt2" dump xmltree "staged/$APK" --file AndroidManifest.xml)"
+          if echo "$XML" | grep -i 'debuggable' | grep -qiE 'true|0xffffffff'; then
+            echo "::error::APK is debuggable"; exit 1
+          fi
+          if echo "$XML" | grep -i 'allowBackup' | grep -qiE 'true|0xffffffff'; then
+            echo "::error::allowBackup is true"; exit 1
+          fi
+          "$BT/aapt2" dump permissions "staged/$APK" | grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' \
+            || { echo "::error::REQUEST_INSTALL_PACKAGES missing"; exit 1; }
+          echo "$XML" | grep -q 'adminupdate.fileprovider' \
+            || { echo "::error::Admin update FileProvider missing"; exit 1; }
+          "$BT/apksigner" verify --verbose "staged/$APK"
+          CERT="$("$BT/apksigner" verify --print-certs "staged/$APK" | grep -i 'SHA-256 digest' | head -n 1 | sed 's/.*: //' | tr -d ': ' | tr 'a-f' 'A-F')"
+          [ "$CERT" = "$EXPECTED_CERT_SHA256" ] || { echo "::error::Certificate fingerprint mismatch"; exit 1; }
+          python3 - "$VERSION" "$VERSION_CODE" "$SIZE" "$SHA" "$CERT" <<'PY'
+          import json, sys
+          version, code, size, sha, cert = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5]
+          info = json.load(open("staged/build-info.json"))
+          checks = {
+              "package": "com.compsaan.fxmtadmin",
+              "versionName": version,
+              "versionCode": code,
+              "debuggable": False,
+              "certificateSha256": cert,
+              "sizeBytes": size,
+              "apkSha256": sha,
+          }
+          for key, expected in checks.items():
+              if info.get(key) != expected:
+                  raise SystemExit(f"build-info mismatch {key}: {info.get(key)!r} != {expected!r}")
+          print("build-info matches exact APK")
+          PY
+          cp "staged/$APK" "staged/$STABLE_APK"
+          {
+            echo "VERSION_CODE=$VERSION_CODE"
+            echo "EXPECTED_SIZE_BYTES=$SIZE"
+            echo "EXPECTED_APK_SHA256=$SHA"
+          } >> "$GITHUB_ENV"
+          echo "size bytes: $SIZE"
+          echo "apk sha256: $SHA"
+          echo "certificate SHA-256: $CERT"
+
+      - name: Publish admin-latest release
+        run: |
+          set -euo pipefail
+          if gh release view admin-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload admin-latest "staged/$APK" "staged/$STABLE_APK" --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit admin-latest --repo "$GITHUB_REPOSITORY" \
+              --title "الإدارة" \
+              --notes "FXMT Admin $VERSION signed with the new admin key. Updates install over the current admin app."
+          else
+            gh release create admin-latest "staged/$APK" "staged/$STABLE_APK" --repo "$GITHUB_REPOSITORY" \
+              --title "الإدارة" \
+              --notes "FXMT Admin $VERSION signed with the new admin key. Updates install over the current admin app."
+          fi
+
+      - name: Publish downloads-admin mirror
+        run: |
+          set -euo pipefail
+          rm -rf mirror-checkout
+          mkdir mirror-checkout
+          cd mirror-checkout
+          git init -b downloads-admin
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp "../staged/$APK" "$APK"
+          cp "../staged/$STABLE_APK" "$STABLE_APK"
+          git add "$APK" "$STABLE_APK"
+          git commit -m "Publish FXMT Admin $VERSION mirror"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push --force origin HEAD:downloads-admin
+
+      - name: Verify release and mirror by full GET
+        run: |
+          set -euo pipefail
+          check_url() {
+            url="$1"; tries="$2"
+            for i in $(seq 1 "$tries"); do
+              if curl -fsSL -o /tmp/fxmt-admin-get.apk "$url"; then
+                size="$(stat -c%s /tmp/fxmt-admin-get.apk)"
+                sha="$(sha256sum /tmp/fxmt-admin-get.apk | cut -d' ' -f1)"
+                echo "GET $url -> $size bytes $sha"
+                if [ "$size" = "$EXPECTED_SIZE_BYTES" ] && [ "$sha" = "$EXPECTED_APK_SHA256" ]; then
+                  return 0
+                fi
+              fi
+              echo "retry $i/$tries for $url"
+              sleep 10
+            done
+            echo "::error::Full GET verification failed: $url"
+            return 1
+          }
+          curl -fsS -X POST "https://purge.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-admin/$APK" >/dev/null || true
+          check_url "https://github.com/compsaan/FXMTGlobal/releases/download/admin-latest/$APK" 6
+          check_url "https://github.com/compsaan/FXMTGlobal/releases/download/admin-latest/$STABLE_APK" 6
+          check_url "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-admin/$APK" 12
+          check_url "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-admin/$STABLE_APK" 12
+
+      - name: Write admin-download.json LAST
+        working-directory: main-checkout
+        run: |
+          set -euo pipefail
+          python3 - "$VERSION" "$VERSION_CODE" "$EXPECTED_SIZE_BYTES" "$EXPECTED_APK_SHA256" "$EXPECTED_CERT_SHA256" <<'PY'
+          import json, sys
+          version, code, size, sha, cert = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4], sys.argv[5]
+          meta = {
+              "state": "ready",
+              "package": "com.compsaan.fxmtadmin",
+              "version": version,
+              "versionCode": code,
+              "sizeBytes": size,
+              "sha256": sha,
+              "certificateSha256": cert,
+              "releaseTag": "admin-latest",
+              "mirrorBranch": "downloads-admin",
+              "apkFileName": f"FXMT-Admin-{version}.apk",
+              "apkUrls": [
+                  f"https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-admin/FXMT-Admin-{version}.apk",
+                  f"https://github.com/compsaan/FXMTGlobal/releases/download/admin-latest/FXMT-Admin-{version}.apk",
+                  "https://github.com/compsaan/FXMTGlobal/releases/download/admin-latest/fxmt-admin.apk",
+              ],
+          }
+          open("admin-download.json", "w").write(json.dumps(meta, indent=2) + "\n")
+          print(json.dumps(meta, indent=2))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add admin-download.json
+          if git diff --cached --quiet; then
+            echo "admin-download.json already current"
+          else
+            git commit -m "Publish admin update channel $VERSION [skip ci]"
+            git push origin HEAD:main
+          fi
+
+      - name: Verify metadata sources
+        run: |
+          set -euo pipefail
+          curl -fsS -X POST "https://purge.jsdelivr.net/gh/compsaan/FXMTGlobal@main/admin-download.json" >/dev/null || true
+          check_meta() {
+            url="$1"; tries="$2"
+            for i in $(seq 1 "$tries"); do
+              if curl -fsSL "$url?t=$(date +%s)" -o /tmp/admin-download.json; then
+                if python3 - "$VERSION" <<'PY'
+          import json, sys
+          meta = json.load(open("/tmp/admin-download.json"))
+          raise SystemExit(0 if meta.get("state") == "ready" and meta.get("version") == sys.argv[1] else 1)
+          PY
+                then
+                  echo "metadata OK: $url"
+                  return 0
+                fi
+              fi
+              echo "retry $i/$tries for $url"
+              sleep 10
+            done
+            echo "::error::Metadata verification failed: $url"
+            return 1
+          }
+          check_meta "https://raw.githubusercontent.com/compsaan/FXMTGlobal/main/admin-download.json" 6
+          check_meta "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@main/admin-download.json" 12
+          check_meta "https://compsaan.github.io/FXMTGlobal/admin-download.json" 12
+
+      - name: Summary
+        run: |
+          {
+            echo "### Published «الإدارة» $VERSION"
+            echo "- admin-latest and downloads-admin verified by full GET"
+            echo "- main/admin-download.json written last"
+            echo "- installed older admin versions with auto-update will see it on next open/foreground"
+            echo "- legacy and final customer channels untouched"
+          } >> "$GITHUB_STEP_SUMMARY"

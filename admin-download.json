@@ -1,0 +1,19 @@
+{
+  "state": "ready",
+  "package": "com.compsaan.fxmtadmin",
+  "version": "1.4.0",
+  "versionCode": 10400,
+  "sizeBytes": 4868833,
+  "sha256": "fe53a57be1d9a1b93ee25e3d854fe1c0c43c44826353089cda122826144ee26b",
+  "certificateSha256": "A24DD58FFB81BD81991F71038698BAFD3975E002E46B15D019E1A978AFCD8529",
+  "sourceSha": "4b39bf1e1881d20d25b5aaa0981906cc1a123a0c",
+  "requestId": "admin-1.4.0-20261224-2250-retry",
+  "releaseTag": "admin-latest",
+  "mirrorBranch": "downloads-admin",
+  "apkFileName": "FXMT-Admin-1.4.0.apk",
+  "apkUrls": [
+    "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-admin/FXMT-Admin-1.4.0.apk",
+    "https://github.com/compsaan/FXMTGlobal/releases/download/admin-latest/FXMT-Admin-1.4.0.apk",
+    "https://github.com/compsaan/FXMTGlobal/releases/download/admin-latest/fxmt-admin.apk"
+  ]
+}

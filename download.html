@@ -1,0 +1,379 @@
+<!doctype html>
+<!--
+  FXMT Global — download.html (DRAFT, local prep only, not published)
+  Intended final location: main branch root, next to index.html, served at
+  https://compsaan.github.io/FXMTGlobal/download.html
+  It is NOT linked from the platform link / index.html. It is opened only
+  from the transition announcement inside the old app (v2.4.86), or as a
+  safe fallback if the platform download button cannot read
+  app-download.json. New users on the platform link never see this page in
+  the normal flow; the download button gives them the current/final APK
+  directly.
+  Reads app-download.json (main channel). Never reads the legacy
+  android-app/app-version.json, so it can never offer the v2.4.86
+  transition build.
+-->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cdn.jsdelivr.net https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'">
+<title>FXMT Global</title>
+<link rel="icon" href="fxmt-192.png">
+<style>
+  :root{color-scheme:light dark}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;
+    min-height:100dvh;display:flex;justify-content:center;
+    padding:28px 16px calc(28px + env(safe-area-inset-bottom,0px));
+    background:#f4f5f7;color:#111111;
+  }
+  .wrap{width:100%;max-width:440px}
+  .iconwrap{
+    width:92px;height:92px;margin:6px auto 18px;border-radius:24%;
+    overflow:hidden;border:3px solid #0147ff;background:#fff;
+  }
+  .iconwrap img{width:100%;height:100%;display:block;object-fit:cover;transform:scale(1.24)}
+  h1{margin:0 0 8px;font-size:25px;line-height:1.35;font-weight:900;text-align:center}
+  .subtitle{margin:0 0 20px;font-size:14.5px;line-height:1.7;color:#5b6472;text-align:center}
+  .steps{
+    margin:0 0 16px;padding:6px 18px;list-style:none;
+    background:#ffffff;border:1px solid #e6e8ee;border-radius:20px;
+  }
+  .steps li{
+    display:flex;align-items:center;gap:12px;padding:15px 0;
+    font-size:15.5px;font-weight:700;line-height:1.6;
+  }
+  .steps li + li{border-top:1px solid #eceef3}
+  .steps .n{
+    flex:none;width:30px;height:30px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    border:2px solid #0147ff;color:#0147ff;font-size:14px;font-weight:900;
+    direction:ltr;
+  }
+  .safe{margin:0 0 6px;text-align:center;font-size:14.5px;font-weight:800;color:#0147ff;line-height:1.7}
+  .warn{margin:0 0 18px;text-align:center;font-size:14.5px;font-weight:800;color:#c81e1e;line-height:1.7}
+  .noold{margin:0 0 18px;text-align:center;font-size:13px;color:#5b6472;line-height:1.7}
+  .meta{
+    margin:0 0 14px;padding:14px 16px;border-radius:16px;
+    background:#ffffff;border:1px solid #e6e8ee;font-size:13.5px;line-height:1.9;
+  }
+  .meta .row{display:flex;justify-content:space-between;gap:14px}
+  .meta .k{color:#5b6472;font-weight:700;flex:none}
+  .meta .v{font-weight:800;direction:ltr;text-align:end;word-break:break-all}
+  .btn{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    width:100%;min-height:54px;padding:12px 16px;border-radius:16px;
+    font:inherit;font-size:16.5px;font-weight:900;text-decoration:none;
+    cursor:pointer;border:0;text-align:center;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn-main{background:#0147ff;color:#fff;box-shadow:0 12px 28px rgba(1,71,255,.28)}
+  .btn-alt{margin-top:10px;background:#ffffff;color:#0147ff;border:1.5px solid #c9d8ff;font-size:14.5px;min-height:48px}
+  .btn[aria-disabled="true"]{opacity:.45;pointer-events:none;box-shadow:none}
+  .status{margin:16px 0 0;text-align:center;font-size:13.5px;line-height:1.8;color:#5b6472}
+  .status.err{color:#c81e1e;font-weight:700}
+  .retry{
+    display:block;margin:10px auto 0;padding:8px 18px;border-radius:999px;
+    font:inherit;font-size:13.5px;font-weight:800;cursor:pointer;
+    background:transparent;color:#0147ff;border:1.5px solid #c9d8ff;
+  }
+  [hidden]{display:none !important}
+  /* Dark: platform dark violet palette (same tokens as the app update card). */
+  html[data-theme="dark"] body{background:#11091e;color:#fff7ff}
+  html[data-theme="dark"] .subtitle{color:#c6aed8}
+  html[data-theme="dark"] .steps{background:#1d102f;border-color:rgba(218,139,255,.28)}
+  html[data-theme="dark"] .steps li + li{border-top-color:rgba(255,255,255,.09)}
+  html[data-theme="dark"] .steps .n{border-color:#b75cff;color:#e4baff}
+  html[data-theme="dark"] .safe{color:#e4baff}
+  html[data-theme="dark"] .warn{color:#fda4af}
+  html[data-theme="dark"] .noold{color:#c6aed8}
+  html[data-theme="dark"] .meta{background:#1d102f;border-color:rgba(218,139,255,.28)}
+  html[data-theme="dark"] .meta .k{color:#c6aed8}
+  html[data-theme="dark"] .btn-main{background:linear-gradient(125deg,#b75cff,#9355e8);box-shadow:0 12px 28px rgba(147,85,232,.4)}
+  html[data-theme="dark"] .btn-alt{background:rgba(255,255,255,.06);color:#e8dcf5;border-color:rgba(218,139,255,.35)}
+  html[data-theme="dark"] .status{color:#c6aed8}
+  html[data-theme="dark"] .status.err{color:#fda4af}
+  html[data-theme="dark"] .retry{color:#e4baff;border-color:rgba(218,139,255,.45)}
+  html[data-theme="dark"] .iconwrap{border-color:#0147ff}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>
+  <h1 id="title"></h1>
+  <p class="subtitle" id="subtitle"></p>
+
+  <!-- Instructions BEFORE any download button (approved preview order). -->
+  <ol class="steps" id="steps">
+    <li><span class="n">1</span><span id="step1"></span></li>
+    <li><span class="n">2</span><span id="step2"></span></li>
+    <li><span class="n">3</span><span id="step3"></span></li>
+    <li><span class="n">4</span><span id="step4"></span></li>
+  </ol>
+  <p class="safe" id="safe"></p>
+  <p class="warn" id="warn"></p>
+  <p class="noold" id="noold" hidden></p>
+
+  <div class="meta" id="meta" hidden>
+    <div class="row"><span class="k" id="kFile"></span><span class="v" id="vFile"></span></div>
+    <div class="row"><span class="k" id="kVersion"></span><span class="v" id="vVersion"></span></div>
+    <div class="row" id="rowSize" hidden><span class="k" id="kSize"></span><span class="v" id="vSize"></span></div>
+  </div>
+
+  <a class="btn btn-main" id="btnMirror" href="#" rel="noopener" aria-disabled="true"></a>
+  <a class="btn btn-alt" id="btnGithub" href="#" rel="noopener" aria-disabled="true"></a>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <button class="retry" id="retry" type="button" hidden></button>
+</main>
+
+<script>
+"use strict";
+/*PURE-START*/
+/* Pure channel logic — unit-tested locally (tests/test.mjs extracts this
+   segment). No DOM, no network here. */
+var FXMT_LANGS = ["ar","en","fr","es","de","tr","pt","ru","zh","ja","hi"];
+var FXMT_RELEASE_TAGS = ["android-latest","android-final"];
+var FXMT_FINAL_MIN = "2.5.0";
+
+function fxmtValidVersion(v) {
+  return typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v);
+}
+function fxmtCompareVersions(a, b) {
+  var pa = String(a).split(".").map(Number), pb = String(b).split(".").map(Number);
+  for (var i = 0; i < 3; i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  }
+  return 0;
+}
+function fxmtApkFileName(version) { return "FXMT-Global-" + version + ".apk"; }
+function fxmtMirrorUrl(version, tag) {
+  var branch = tag === "android-final" ? "downloads-final" : "downloads";
+  return "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@" + branch + "/" + fxmtApkFileName(version);
+}
+function fxmtGithubUrl(version, tag) {
+  return "https://github.com/compsaan/FXMTGlobal/releases/download/" + tag + "/" + fxmtApkFileName(version);
+}
+/* Validate one app-download.json payload. Returns a normalized object or
+   null. Rules (fail-closed):
+   - version must be x.y.z; state must be "staged" or "ready".
+   - A final-channel version (>= 2.5.0) is accepted ONLY when state is
+     "ready", so a staged file can never hand out the final build early,
+     and the transition build (2.4.86, legacy channel) is never named here.
+   - Download URLs are CONSTRUCTED from the validated version/tag, never
+     trusted from JSON. apkUrls in JSON is accepted only as a cross-check:
+     every entry must exactly equal the constructed mirror or GitHub URL,
+     otherwise the whole payload is rejected.
+   - sha256, when present, must be 64 lowercase hex chars; sizeBytes a
+     positive integer. Absent values are shown as unknown, never invented. */
+function fxmtValidateDownloadInfo(info) {
+  if (!info || typeof info !== "object") return null;
+  var version = String(info.version || "").trim();
+  if (!fxmtValidVersion(version)) return null;
+  var state = String(info.state || "").trim();
+  if (state !== "staged" && state !== "ready") return null;
+  if (fxmtCompareVersions(version, FXMT_FINAL_MIN) >= 0 && state !== "ready") return null;
+  if (state === "ready" && fxmtCompareVersions(version, FXMT_FINAL_MIN) < 0) return null;
+  if (version === "2.4.86") return null; // transition build: legacy channel only
+  var tag = String(info.releaseTag || "android-latest").trim();
+  if (FXMT_RELEASE_TAGS.indexOf(tag) === -1) return null;
+  var fileName = fxmtApkFileName(version);
+  if (info.apkFileName && String(info.apkFileName) !== fileName) return null;
+  var mirror = fxmtMirrorUrl(version, tag);
+  var github = fxmtGithubUrl(version, tag);
+  if (info.apkUrls !== undefined) {
+    if (!Array.isArray(info.apkUrls) || !info.apkUrls.length) return null;
+    for (var i = 0; i < info.apkUrls.length; i++) {
+      var u = String(info.apkUrls[i] || "");
+      if (u !== mirror && u !== github) return null;
+    }
+  }
+  var sha = info.sha256 ? String(info.sha256).trim().toLowerCase() : "";
+  if (sha && !/^[0-9a-f]{64}$/.test(sha)) return null;
+  var size = (typeof info.sizeBytes === "number" && isFinite(info.sizeBytes) &&
+    info.sizeBytes > 0 && Math.floor(info.sizeBytes) === info.sizeBytes)
+    ? info.sizeBytes : 0;
+  return {
+    version: version, state: state, releaseTag: tag, fileName: fileName,
+    mirrorUrl: mirror, githubUrl: github, sha256: sha, sizeBytes: size
+  };
+}
+/* Pick the best valid payload from several mirrors of the SAME file.
+   Highest version wins (a lagging CDN must not hide a fresh release);
+   on a tie, "ready" wins over "staged". Invalid payloads are dropped. */
+function fxmtPickDownloadInfo(infos) {
+  var best = null;
+  (infos || []).forEach(function (raw) {
+    var info = fxmtValidateDownloadInfo(raw);
+    if (!info) return;
+    if (!best || fxmtCompareVersions(info.version, best.version) > 0 ||
+        (fxmtCompareVersions(info.version, best.version) === 0 &&
+         info.state === "ready" && best.state !== "ready")) best = info;
+  });
+  return best;
+}
+function fxmtFormatSize(bytes) {
+  if (!bytes) return "";
+  return (bytes / 1048576).toFixed(2) + " MB";
+}
+function fxmtPickLang(candidates) {
+  for (var i = 0; i < (candidates || []).length; i++) {
+    var v = String(candidates[i] || "").toLowerCase().split(/[-_]/)[0];
+    if (FXMT_LANGS.indexOf(v) > -1) return v;
+  }
+  return "ar";
+}
+/*PURE-END*/
+
+var I18N = {
+  title:        {ar:"قبل التنزيل، اقرأ التعليمات",en:"Before downloading, read the instructions",fr:"Avant de télécharger, lisez les instructions",es:"Antes de descargar, lee las instrucciones",de:"Vor dem Download die Anleitung lesen",tr:"İndirmeden önce talimatları okuyun",pt:"Antes de descarregar, leia as instruções",ru:"Перед загрузкой прочитайте инструкцию",zh:"下载前请先阅读说明",ja:"ダウンロード前に手順をお読みください",hi:"डाउनलोड से पहले निर्देश पढ़ें"},
+  subtitle:     {ar:"اتبع الخطوات بالترتيب حتى لا يضيع الملف",en:"Follow the steps in order so the file is not lost",fr:"Suivez les étapes dans l'ordre pour ne pas perdre le fichier",es:"Sigue los pasos en orden para no perder el archivo",de:"Die Schritte der Reihe nach befolgen, damit die Datei nicht verloren geht",tr:"Dosyanın kaybolmaması için adımları sırayla izleyin",pt:"Siga os passos pela ordem para não perder o ficheiro",ru:"Выполняйте шаги по порядку, чтобы файл не потерялся",zh:"请按顺序操作，以免文件丢失",ja:"ファイルを失わないよう順番に進めてください",hi:"फ़ाइल न खोए, इसलिए चरण क्रम से अपनाएँ"},
+  step1:        {ar:"ابدأ التنزيل وانتظر حتى يكتمل",en:"Start the download and wait until it completes",fr:"Lancez le téléchargement et attendez la fin",es:"Inicia la descarga y espera a que termine",de:"Download starten und warten, bis er fertig ist",tr:"İndirmeyi başlatın ve tamamlanmasını bekleyin",pt:"Inicie a descarga e aguarde até concluir",ru:"Начните загрузку и дождитесь завершения",zh:"开始下载并等待完成",ja:"ダウンロードを開始し、完了まで待ってください",hi:"डाउनलोड शुरू करें और पूरा होने तक प्रतीक्षा करें"},
+  step2:        {ar:"احذف التطبيق القديم من هاتفك",en:"Delete the old app from your phone",fr:"Supprimez l'ancienne application de votre téléphone",es:"Elimina la aplicación antigua de tu teléfono",de:"Die alte App vom Telefon löschen",tr:"Eski uygulamayı telefonunuzdan silin",pt:"Elimine a aplicação antiga do seu telemóvel",ru:"Удалите старое приложение с телефона",zh:"从手机中删除旧应用",ja:"古いアプリをスマートフォンから削除してください",hi:"पुराना ऐप अपने फ़ोन से हटाएँ"},
+  step3:        {ar:"افتح الملف من إشعار المتصفح أو التنزيلات",en:"Open the file from the browser notification or Downloads",fr:"Ouvrez le fichier depuis la notification du navigateur ou les Téléchargements",es:"Abre el archivo desde la notificación del navegador o Descargas",de:"Die Datei über die Browser-Benachrichtigung oder Downloads öffnen",tr:"Dosyayı tarayıcı bildiriminden veya İndirilenler'den açın",pt:"Abra o ficheiro a partir da notificação do navegador ou das Transferências",ru:"Откройте файл из уведомления браузера или из «Загрузок»",zh:"从浏览器通知或“下载”中打开文件",ja:"ブラウザーの通知またはダウンロードからファイルを開いてください",hi:"फ़ाइल ब्राउज़र नोटिफ़िकेशन या Downloads से खोलें"},
+  step4:        {ar:"ثبّت النسخة الجديدة وسجّل دخولك",en:"Install the new version and sign in",fr:"Installez la nouvelle version et connectez-vous",es:"Instala la nueva versión e inicia sesión",de:"Die neue Version installieren und anmelden",tr:"Yeni sürümü yükleyin ve giriş yapın",pt:"Instale a nova versão e inicie sessão",ru:"Установите новую версию и войдите в аккаунт",zh:"安装新版本并登录",ja:"新しいバージョンをインストールしてログインしてください",hi:"नया संस्करण इंस्टॉल करें और साइन इन करें"},
+  safe:         {ar:"حسابك ورصيدك محفوظان ولن يتأثرا",en:"Your account and balance are safe and will not be affected",fr:"Votre compte et votre solde sont en sécurité et ne seront pas affectés",es:"Tu cuenta y tu saldo están a salvo y no se verán afectados",de:"Konto und Guthaben sind sicher und bleiben unverändert",tr:"Hesabınız ve bakiyeniz güvende, etkilenmeyecek",pt:"A sua conta e o seu saldo estão seguros e não serão afetados",ru:"Ваш аккаунт и баланс в безопасности и не пострадают",zh:"您的账户和余额安全无虞，不会受影响",ja:"アカウントと残高は安全で、影響はありません",hi:"आपका खाता और बैलेंस सुरक्षित हैं और प्रभावित नहीं होंगे"},
+  warn:         {ar:"لا تحذف التطبيق القديم قبل اكتمال التنزيل",en:"Do not delete the old app before the download completes",fr:"Ne supprimez pas l'ancienne application avant la fin du téléchargement",es:"No elimines la aplicación antigua antes de que termine la descarga",de:"Die alte App nicht vor Abschluss des Downloads löschen",tr:"İndirme tamamlanmadan eski uygulamayı silmeyin",pt:"Não elimine a aplicação antiga antes de a descarga concluir",ru:"Не удаляйте старое приложение до завершения загрузки",zh:"下载完成前请勿删除旧应用",ja:"ダウンロード完了前に古いアプリを削除しないでください",hi:"डाउनलोड पूरा होने से पहले पुराना ऐप न हटाएँ"},
+  noOld:        {ar:"إن لم يكن لديك التطبيق القديم على هاتفك، تخطَّ خطوة الحذف وثبّت مباشرة.",en:"If you do not have the old app on your phone, skip the delete step and install directly.",fr:"Si l'ancienne application n'est pas sur votre téléphone, ignorez l'étape de suppression et installez directement.",es:"Si no tienes la aplicación antigua en tu teléfono, salta el paso de eliminar e instala directamente.",de:"Wenn die alte App nicht auf dem Telefon ist, den Löschschritt überspringen und direkt installieren.",tr:"Eski uygulama telefonunuzda yoksa silme adımını atlayıp doğrudan yükleyin.",pt:"Se não tiver a aplicação antiga no telemóvel, salte o passo de eliminação e instale diretamente.",ru:"Если старого приложения на телефоне нет, пропустите шаг удаления и устанавливайте сразу.",zh:"如果手机上没有旧应用，请跳过删除步骤，直接安装。",ja:"古いアプリがスマートフォンにない場合は、削除手順を飛ばして直接インストールしてください。",hi:"यदि पुराना ऐप आपके फ़ोन पर नहीं है, तो हटाने का चरण छोड़कर सीधे इंस्टॉल करें।"},
+  download:     {ar:"تنزيل النسخة الجديدة",en:"Download the new version",fr:"Télécharger la nouvelle version",es:"Descargar la nueva versión",de:"Neue Version herunterladen",tr:"Yeni sürümü indir",pt:"Descarregar a nova versão",ru:"Скачать новую версию",zh:"下载新版本",ja:"新しいバージョンをダウンロード",hi:"नया संस्करण डाउनलोड करें"},
+  altDownload:  {ar:"نسخة بديلة",en:"Alternative version",fr:"Version alternative",es:"Versión alternativa",de:"Alternative Version",tr:"Alternatif sürüm",pt:"Versão alternativa",ru:"Альтернативная версия",zh:"备用版本",ja:"代替バージョン",hi:"वैकल्पिक संस्करण"},
+  file:         {ar:"الملف",en:"File",fr:"Fichier",es:"Archivo",de:"Datei",tr:"Dosya",pt:"Ficheiro",ru:"Файл",zh:"文件",ja:"ファイル",hi:"फ़ाइल"},
+  version:      {ar:"الإصدار",en:"Version",fr:"Version",es:"Versión",de:"Version",tr:"Sürüm",pt:"Versão",ru:"Версия",zh:"版本",ja:"バージョン",hi:"संस्करण"},
+  size:         {ar:"الحجم",en:"Size",fr:"Taille",es:"Tamaño",de:"Größe",tr:"Boyut",pt:"Tamanho",ru:"Размер",zh:"大小",ja:"サイズ",hi:"आकार"},
+  checking:     {ar:"جارٍ التحقق من النسخة المتاحة…",en:"Checking the available version…",fr:"Vérification de la version disponible…",es:"Comprobando la versión disponible…",de:"Verfügbare Version wird geprüft…",tr:"Kullanılabilir sürüm kontrol ediliyor…",pt:"A verificar a versão disponível…",ru:"Проверка доступной версии…",zh:"正在检查可用版本…",ja:"利用可能なバージョンを確認中…",hi:"उपलब्ध संस्करण जाँचा जा रहा है…"},
+  unavailable:  {ar:"تعذّر التحقق من النسخة الآن. تحقق من اتصالك ثم حاول مجدداً، ولا تحذف التطبيق القديم.",en:"Could not verify the version right now. Check your connection and try again, and do not delete the old app.",fr:"Impossible de vérifier la version pour le moment. Vérifiez votre connexion, réessayez, et ne supprimez pas l'ancienne application.",es:"No se pudo verificar la versión ahora. Comprueba tu conexión, inténtalo de nuevo y no elimines la aplicación antigua.",de:"Version konnte gerade nicht geprüft werden. Verbindung prüfen, erneut versuchen und die alte App nicht löschen.",tr:"Sürüm şu anda doğrulanamadı. Bağlantınızı kontrol edip tekrar deneyin ve eski uygulamayı silmeyin.",pt:"Não foi possível verificar a versão agora. Verifique a ligação, tente novamente e não elimine a aplicação antiga.",ru:"Не удалось проверить версию. Проверьте соединение, повторите попытку и не удаляйте старое приложение.",zh:"暂时无法验证版本。请检查网络后重试，且不要删除旧应用。",ja:"バージョンを確認できませんでした。接続を確認して再試行し、古いアプリは削除しないでください。",hi:"संस्करण अभी सत्यापित नहीं हो सका। कनेक्शन जाँचकर फिर कोशिश करें और पुराना ऐप न हटाएँ।"},
+  retry:        {ar:"حاول مجدداً",en:"Try again",fr:"Réessayer",es:"Intentar de nuevo",de:"Erneut versuchen",tr:"Tekrar dene",pt:"Tentar novamente",ru:"Повторить",zh:"重试",ja:"再試行",hi:"फिर कोशिश करें"},
+  started:      {ar:"بدأ التنزيل في المتصفح. انتظر حتى يكتمل، ثم اتبع الخطوات أعلاه.",en:"The download started in your browser. Wait until it completes, then follow the steps above.",fr:"Le téléchargement a commencé dans le navigateur. Attendez la fin, puis suivez les étapes ci-dessus.",es:"La descarga comenzó en el navegador. Espera a que termine y sigue los pasos anteriores.",de:"Der Download läuft im Browser. Warten, bis er fertig ist, dann die Schritte oben befolgen.",tr:"İndirme tarayıcıda başladı. Tamamlanmasını bekleyip yukarıdaki adımları izleyin.",pt:"A descarga começou no navegador. Aguarde até concluir e siga os passos acima.",ru:"Загрузка началась в браузере. Дождитесь завершения и выполните шаги выше.",zh:"下载已在浏览器中开始。等待完成后再按上面的步骤操作。",ja:"ブラウザーでダウンロードが始まりました。完了を待ってから上の手順に従ってください。",hi:"डाउनलोड ब्राउज़र में शुरू हो गया। पूरा होने की प्रतीक्षा करें, फिर ऊपर के चरण अपनाएँ।"},
+  stagedTitle:  {ar:"تنزيل تطبيق FXMT Global",en:"Download the FXMT Global app",fr:"Télécharger l'application FXMT Global",es:"Descargar la aplicación FXMT Global",de:"FXMT Global App herunterladen",tr:"FXMT Global uygulamasını indir",pt:"Descarregar a aplicação FXMT Global",ru:"Скачать приложение FXMT Global",zh:"下载 FXMT Global 应用",ja:"FXMT Global アプリをダウンロード",hi:"FXMT Global ऐप डाउनलोड करें"},
+  stagedBody:   {ar:"اضغط زر التنزيل، وانتظر اكتمال التنزيل في المتصفح، ثم افتح الملف من إشعار المتصفح أو التنزيلات وثبّته وسجّل دخولك.",en:"Tap the download button, wait for the browser download to complete, then open the file from the browser notification or Downloads, install it and sign in.",fr:"Touchez le bouton de téléchargement, attendez la fin dans le navigateur, puis ouvrez le fichier depuis la notification ou les Téléchargements, installez-le et connectez-vous.",es:"Pulsa el botón de descarga, espera a que termine en el navegador, abre el archivo desde la notificación o Descargas, instálalo e inicia sesión.",de:"Auf Download tippen, warten bis der Browser fertig ist, dann die Datei über die Benachrichtigung oder Downloads öffnen, installieren und anmelden.",tr:"İndirme düğmesine dokunun, tarayıcıdaki indirmenin bitmesini bekleyin, dosyayı bildirimden veya İndirilenler'den açıp yükleyin ve giriş yapın.",pt:"Toque no botão de descarga, aguarde a conclusão no navegador, abra o ficheiro a partir da notificação ou das Transferências, instale e inicie sessão.",ru:"Нажмите кнопку загрузки, дождитесь завершения в браузере, откройте файл из уведомления или «Загрузок», установите и войдите.",zh:"点按下载按钮，等待浏览器下载完成，然后从浏览器通知或“下载”打开文件，安装并登录。",ja:"ダウンロードボタンをタップし、ブラウザーでの完了を待ってから、通知またはダウンロードからファイルを開いてインストールし、ログインしてください。",hi:"डाउनलोड बटन दबाएँ, ब्राउज़र में पूरा होने की प्रतीक्षा करें, फिर नोटिफ़िकेशन या Downloads से फ़ाइल खोलकर इंस्टॉल करें और साइन इन करें।"},
+  stagedDownload:{ar:"تنزيل التطبيق",en:"Download the app",fr:"Télécharger l'application",es:"Descargar la aplicación",de:"App herunterladen",tr:"Uygulamayı indir",pt:"Descarregar a aplicação",ru:"Скачать приложение",zh:"下载应用",ja:"アプリをダウンロード",hi:"ऐप डाउनलोड करें"}
+};
+
+(function init() {
+  var params = new URLSearchParams(location.search);
+  function stored(key) { try { return localStorage.getItem(key) || ""; } catch (e) { return ""; } }
+  var lang = fxmtPickLang([
+    params.get("lang"),
+    stored("fxmt-wallet-language"),
+    stored("fxmt-lang-choice"),
+    navigator.language
+  ]);
+  var themeParam = String(params.get("theme") || "").toLowerCase();
+  var storedTheme = stored("fxmtAssetsTheme");
+  var theme = (themeParam === "dark" || themeParam === "light") ? themeParam
+    : (storedTheme === "dark" || storedTheme === "light") ? storedTheme
+    : (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.documentElement.setAttribute("data-theme", theme);
+
+  function t(key) { var m = I18N[key] || {}; return m[lang] || m.en || key; }
+  function el(id) { return document.getElementById(id); }
+  document.title = "FXMT Global — " + t("download");
+  el("title").textContent = t("title");
+  el("subtitle").textContent = t("subtitle");
+  el("step1").textContent = t("step1");
+  el("step2").textContent = t("step2");
+  el("step3").textContent = t("step3");
+  el("step4").textContent = t("step4");
+  el("safe").textContent = t("safe");
+  el("warn").textContent = t("warn");
+  el("noold").textContent = t("noOld");
+  el("kFile").textContent = t("file");
+  el("kVersion").textContent = t("version");
+  el("kSize").textContent = t("size");
+  el("btnMirror").textContent = t("download");
+  el("btnGithub").textContent = t("altDownload");
+  el("retry").textContent = t("retry");
+  el("status").textContent = t("checking");
+
+  var SOURCES = [
+    "app-download.json",
+    "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json",
+    "https://raw.githubusercontent.com/compsaan/FXMTGlobal/main/app-download.json"
+  ];
+  function fetchJson(url, ms) {
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, ms) : null;
+    return fetch(url + (url.indexOf("?") === -1 ? "?" : "&") + "t=" + Date.now(), {
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function (r) {
+      if (timer) clearTimeout(timer);
+      return r.ok ? r.json() : null;
+    }).catch(function () {
+      if (timer) clearTimeout(timer);
+      return null;
+    });
+  }
+  function setButtons(info) {
+    var mirror = el("btnMirror"), github = el("btnGithub");
+    mirror.href = info.mirrorUrl;
+    github.href = info.githubUrl;
+    mirror.removeAttribute("aria-disabled");
+    github.removeAttribute("aria-disabled");
+    mirror.setAttribute("download", info.fileName);
+    github.setAttribute("download", info.fileName);
+  }
+  function render(info) {
+    el("meta").hidden = false;
+    el("vFile").textContent = info.fileName;
+    el("vVersion").textContent = "v" + info.version;
+    if (info.sizeBytes) { el("rowSize").hidden = false; el("vSize").textContent = fxmtFormatSize(info.sizeBytes); }
+    if (info.state === "ready") {
+      /* Transition mode (approved preview): instructions, then buttons. */
+      el("noold").hidden = false;
+    } else {
+      /* Staged mode: final build not ready yet. This page is unlinked;
+         anyone landing here (e.g. download-button fallback) simply gets
+         the current app, with no delete instructions. */
+      el("title").textContent = t("stagedTitle");
+      el("subtitle").textContent = t("stagedBody");
+      el("steps").hidden = true;
+      el("safe").hidden = true;
+      el("warn").hidden = true;
+      el("btnMirror").textContent = t("stagedDownload");
+    }
+    setButtons(info);
+    el("status").textContent = "";
+    el("status").classList.remove("err");
+    el("retry").hidden = true;
+  }
+  function renderError() {
+    el("status").textContent = t("unavailable");
+    el("status").classList.add("err");
+    el("retry").hidden = false;
+  }
+  var loading = false;
+  function load() {
+    if (loading) return;
+    loading = true;
+    el("status").textContent = t("checking");
+    el("status").classList.remove("err");
+    el("retry").hidden = true;
+    Promise.all(SOURCES.map(function (u) { return fetchJson(u, 8000); }))
+      .then(function (infos) {
+        loading = false;
+        var info = fxmtPickDownloadInfo(infos);
+        if (info) render(info); else renderError();
+      })
+      .catch(function () { loading = false; renderError(); });
+  }
+  el("retry").addEventListener("click", load);
+  ["btnMirror", "btnGithub"].forEach(function (id) {
+    el(id).addEventListener("click", function (e) {
+      if (el(id).getAttribute("aria-disabled") === "true") { e.preventDefault(); return; }
+      el("status").textContent = t("started");
+      el("status").classList.remove("err");
+    });
+  });
+  load();
+})();
+</script>
+</body>
+</html>

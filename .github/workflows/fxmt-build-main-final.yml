@@ -1,0 +1,182 @@
+# FXMT Global signing-key transition — DRAFT prepared locally, not published.
+# Build + verify + staging artifact ONLY. This workflow never publishes to
+# android-latest / admin-latest / downloads / app-version.json.
+# Publishing is a separate manual workflow: fxmt-publish-staged.yml
+name: FXMT build main FINAL v2.5.0 (staging only)
+
+"on":
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: "Branch or commit SHA to build"
+        required: true
+        default: "android-app"
+        type: string
+      main_ref:
+        description: "Full 40-char main commit SHA whose index.html is bundled"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fxmt-build-main-final
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      CHANNEL: main-final
+      SOURCE_REF: ${{ inputs.source_ref }}
+      APK_PATH: FXMT-Global-2.5.0.apk
+    steps:
+      - name: Check out source ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+
+      - name: Preflight (exact version, no literal signing passwords)
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          echo "package.json version: $VERSION"
+          [ "$VERSION" = "2.5.0" ] || { echo "::error::Expected version 2.5.0, got $VERSION. Bump package.json (+ lockfile) first."; exit 1; }
+          # Final builds must not carry the exposed legacy keystore file.
+          if [ -e scripts/fxmt-signing.keystore.b64 ] || [ -e ../scripts/fxmt-signing.keystore.b64 ]; then
+            echo "::error::Legacy keystore file still present in this checkout. Remove it (and the literal passwords) before a final build."
+            exit 1
+          fi
+          # Fail closed if a customize script still embeds a literal password.
+          if grep -InE "(storePassword|keyPassword)[[:space:]]+['\"]" scripts/customize-*.py ../scripts/customize-*.py 2>/dev/null; then
+            echo "::error::Literal signing password found in a customize script."
+            exit 1
+          fi
+          if grep -In "fxmt-signing.keystore.b64" scripts/customize-*.py ../scripts/customize-*.py 2>/dev/null; then
+            echo "::error::Customize script still references the committed legacy keystore file."
+            exit 1
+          fi
+          echo "main branch head (platform content source): $(git ls-remote origin refs/heads/main | cut -f1)"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set up Python (icon generation)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Signing material comes ONLY from GitHub Secrets, mapped to env for
+      # this single step. The customize script fails closed if any is empty
+      # and never prints them. Never add a fallback to a committed file.
+      - name: Generate Android project and sync Capacitor (release signing)
+        env:
+          FXMT_MAIN_INDEX_REF: ${{ inputs.main_ref }}
+          FXMT_SIGNING_KEYSTORE_B64: ${{ secrets.FXMT_MAIN_KEYSTORE_B64 }}
+          FXMT_SIGNING_STORE_PASSWORD: ${{ secrets.FXMT_MAIN_KEYSTORE_PASSWORD }}
+          FXMT_SIGNING_KEY_ALIAS: ${{ secrets.FXMT_MAIN_KEY_ALIAS }}
+          FXMT_SIGNING_KEY_PASSWORD: ${{ secrets.FXMT_MAIN_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in FXMT_SIGNING_KEYSTORE_B64 FXMT_SIGNING_STORE_PASSWORD FXMT_SIGNING_KEY_ALIAS FXMT_SIGNING_KEY_PASSWORD; do
+            if [ -z "${!v:-}" ]; then echo "::error::Missing GitHub Secret for $v (see README secret names)"; exit 1; fi
+          done
+          pip install "pillow>=10.4,<12"
+          npm run android:init
+
+      - name: Build release APK (not debug)
+        working-directory: android
+        env:
+          FXMT_SIGNING_STORE_PASSWORD: ${{ secrets.FXMT_MAIN_KEYSTORE_PASSWORD }}
+          FXMT_SIGNING_KEY_ALIAS: ${{ secrets.FXMT_MAIN_KEY_ALIAS }}
+          FXMT_SIGNING_KEY_PASSWORD: ${{ secrets.FXMT_MAIN_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Stage versioned APK name
+        run: |
+          set -euo pipefail
+          cp android/app/build/outputs/apk/release/app-release.apk "FXMT-Global-2.5.0.apk"
+          ls -lh "FXMT-Global-2.5.0.apk"
+
+      - name: Verify APK (package, version, debuggable, certificate, hash)
+        env:
+          APK: ${{ env.APK_PATH }}
+          EXPECTED_PACKAGE: com.compsaan.fxmtglobal
+          EXPECTED_VERSION_NAME: 2.5.0
+          EXPECTED_VERSION_CODE: 20500
+          EXPECTED_CERT_SHA256: ${{ vars.FXMT_MAIN_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${EXPECTED_CERT_SHA256:-}" ]; then
+            echo "::error::Repository variable FXMT_MAIN_CERT_SHA256 is empty. Set it to the public SHA-256 certificate fingerprint (not a secret) before building."
+            exit 1
+          fi
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          echo "build-tools: $BT"
+          BADGING="$("$BT/aapt2" dump badging "$APK")"
+          echo "$BADGING" | head -n 3
+          echo "$BADGING" | grep -q "package: name='$EXPECTED_PACKAGE' versionCode='$EXPECTED_VERSION_CODE' versionName='$EXPECTED_VERSION_NAME'" \
+            || { echo "::error::Package/version mismatch"; exit 1; }
+          if "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml | grep -i 'debuggable' | grep -qiE 'true|0xffffffff'; then
+            echo "::error::APK is debuggable"; exit 1
+          fi
+          "$BT/apksigner" verify --verbose "$APK"
+          CERT="$("$BT/apksigner" verify --print-certs "$APK" | grep -i 'SHA-256 digest' | head -n 1 | sed 's/.*: //' | tr -d ': ' | tr 'a-f' 'A-F')"
+          WANT="$(echo "$EXPECTED_CERT_SHA256" | tr -d ': ' | tr 'a-f' 'A-F')"
+          echo "certificate SHA-256: $CERT"
+          [ "$CERT" = "$WANT" ] || { echo "::error::Certificate fingerprint mismatch"; exit 1; }
+          SIZE="$(stat -c%s "$APK")"
+          SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
+          echo "size bytes: $SIZE"
+          echo "apk sha256: $SHA"
+          {
+            echo "### APK verification"
+            echo "- package: $EXPECTED_PACKAGE"
+            echo "- version: $EXPECTED_VERSION_NAME ($EXPECTED_VERSION_CODE)"
+            echo "- debuggable: false"
+            echo "- certificate SHA-256: $CERT"
+            echo "- size bytes: $SIZE"
+            echo "- apk SHA-256: $SHA"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "$SHA  $(basename "$APK")" > SHA256SUMS.txt
+          python3 - "$SIZE" "$SHA" "$CERT" <<'PYEOF2'
+          import json, os, sys
+          info = {
+              "channel": os.environ["CHANNEL"],
+              "package": os.environ["EXPECTED_PACKAGE"],
+              "versionName": os.environ["EXPECTED_VERSION_NAME"],
+              "versionCode": int(os.environ["EXPECTED_VERSION_CODE"]),
+              "debuggable": False,
+              "certificateSha256": sys.argv[3],
+              "sizeBytes": int(sys.argv[1]),
+              "apkSha256": sys.argv[2],
+              "sourceRef": os.environ.get("SOURCE_REF", ""),
+              "sourceSha": os.environ.get("GITHUB_SHA", ""),
+              "runId": os.environ.get("GITHUB_RUN_ID", ""),
+          }
+          open("build-info.json", "w").write(json.dumps(info, indent=2) + "\n")
+          PYEOF2
+
+      - name: Upload staging artifact (not a customer channel)
+        uses: actions/upload-artifact@v4
+        with:
+          name: fxmt-main-final-2.5.0
+          path: |
+            FXMT-Global-2.5.0.apk
+            build-info.json
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

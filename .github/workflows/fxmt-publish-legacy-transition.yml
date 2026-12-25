@@ -1,0 +1,219 @@
+# FXMT Global signing-key transition: launch LEGACY transition v2.4.89
+# to old installed apps only. Manual only, exact tested artifact.
+# Publishes FXMT-Global-2.4.89.apk to android-latest + downloads mirror,
+# verifies by full GET, then writes android-app/app-version.json LAST.
+# Does not touch app-debug.apk (frozen), final channels android-final /
+# downloads-final, main/app-download.json, main/download.html, platform
+# link, or admin.
+name: FXMT publish LEGACY transition v2.4.89 (old apps only)
+
+"on":
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Tested staging build run ID"
+        required: true
+        default: "51622235316"
+        type: string
+      confirm:
+        description: "Type exactly: LAUNCH"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: fxmt-publish-legacy-transition
+  cancel-in-progress: false
+
+jobs:
+  publish-legacy:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      ARTIFACT: fxmt-legacy-transition-2.4.89
+      APK: FXMT-Global-2.4.89.apk
+      EXPECTED_SOURCE_REF: 5688dcee84ebea64cf0ed506456bc4f79db14caf
+      EXPECTED_CERT_SHA256: 3D67FB03AA524FE4BB5B3862BC31CF065A66BC9B8E427F2D2F30C78642D81606
+    steps:
+      - name: Check confirmation
+        run: |
+          set -euo pipefail
+          [ "${{ inputs.confirm }}" = "LAUNCH" ] || { echo "::error::Confirmation text mismatch"; exit 1; }
+          [ "${{ inputs.source_run_id }}" = "51622235316" ] || { echo "::error::Only the tested run 51622235316 may be launched"; exit 1; }
+
+      - name: Verify final channel is ready before launch
+        run: |
+          set -euo pipefail
+          ok=0
+          for url in \
+            "https://compsaan.github.io/FXMTGlobal/app-download.json" \
+            "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json" \
+            "https://raw.githubusercontent.com/compsaan/FXMTGlobal/main/app-download.json"; do
+            if curl -fsSL "$url" -o /tmp/app-download.json \
+              && grep -q '"state":"ready"' /tmp/app-download.json \
+              && grep -q '"version":"2.5.0"' /tmp/app-download.json; then
+              echo "final ready confirmed: $url"
+              ok=1
+              break
+            fi
+          done
+          [ "$ok" = "1" ] || { echo "::error::Final v2.5.0 is not ready; refusing legacy launch"; exit 1; }
+
+      - name: Download exact tested artifact
+        run: |
+          set -euo pipefail
+          mkdir -p staged
+          gh run download "${{ inputs.source_run_id }}" \
+            --repo "$GITHUB_REPOSITORY" --name "$ARTIFACT" --dir staged
+          find staged -type f -printf '%s  %p\n'
+          test -f "staged/$APK"
+          test -f staged/build-info.json
+          cat staged/build-info.json
+
+      - name: Re-verify APK before touching any channel
+        run: |
+          set -euo pipefail
+          python3 - <<'PYEOF'
+          import json, os
+          info = json.load(open("staged/build-info.json"))
+          assert info["package"] == "com.compsaan.fxmtglobal", info
+          assert info["versionName"] == "2.4.89", info
+          assert info["versionCode"] == 20489, info
+          assert info["debuggable"] is False, info
+          assert info["sourceRef"] == os.environ["EXPECTED_SOURCE_REF"], info
+          assert info["certificateSha256"].upper() == os.environ["EXPECTED_CERT_SHA256"], info
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"EXPECTED_SIZE_BYTES={info['sizeBytes']}\n")
+              f.write(f"EXPECTED_APK_SHA256={info['apkSha256']}\n")
+          print("build-info verified:", info["sizeBytes"], info["apkSha256"])
+          PYEOF
+          EXPECTED_SIZE_BYTES="$(python3 -c 'import json; print(json.load(open("staged/build-info.json"))["sizeBytes"])')"
+          EXPECTED_APK_SHA256="$(python3 -c 'import json; print(json.load(open("staged/build-info.json"))["apkSha256"])')"
+          export EXPECTED_SIZE_BYTES EXPECTED_APK_SHA256
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          SIZE="$(stat -c%s "staged/$APK")"
+          SHA="$(sha256sum "staged/$APK" | cut -d' ' -f1)"
+          echo "size bytes: $SIZE"
+          echo "apk sha256: $SHA"
+          [ "$SIZE" = "$EXPECTED_SIZE_BYTES" ] || { echo "::error::APK size mismatch"; exit 1; }
+          [ "$SHA" = "$EXPECTED_APK_SHA256" ] || { echo "::error::APK SHA-256 mismatch"; exit 1; }
+          BADGING="$("$BT/aapt2" dump badging "staged/$APK")"
+          echo "$BADGING" | head -n 3
+          echo "$BADGING" | grep -q "package: name='com.compsaan.fxmtglobal' versionCode='20489' versionName='2.4.89'" \
+            || { echo "::error::Package/version mismatch"; exit 1; }
+          XML="$("$BT/aapt2" dump xmltree "staged/$APK" --file AndroidManifest.xml)"
+          if echo "$XML" | grep -i 'debuggable' | grep -qiE 'true|0xffffffff'; then
+            echo "::error::APK is debuggable"; exit 1
+          fi
+          if echo "$XML" | grep -i 'allowBackup' | grep -qiE 'true|0xffffffff'; then
+            echo "::error::allowBackup is true"; exit 1
+          fi
+          "$BT/apksigner" verify --verbose "staged/$APK"
+          CERT="$("$BT/apksigner" verify --print-certs "staged/$APK" | grep -i 'SHA-256 digest' | head -n 1 | sed 's/.*: //' | tr -d ': ' | tr 'a-f' 'A-F')"
+          echo "certificate SHA-256: $CERT"
+          [ "$CERT" = "$EXPECTED_CERT_SHA256" ] || { echo "::error::Certificate fingerprint mismatch"; exit 1; }
+
+      - name: Publish versioned APK to android-latest and downloads mirror
+        run: |
+          set -euo pipefail
+          gh release upload android-latest "staged/$APK" --clobber --repo "$GITHUB_REPOSITORY"
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mirror
+          cd mirror
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan downloads-tmp
+          git rm -rf . >/dev/null 2>&1 || true
+          cp "../staged/$APK" "$APK"
+          git add "$APK"
+          git commit -m "mirror $APK (legacy transition, frozen)"
+          git push -f origin HEAD:downloads
+
+      - name: Verify published APK by full GET
+        run: |
+          set -euo pipefail
+          check_url() {
+            url="$1"; tries="$2"
+            for i in $(seq 1 "$tries"); do
+              if curl -fsSL -o /tmp/fxmt-legacy-get.apk "$url"; then
+                size="$(stat -c%s /tmp/fxmt-legacy-get.apk)"
+                sha="$(sha256sum /tmp/fxmt-legacy-get.apk | cut -d' ' -f1)"
+                echo "GET $url -> $size bytes $sha"
+                if [ "$size" = "$EXPECTED_SIZE_BYTES" ] && [ "$sha" = "$EXPECTED_APK_SHA256" ]; then
+                  return 0
+                fi
+              fi
+              echo "retry $i/$tries for $url"
+              sleep 10
+            done
+            echo "::error::Full GET verification failed: $url"
+            return 1
+          }
+          check_url "https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/FXMT-Global-2.4.89.apk" 6
+          curl -fsSL "https://purge.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads/FXMT-Global-2.4.89.apk" || true
+          check_url "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads/FXMT-Global-2.4.89.apk" 18
+
+      - name: Write app-version.json last and freeze legacy at v2.4.89
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch android-app \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" legacy
+          cd legacy
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cat > app-version.json <<'JSONEOF'
+          {
+            "version": "2.4.89",
+            "apkUrl": "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads/FXMT-Global-2.4.89.apk",
+            "apkFileName": "FXMT-Global-2.4.89.apk",
+            "versionedApkUrl": "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads/FXMT-Global-2.4.89.apk",
+            "apkUrls": ["https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads/FXMT-Global-2.4.89.apk", "https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/FXMT-Global-2.4.89.apk"]
+          }
+          JSONEOF
+          python3 -m json.tool app-version.json
+          git add app-version.json
+          git commit -m "launch legacy transition v2.4.89 (frozen)"
+          git push origin HEAD:android-app
+
+      - name: Verify app-version.json on raw and jsDelivr
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://purge.jsdelivr.net/gh/compsaan/FXMTGlobal@android-app/app-version.json" || true
+          raw_ok=0
+          for i in $(seq 1 12); do
+            if curl -fsSL "https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json" -o /tmp/app-version.json \
+              && grep -q '"version": "2.4.89"' /tmp/app-version.json; then
+              echo "raw app-version.json is v2.4.89"
+              cat /tmp/app-version.json
+              raw_ok=1
+              break
+            fi
+            sleep 10
+          done
+          [ "$raw_ok" = "1" ] || { echo "::error::raw app-version.json did not become v2.4.89"; exit 1; }
+          cdn_ok=0
+          for i in $(seq 1 18); do
+            if curl -fsSL "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@android-app/app-version.json" -o /tmp/app-version-cdn.json \
+              && grep -q '"version": "2.4.89"' /tmp/app-version-cdn.json; then
+              echo "jsDelivr app-version.json is v2.4.89"
+              cdn_ok=1
+              break
+            fi
+            sleep 10
+          done
+          if [ "$cdn_ok" != "1" ]; then
+            echo "::warning::jsDelivr app-version.json still cached old version; raw is v2.4.89 and CDN will follow. Do not spam purge."
+          fi
+
+      - name: Summary
+        run: |
+          {
+            echo "### Launched LEGACY transition v2.4.89 to old apps only"
+            echo "- release: android-latest / FXMT-Global-2.4.89.apk"
+            echo "- mirror branch: downloads / FXMT-Global-2.4.89.apk"
+            echo "- app-debug.apk untouched (frozen)"
+            echo "- android-app/app-version.json written last, frozen at v2.4.89"
+            echo "- final ready v2.5.0 and admin untouched"
+          } >> "$GITHUB_STEP_SUMMARY"
