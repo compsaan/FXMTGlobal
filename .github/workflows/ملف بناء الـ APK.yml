@@ -1,0 +1,21 @@
+name: FXMT Android automatic publishing disabled
+
+# Signing-key transition phase 1.
+# This file intentionally replaces the old push-triggered debug build
+# and customer publishing workflow on android-app. It runs only when
+# manually dispatched and does not build or publish anything.
+# Staged builds live on main: fxmt-build-legacy-transition.yml and
+# fxmt-build-main-final.yml.
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disabled:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Automatic publishing is disabled
+        run: echo "FXMT automatic Android publishing is disabled during the signing-key transition."

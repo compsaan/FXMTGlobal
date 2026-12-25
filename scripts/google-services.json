@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "460572917731",
+    "project_id": "fxmt-global",
+    "storage_bucket": "fxmt-global.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:460572917731:android:6e46cc71583de64ed76ad6",
+        "android_client_info": {
+          "package_name": "com.compsaan.fxmtglobal"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "460572917731-9dbeia6lje2rcgnsa1n1tmc9drdqp29s.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.compsaan.fxmtglobal",
+            "certificate_hash": "5d65338f4a48ea59a8c53b2833c84904c7a87d5e"
+          }
+        },
+        {
+          "client_id": "460572917731-u3udl3j9rrsqeebqq4vg1p6of6pqa2p4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.compsaan.fxmtglobal",
+            "certificate_hash": "4cc5a834648c743a4cf5bfbd47fc7b3af0a54174"
+          }
+        },
+        {
+          "client_id": "460572917731-qacb7pisso3l0hu6dmq34c0i3beu9pvt.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDYx37tccfR_WJCkcZKb_vw1TDBmd0gfrM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "460572917731-qacb7pisso3l0hu6dmq34c0i3beu9pvt.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
