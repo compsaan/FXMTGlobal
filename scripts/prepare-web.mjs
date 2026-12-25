@@ -391,7 +391,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     return p[0] > 2 || (p[0] === 2 && p[1] >= 5);
   }
   function apkUrls(version, info){
-    if (!/^\d+\.\d+\.\d+$/.test(String(version || ''))) return [APK];
+    if (!/^\\d+\\.\\d+\\.\\d+$/.test(String(version || ''))) return [APK];
     if (isFinalVersion(version)) {
       return [
         'https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-final/' + apkFileName(version),
@@ -791,7 +791,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
       'https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json'
     ];
     function validInfo(j){
-      if (!j || !/^\d+\.\d+\.\d+$/.test(String(j.version || ''))) return false;
+      if (!j || !/^\\d+\\.\\d+\\.\\d+$/.test(String(j.version || ''))) return false;
       if (finalApp) return j.state === 'ready' && isFinalVersion(j.version);
       return !isFinalVersion(j.version);
     }
@@ -925,7 +925,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     if (!info || typeof info !== "object") return false;
     if (String(info.state || "") !== "ready") return false;
     var v = String(info.version || "");
-    if (!/^\d+\.\d+\.\d+$/.test(v)) return false;
+    if (!/^\\d+\\.\\d+\\.\\d+$/.test(v)) return false;
     return fxmtCmpVer(v, FXMT_FINAL_MIN) >= 0;
   }
   function fxmtSnoozed(now, until) { return typeof until === "number" && now < until; }
@@ -2829,6 +2829,32 @@ html = html.includes("</body>")
   ? html.replace("</body>", inject + fxmtLangGuard + fxmtI18n + "</body>")
   : html + inject + fxmtLangGuard + fxmtI18n;
 html = injectFxmtNativeGoogleBridge(html);
+
+// Build gate (v2.5.4 root fix): the version regex inside the inject
+// template literal once lost its backslashes (/^d+.d+.d+$/ in the
+// published APK), so checkUpdate rejected every real version and the
+// update card could never appear. Verify the FINAL html that ships
+// inside the APK, and simulate the updater's version validation with
+// the regex extracted from that html. Fail the build on any mismatch.
+{
+  const good = String.raw`/^\d+\.\d+\.\d+$/`;
+  const bad = "/^d+.d+.d+$/";
+  const goodCount = html.split(good).length - 1;
+  if (goodCount < 3) throw new Error(`Updater gate: expected >=3 correct version regexes in platform.html, found ${goodCount}`);
+  if (html.includes(bad)) throw new Error("Updater gate: broken version regex /^d+.d+.d+$/ present in platform.html");
+  const m = html.match(/!j \|\| !(\/[^/]+\/)\.test\(String\(j\.version/);
+  if (!m) throw new Error("Updater gate: checkUpdate validInfo regex not found in platform.html");
+  const re = eval(m[1]);
+  for (const v of ["2.5.4", "2.5.10", "3.0.0"]) {
+    if (!re.test(v)) throw new Error(`Updater gate: validInfo rejects real version ${v}`);
+  }
+  for (const v of ["", "2.5", "v2.5.4", "2.5.x", "ddd"]) {
+    if (re.test(v)) throw new Error(`Updater gate: validInfo accepts invalid version ${JSON.stringify(v)}`);
+  }
+  if (!html.includes("function checkUpdate(manual)")) throw new Error("Updater gate: checkUpdate missing from platform.html");
+  console.log(`updater gate OK: ${goodCount} correct version regexes, validInfo simulation passed`);
+}
+
 await writeFile(join(www, "platform.html"), html);
 const startupPage = `<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>FXMT Global</title><style>html,body{margin:0;height:100%;background:#fff}body{display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}.iconbox{width:155px;height:155px;border:3px solid #0147ff;border-radius:24%;overflow:hidden;box-sizing:border-box}img{width:100%;height:100%;display:block;object-fit:cover;transform:scale(1.24)}.name{margin-top:38px;font-size:27px;font-weight:700;color:#000}.dots{position:absolute;left:50%;bottom:15vh;transform:translateX(-50%);display:flex;gap:16px}.dots span{width:14px;height:14px;border-radius:50%;background:#0147ff;animation:b 1.1s ease-in-out infinite}.dots span:nth-child(3){background:#93c5fd}.dots span:nth-child(2){background:#3b82f6;animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}@keyframes b{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}} body.dark{background:#11091e}body.dark .name{color:#fff}body.dark .dots span{background:#d946ef}body.dark .dots span:nth-child(2){background:#c084fc}body.dark .dots span:nth-child(3){background:#e9d5ff}</style></head><body><div class="iconbox"><img src="${startupIcon}" alt=""></div><div class="name">FXMT Global</div><iframe src="platform.html" style="position:absolute;width:1px;height:1px;opacity:0;border:0"></iframe><div class="dots"><span></span><span></span><span></span></div><script>try{var _v=null;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("fxmtAssetsTheme")===0){var val=localStorage.getItem(k);if(val==="light"||val==="dark")_v=val}}if(_v==="dark"||(!_v&&matchMedia("(prefers-color-scheme: dark)").matches))document.body.classList.add("dark")}catch(e){} try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("fxmtAssetsTheme")===0)localStorage.setItem("fxmt-theme-backup:"+k,localStorage.getItem(k))}}catch(e){} setTimeout(function(){location.replace("platform.html")},1200);</script></body></html>`;
 await writeFile(indexPath, startupPage);
