@@ -4131,23 +4131,45 @@
         text-align: start;
       }
       .username-check-status[hidden] { display: none; }
-      .username-check-status[data-state="available"] { color: #35d07f; }
-      .username-check-status[data-state="taken"] { color: #ff6b6b; }
+      /* Light theme (default): darker shades, contrast >= 5:1 on white */
+      .username-check-status[data-state="available"] { color: #0a7a44; }
+      .username-check-status[data-state="taken"] { color: #c62828; }
       .username-check-status[data-state="invalid"],
-      .username-check-status[data-state="failed"] { color: #ffb020; }
-      .username-check-status[data-state="checking"] { color: #c9b8e8; }
+      .username-check-status[data-state="failed"] { color: #9a6200; }
+      .username-check-status[data-state="checking"] { color: #5b4a8a; }
       #welcomeScreen.auth-mode .auth-field input[data-username-state="available"],
       .auth-form .auth-field input[data-username-state="available"] {
-        border-color: #35d07f;
-        box-shadow: 0 0 0 3px rgba(53, 208, 127, 0.16);
+        border-color: #0a7a44;
+        box-shadow: 0 0 0 3px rgba(10, 122, 68, 0.16);
       }
       #welcomeScreen.auth-mode .auth-field input[data-username-state="taken"],
       .auth-form .auth-field input[data-username-state="taken"] {
-        border-color: #ff6b6b;
-        box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.16);
+        border-color: #c62828;
+        box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.16);
       }
       #welcomeScreen.auth-mode .auth-field input[data-username-state="invalid"],
       .auth-form .auth-field input[data-username-state="invalid"] {
+        border-color: #9a6200;
+        box-shadow: 0 0 0 3px rgba(154, 98, 0, 0.16);
+      }
+      /* Dark theme: bright shades on dark violet */
+      html[data-theme="dark"] .username-check-status[data-state="available"] { color: #35d07f; }
+      html[data-theme="dark"] .username-check-status[data-state="taken"] { color: #ff6b6b; }
+      html[data-theme="dark"] .username-check-status[data-state="invalid"],
+      html[data-theme="dark"] .username-check-status[data-state="failed"] { color: #ffb020; }
+      html[data-theme="dark"] .username-check-status[data-state="checking"] { color: #c9b8e8; }
+      html[data-theme="dark"] #welcomeScreen.auth-mode .auth-field input[data-username-state="available"],
+      html[data-theme="dark"] .auth-form .auth-field input[data-username-state="available"] {
+        border-color: #35d07f;
+        box-shadow: 0 0 0 3px rgba(53, 208, 127, 0.16);
+      }
+      html[data-theme="dark"] #welcomeScreen.auth-mode .auth-field input[data-username-state="taken"],
+      html[data-theme="dark"] .auth-form .auth-field input[data-username-state="taken"] {
+        border-color: #ff6b6b;
+        box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.16);
+      }
+      html[data-theme="dark"] #welcomeScreen.auth-mode .auth-field input[data-username-state="invalid"],
+      html[data-theme="dark"] .auth-form .auth-field input[data-username-state="invalid"] {
         border-color: #ffb020;
         box-shadow: 0 0 0 3px rgba(255, 176, 32, 0.16);
       }
