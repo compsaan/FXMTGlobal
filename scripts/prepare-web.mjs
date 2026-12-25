@@ -741,6 +741,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
   }
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
   function show(remote, info){
+    var forced = isFinalVersion(CURRENT);
     if (document.getElementById('fxmt-update') || document.getElementById('fxmt-dl')) return;
     var d = updDir(document.createElement('div')); d.id='fxmt-update';
     d.innerHTML = '<div class="card">' +
@@ -753,7 +754,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
         '<div class="vbox new"><small class="newl"></small><b>v' + remote + '</b></div>' +
       '</div>' +
       '<div class="row">' +
-        '<button class="later"></button>' +
+        (forced ? '' : '<button class="later"></button>') +
         '<button class="dl"></button>' +
       '</div></div>';
     d.querySelector('.badge').textContent = updT('badge');
@@ -761,11 +762,11 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     d.querySelector('.sub').textContent = updT('sub');
     d.querySelector('.cur').textContent = updT('current');
     d.querySelector('.newl').textContent = updT('newVer');
-    d.querySelector('.later').textContent = updT('later');
+    if (!forced) d.querySelector('.later').textContent = updT('later');
     d.querySelector('.dl').textContent = updT('updateNow');
     document.body.appendChild(d);
-    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-update',function(){var b=d.querySelector('.later');if(b)b.click();},function(){return d.isConnected;});
-    d.querySelector('.later').onclick = function(){
+    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-update',function(){if(forced)return;var b=d.querySelector('.later');if(b)b.click();},function(){return d.isConnected;});
+    if (!forced) d.querySelector('.later').onclick = function(){
       if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-update');
       d.classList.add('closing');
       setTimeout(function(){ d.remove(); }, 230);
