@@ -834,8 +834,16 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     });
   }
   setTimeout(checkPendingDownload, 900);
+  var fgUpdateCheckBusy = false;
   document.addEventListener('visibilitychange', function(){
-    if (!document.hidden) checkPendingDownload();
+    if (document.hidden) return;
+    checkPendingDownload();
+    if (fgUpdateCheckBusy) return;
+    fgUpdateCheckBusy = true;
+    checkUpdate(false).then(
+      function(){ fgUpdateCheckBusy = false; },
+      function(){ fgUpdateCheckBusy = false; }
+    );
   });
   checkUpdate(false);
   // Inside the app, download/install entry points must never open the
@@ -2852,6 +2860,7 @@ html = injectFxmtNativeGoogleBridge(html);
     if (re.test(v)) throw new Error(`Updater gate: validInfo accepts invalid version ${JSON.stringify(v)}`);
   }
   if (!html.includes("function checkUpdate(manual)")) throw new Error("Updater gate: checkUpdate missing from platform.html");
+  if (!html.includes("fgUpdateCheckBusy")) throw new Error("Updater gate: foreground update recheck missing from platform.html");
   console.log(`updater gate OK: ${goodCount} correct version regexes, validInfo simulation passed`);
 }
 
