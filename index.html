@@ -4152,24 +4152,26 @@
         border-color: #9a6200;
         box-shadow: 0 0 0 3px rgba(154, 98, 0, 0.16);
       }
-      /* Dark theme: bright shades on dark violet */
-      html[data-theme="dark"] .username-check-status[data-state="available"] { color: #35d07f; }
-      html[data-theme="dark"] .username-check-status[data-state="taken"] { color: #ff6b6b; }
-      html[data-theme="dark"] .username-check-status[data-state="invalid"],
-      html[data-theme="dark"] .username-check-status[data-state="failed"] { color: #ffb020; }
-      html[data-theme="dark"] .username-check-status[data-state="checking"] { color: #c9b8e8; }
-      html[data-theme="dark"] #welcomeScreen.auth-mode .auth-field input[data-username-state="available"],
-      html[data-theme="dark"] .auth-form .auth-field input[data-username-state="available"] {
+      /* Dark theme (no data-assets-theme="light" on root): bright shades on dark violet.
+         NOTE: data-theme="dark" is set unconditionally in <head>; the real theme
+         attribute is data-assets-theme, present only in light mode. */
+      html:not([data-assets-theme="light"]) .username-check-status[data-state="available"] { color: #35d07f; }
+      html:not([data-assets-theme="light"]) .username-check-status[data-state="taken"] { color: #ff6b6b; }
+      html:not([data-assets-theme="light"]) .username-check-status[data-state="invalid"],
+      html:not([data-assets-theme="light"]) .username-check-status[data-state="failed"] { color: #ffb020; }
+      html:not([data-assets-theme="light"]) .username-check-status[data-state="checking"] { color: #c9b8e8; }
+      html:not([data-assets-theme="light"]) #welcomeScreen.auth-mode .auth-field input[data-username-state="available"],
+      html:not([data-assets-theme="light"]) .auth-form .auth-field input[data-username-state="available"] {
         border-color: #35d07f;
         box-shadow: 0 0 0 3px rgba(53, 208, 127, 0.16);
       }
-      html[data-theme="dark"] #welcomeScreen.auth-mode .auth-field input[data-username-state="taken"],
-      html[data-theme="dark"] .auth-form .auth-field input[data-username-state="taken"] {
+      html:not([data-assets-theme="light"]) #welcomeScreen.auth-mode .auth-field input[data-username-state="taken"],
+      html:not([data-assets-theme="light"]) .auth-form .auth-field input[data-username-state="taken"] {
         border-color: #ff6b6b;
         box-shadow: 0 0 0 3px rgba(255, 107, 107, 0.16);
       }
-      html[data-theme="dark"] #welcomeScreen.auth-mode .auth-field input[data-username-state="invalid"],
-      html[data-theme="dark"] .auth-form .auth-field input[data-username-state="invalid"] {
+      html:not([data-assets-theme="light"]) #welcomeScreen.auth-mode .auth-field input[data-username-state="invalid"],
+      html:not([data-assets-theme="light"]) .auth-form .auth-field input[data-username-state="invalid"] {
         border-color: #ffb020;
         box-shadow: 0 0 0 3px rgba(255, 176, 32, 0.16);
       }
