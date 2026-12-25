@@ -4071,6 +4071,21 @@
         opacity: 1;
         filter: none;
       }
+      /* Approved exception (2026-12-25): platform spinner inside the
+         login button only while signing in, same style as the approved
+         deposit/withdraw submit spinners; no spinner elsewhere. */
+      #loginForm .auth-submit.is-submitting::before {
+        content: "";
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        margin-inline-end: 8px;
+        vertical-align: -3px;
+        border: 2px solid rgba(255, 255, 255, .42);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: depositSubmitSpin .72s linear infinite;
+      }
 
 
 
@@ -22955,7 +22970,9 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           element.textContent = t(element.dataset.i18n);
         });
         document.querySelectorAll('[data-submitting="true"]').forEach((button) => {
-          button.textContent = t(button.dataset.i18n);
+          button.textContent = t(button.dataset.i18n === "loginSubmit"
+            ? (button.dataset.submitLabel || "loggingIn")
+            : button.dataset.i18n);
         });
         document.querySelectorAll("[data-i18n-html]").forEach((element) => {
           element.innerHTML = t(element.dataset.i18nHtml);
@@ -24433,9 +24450,14 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
         if (isSubmitting) {
           button.setAttribute("data-submitting", "true");
           button.setAttribute("aria-busy", "true");
-          /* Keep the original label fully visible while the request is in
-             flight; button.disabled above is only the silent guard
-             against a double submit. */
+          /* Login button only (approved 2026-12-25): show the spinner
+             (CSS above) with the 11-language loggingIn text while the
+             request is in flight; button.disabled above guards against
+             a double submit. Other auth buttons keep their original
+             label fully visible, with no spinner. */
+          if (button.dataset.i18n === "loginSubmit") {
+            button.textContent = t(button.dataset.submitLabel || "loggingIn");
+          }
         } else {
           button.removeAttribute("data-submitting");
           button.removeAttribute("aria-busy");
