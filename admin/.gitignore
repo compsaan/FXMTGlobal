@@ -1,0 +1,31 @@
+node_modules/
+android/
+*.keystore
+# Proposed .gitignore additions for FXMTGlobal (android-app + admin-app).
+# Merge into the existing .gitignore; do not replace it blindly.
+# Existing entries already cover: node_modules/ www/ android/ *.apk *.aab
+
+# Signing material — never commit, in any encoding
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.keystore.b64
+fxmt-release.keystore
+keystore.properties
+signing.properties
+local.properties
+
+# Secrets / environment
+.env
+.env.*
+!.env.example
+
+# Patch backups (apply-signing-patch.py writes .bak with the old block)
+*.bak
+
+# Local build / verification output
+*.apk.sha256
+SHA256SUMS.txt
+build-info.json
+staged/

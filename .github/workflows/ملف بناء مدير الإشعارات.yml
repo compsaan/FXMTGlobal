@@ -1,0 +1,20 @@
+name: FXMT Admin automatic publishing disabled
+
+# Signing-key transition phase 1.
+# This file intentionally replaces the old push-triggered debug build
+# and admin-latest publishing workflow on admin-app. It runs only when
+# manually dispatched and does not build or publish anything.
+# The staged admin build lives on main: fxmt-build-admin-final.yml.
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  disabled:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Automatic publishing is disabled
+        run: echo "FXMT automatic admin publishing is disabled during the signing-key transition."

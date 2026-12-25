@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "460572917731",
+    "project_id": "fxmt-global",
+    "storage_bucket": "fxmt-global.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:460572917731:android:6e46cc71583de64ed76ad6",
+        "android_client_info": {
+          "package_name": "com.compsaan.fxmtglobal"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDYx37tccfR_WJCkcZKb_vw1TDBmd0gfrM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

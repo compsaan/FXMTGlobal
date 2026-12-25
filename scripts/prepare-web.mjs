@@ -1,0 +1,682 @@
+// Copies the existing platform files into www/ for Capacitor.
+// The platform itself stays at the repo root (GitHub Pages) unchanged;
+// www/ is generated at build time and gitignored, so the large
+// index.html is not duplicated in git.
+import { cp, mkdir, rm } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const www = join(root, "www");
+const files = [
+  "index.html",
+  "manifest.webmanifest",
+  "sw.js",
+  "fxmt-192.png",
+  "fxmt-512.png",
+  "platform-version.json",
+];
+
+await rm(www, { recursive: true, force: true });
+await mkdir(www, { recursive: true });
+for (const file of files) {
+  await cp(join(root, file), join(www, file));
+  console.log(`copied ${file}`);
+}
+
+// --- Android wrapper fixes (injected only into the app copy in www/) ---
+// 1) Safe-area top padding so content never sits under the status bar.
+// 2) Hardware back button: close open modal/drawer, else return to the
+//    Home tab, else (at root) first press shows «اضغط مرة أخرى للخروج»
+//    and a second press within 2s exits the app.
+import { readFile, writeFile } from "node:fs/promises";
+const indexPath = join(www, "index.html");
+let html = await readFile(indexPath, "utf8");
+const appVersion = JSON.parse(
+  await readFile(join(root, "package.json"), "utf8"),
+).version;
+const inject = `
+<style id="fxmt-android-safe-area">
+  body { padding-top: env(safe-area-inset-top, 0px); }
+  @keyframes fxmt-fade{from{opacity:0}to{opacity:1}}
+  @keyframes fxmt-pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+  @keyframes fxmt-indet{0%{transform:translateX(110%)}100%{transform:translateX(-260%)}}
+  /* Update modal + download card: strictly follow the platform theme.
+     Dark (default) = platform dark palette (#11091e, violet/pink accent).
+     Light (html[data-assets-theme="light"]) = platform light palette
+     (white surfaces, #111 ink, #0147ff blue accent). No mixed washes:
+     backdrop is a neutral dim + blur in both modes. */
+  #fxmt-exit-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(12px);background:#241239;color:#fff;padding:10px 18px;border-radius:999px;border:1px solid rgba(218,139,255,.35);box-shadow:0 12px 30px rgba(0,0,0,.4);font-size:13.5px;font-weight:600;z-index:2147483647;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;direction:rtl;display:flex;align-items:center;gap:8px;white-space:nowrap;max-width:92vw}
+  #fxmt-exit-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #fxmt-exit-toast .tic{flex:none;width:18px;height:18px;border-radius:50%;background:#20b26c;display:flex;align-items:center;justify-content:center}
+  #fxmt-exit-toast .tic svg{width:11px;height:11px}
+  #fxmt-update,#fxmt-dl{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fxmt-fade .25s ease both;transition:opacity .2s}
+  #fxmt-update.closing,#fxmt-dl.closing{opacity:0}
+  #fxmt-update .card,#fxmt-dl .card{width:100%;max-width:318px;text-align:center;color:#fff7ff;padding:20px 18px 16px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55);animation:fxmt-pop .35s cubic-bezier(.2,.9,.3,1.1) both}
+  #fxmt-update .iconwrap,#fxmt-dl .iconwrap{width:54px;height:54px;margin:0 auto 10px;border-radius:16px;overflow:hidden;border:1px solid rgba(218,139,255,.35)}
+  #fxmt-update .iconwrap img,#fxmt-dl .iconwrap img{width:100%;height:100%;display:block;background:#11091e}
+  #fxmt-update .badge{display:inline-block;padding:3px 11px;border-radius:999px;font-size:11.5px;font-weight:800;color:#f178dc;background:rgba(241,120,220,.12);border:1px solid rgba(241,120,220,.4)}
+  #fxmt-update h2,#fxmt-dl h2{margin:8px 0 4px;font-size:20px;font-weight:900;line-height:1.3;color:#fff7ff}
+  #fxmt-update .sub,#fxmt-dl .sub{margin:0;font-size:13px;line-height:1.7;color:#c6aed8}
+  #fxmt-update .vers{display:flex;align-items:stretch;gap:8px;margin:14px 0 2px}
+  #fxmt-update .vbox{flex:1;padding:8px 6px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(218,139,255,.22)}
+  #fxmt-update .vbox.new{background:rgba(183,92,255,.14);border:1px solid rgba(183,92,255,.55)}
+  #fxmt-update .vbox small{display:block;font-size:11px;font-weight:700;color:#c6aed8;margin-bottom:2px}
+  #fxmt-update .vbox.new small{color:#f178dc}
+  #fxmt-update .vbox b{font-size:17px;font-weight:900;color:#e8dcf5;direction:ltr;display:inline-block}
+  #fxmt-update .vbox.new b{color:#fff}
+  #fxmt-update .varrow{align-self:center;flex:none;width:26px;height:26px;border-radius:50%;background:#b75cff;display:flex;align-items:center;justify-content:center}
+  #fxmt-update .varrow svg{width:13px;height:13px}
+  #fxmt-update .note{margin:10px 0 0;font-size:11.5px;color:#a98fc4;line-height:1.6}
+  #fxmt-update .row,#fxmt-dl .row{display:flex;gap:10px;margin-top:16px}
+  #fxmt-update button,#fxmt-dl button{border:0;cursor:pointer;font-family:inherit;transition:transform .15s}
+  #fxmt-update button:active,#fxmt-dl button:active{transform:scale(.97)}
+  #fxmt-update .dl,#fxmt-dl .main{flex:1.5;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px;border-radius:14px;font-size:15px;font-weight:900;color:#fff;background:linear-gradient(125deg,#b75cff,#9355e8);box-shadow:0 10px 24px rgba(147,85,232,.4)}
+  #fxmt-update .dl svg{width:16px;height:16px}
+  #fxmt-update .later,#fxmt-dl .ghost{flex:1;padding:11px;border-radius:14px;font-size:14px;font-weight:700;color:#e8dcf5;background:rgba(255,255,255,.06);border:1px solid rgba(218,139,255,.28)}
+  #fxmt-dl .bar{position:relative;height:10px;margin:18px 0 10px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden}
+  #fxmt-dl .fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#9355e8,#f178dc);transition:width .25s ease}
+  #fxmt-dl .bar.indet .fill{width:38%!important;animation:fxmt-indet 1.15s ease-in-out infinite}
+  #fxmt-dl .pct{font-size:26px;font-weight:900;direction:ltr;color:#fff7ff;line-height:1.15}
+  #fxmt-dl .mb{font-size:12px;color:#c6aed8;direction:ltr;margin-top:2px}
+  #fxmt-dl .alt{display:block;width:100%;margin-top:12px;padding:5px;font-size:13px;font-weight:700;color:#f178dc;background:none;text-decoration:underline}
+  /* Light mode: clean platform light palette, solid blue accent. */
+  html[data-assets-theme="light"] #fxmt-update,html[data-assets-theme="light"] #fxmt-dl{background:rgba(15,23,42,.45)}
+  html[data-assets-theme="light"] #fxmt-update .card,html[data-assets-theme="light"] #fxmt-dl .card{color:#111;background:#fff;border:1px solid #eceef0;box-shadow:0 24px 56px rgba(15,23,42,.22)}
+  html[data-assets-theme="light"] #fxmt-update .iconwrap,html[data-assets-theme="light"] #fxmt-dl .iconwrap{border:1px solid #eceef0}
+  html[data-assets-theme="light"] #fxmt-update .badge{color:#0147ff;background:#eef3ff;border:1px solid #c9d8ff}
+  html[data-assets-theme="light"] #fxmt-update h2,html[data-assets-theme="light"] #fxmt-dl h2{color:#111}
+  html[data-assets-theme="light"] #fxmt-update .sub,html[data-assets-theme="light"] #fxmt-dl .sub{color:#777}
+  html[data-assets-theme="light"] #fxmt-update .vbox{background:#f2f4f3;border:1px solid #eceef0}
+  html[data-assets-theme="light"] #fxmt-update .vbox.new{background:#eef3ff;border:1px solid #c9d8ff}
+  html[data-assets-theme="light"] #fxmt-update .vbox small{color:#777}
+  html[data-assets-theme="light"] #fxmt-update .vbox.new small{color:#0147ff}
+  html[data-assets-theme="light"] #fxmt-update .vbox b{color:#444}
+  html[data-assets-theme="light"] #fxmt-update .vbox.new b{color:#0147ff}
+  html[data-assets-theme="light"] #fxmt-update .varrow{background:#0147ff}
+  html[data-assets-theme="light"] #fxmt-update .note{color:#999}
+  html[data-assets-theme="light"] #fxmt-update .dl,html[data-assets-theme="light"] #fxmt-dl .main{background:#0147ff;box-shadow:0 10px 24px rgba(1,71,255,.28)}
+  html[data-assets-theme="light"] #fxmt-update .later,html[data-assets-theme="light"] #fxmt-dl .ghost{color:#333;background:#f2f4f3;border:1px solid #eceef0}
+  html[data-assets-theme="light"] #fxmt-dl .bar{background:#eceef0}
+  html[data-assets-theme="light"] #fxmt-dl .fill{background:#0147ff}
+  html[data-assets-theme="light"] #fxmt-dl .pct{color:#111}
+  html[data-assets-theme="light"] #fxmt-dl .mb{color:#777}
+  html[data-assets-theme="light"] #fxmt-dl .alt{color:#0147ff}
+  html[data-assets-theme="light"] #fxmt-exit-toast{color:#111;background:#fff;border:1px solid #eceef0;box-shadow:0 12px 30px rgba(15,23,42,.18)}
+</style>
+<script id="fxmt-android-update">
+(function(){
+  var Cap = window.Capacitor;
+  if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
+  var CURRENT = ${JSON.stringify(appVersion)};
+  // The platform footer fetches main/platform-version.json, which lags the
+  // app version; inside the app always show the real app version instead.
+  function fixVersionLabel(){
+    var el = document.getElementById('platformBuildVersionValue');
+    if (el && el.textContent !== 'v' + CURRENT) el.textContent = 'v' + CURRENT;
+  }
+  document.addEventListener('DOMContentLoaded', fixVersionLabel);
+  fixVersionLabel();
+  setInterval(fixVersionLabel, 1000);
+  try {
+    new MutationObserver(fixVersionLabel).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  } catch (e) {}
+  // Stable URL (platform download button + older app versions).
+  var APK = 'https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/app-debug.apk';
+  var RELEASE_BASE = 'https://github.com/compsaan/FXMTGlobal/releases/download/android-latest/';
+  // Versioned filename, e.g. FXMT-Global-<version>.apk, so downloads of
+  // different versions never look identical. The versioned asset is
+  // published by the build workflow; until it exists for a release the
+  // download falls back to the stable app-debug.apk URL.
+  function apkFileName(version){ return 'FXMT-Global-' + version + '.apk'; }
+  function versionedApkUrl(version, info){
+    if (info && info.versionedApkUrl) return info.versionedApkUrl;
+    return version ? RELEASE_BASE + apkFileName(version) : APK;
+  }
+  var latestInfo = null;
+  function parts(v){ return String(v||'0').split('.').map(function(n){ return parseInt(n,10)||0; }); }
+  function newer(a,b){ var x=parts(a),y=parts(b); for(var i=0;i<3;i++){ if(x[i]>y[i])return true; if(x[i]<y[i])return false; } return false; }
+  function browserDownload(url){
+    var target = url || APK;
+    var Browser = Cap.Plugins && Cap.Plugins.Browser;
+    if (Browser && Browser.open) Browser.open({ url: target });
+    else window.open(target, '_system');
+  }
+  // In-app branded download: Filesystem.downloadFile streams the APK to
+  // the app cache with progress events, then FileOpener fires an
+  // ACTION_VIEW intent (FileProvider URI + APK MIME) so Android's own
+  // package installer opens. Older app versions without these plugins
+  // fall back to the browser download.
+  var dlState = null;
+  function fmtMb(n){ return (n / 1048576).toFixed(2) + ' MB'; }
+  function closeDl(){
+    var d = document.getElementById('fxmt-dl');
+    if (!d) return;
+    d.classList.add('closing');
+    setTimeout(function(){ d.remove(); }, 230);
+  }
+  function installApk(path){
+    var FO = Cap.Plugins && Cap.Plugins.FileOpener;
+    if (!FO || !FO.open) return Promise.reject(new Error('no-file-opener'));
+    return FO.open({ filePath: path, contentType: 'application/vnd.android.package-archive', openWithDefault: true });
+  }
+  function startDownload(remote, info){
+    var FS = Cap.Plugins && Cap.Plugins.Filesystem;
+    var FO = Cap.Plugins && Cap.Plugins.FileOpener;
+    info = info || latestInfo;
+    var versionedUrl = versionedApkUrl(remote, info);
+    if (!FS || !FS.downloadFile || !FO || !FO.open) { browserDownload(versionedUrl); return; }
+    var saveName = (info && info.apkFileName) || (remote ? apkFileName(remote) : 'fxmt-update.apk');
+    var upd = document.getElementById('fxmt-update');
+    if (upd) upd.remove();
+    closeDl();
+    var state = dlState = { cancelled: false, path: null, listener: null };
+    var d = document.createElement('div'); d.id = 'fxmt-dl';
+    d.innerHTML = '<div class="card">' +
+      '<div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
+      '<h2 class="t">جارٍ تنزيل التحديث</h2>' +
+      '<p class="sub">الإصدار الجديد <span dir="ltr">v' + (remote || '') + '</span> — لا تغلق التطبيق أثناء التنزيل.</p>' +
+      '<div class="bar indet"><div class="fill"></div></div>' +
+      '<div class="pct">…</div><div class="mb">جارٍ الاتصال…</div>' +
+      '<div class="row"><button class="ghost cancel">إلغاء</button></div>' +
+      '</div>';
+    document.body.appendChild(d);
+    var bar = d.querySelector('.bar'), fill = d.querySelector('.fill'), pct = d.querySelector('.pct'),
+        mb = d.querySelector('.mb'), title = d.querySelector('.t'),
+        sub = d.querySelector('.sub'), row = d.querySelector('.row');
+    function cleanupListener(){
+      if (state.listener && state.listener.remove) state.listener.remove();
+      state.listener = null;
+      if (state.poll) { clearInterval(state.poll); state.poll = null; }
+      if (state.watchdog) { clearTimeout(state.watchdog); state.watchdog = null; }
+    }
+    function renderProgress(done, total){
+      if (!done) return;
+      state.gotBytes = true;
+      bar.classList.remove('indet');
+      if (total > 0) {
+        var pc = Math.min(100, Math.round(done * 100 / total));
+        fill.style.width = pc + '%'; pct.textContent = pc + '%';
+        mb.textContent = fmtMb(done) + ' / ' + fmtMb(total);
+      } else {
+        pct.textContent = fmtMb(done).replace(' MB','');
+        mb.textContent = fmtMb(done);
+      }
+    }
+    d.querySelector('.cancel').onclick = function(){
+      // downloadFile has no native cancel: hide now, and when the
+      // transfer settles in the background delete the file instead of
+      // opening the installer.
+      state.cancelled = true;
+      cleanupListener();
+      closeDl();
+      toast('تم إلغاء التنزيل');
+    };
+    function showDone(){
+      title.textContent = 'اكتمل التنزيل';
+      sub.innerHTML = 'اضغط «تثبيت الآن» لإكمال تحديث التطبيق.<br>إذا طلب الهاتف إذن تثبيت التطبيقات، اسمح لـ FXMT Global ثم ارجع واضغط تثبيت.';
+      bar.classList.remove('indet'); fill.style.width = '100%'; pct.textContent = '100%';
+      row.innerHTML = '<button class="main install">تثبيت الآن</button><button class="ghost close">إغلاق</button>';
+      row.querySelector('.close').onclick = closeDl;
+      row.querySelector('.install').onclick = function(){
+        installApk(state.path).catch(function(){ toast('تعذر فتح مثبّت الحزم، جرّب التنزيل عبر المتصفح'); });
+      };
+      // Open the system installer straight away; this screen stays
+      // behind it so «تثبيت الآن» remains available if it is dismissed.
+      installApk(state.path).catch(function(){});
+    }
+    function showError(detail){
+      bar.classList.remove('indet');
+      title.textContent = 'تعذر تنزيل التحديث';
+      sub.textContent = 'حدث خطأ أثناء التنزيل، تحقق من اتصال الإنترنت وحاول مرة أخرى.' + (detail ? ' (' + detail + ')' : '');
+      row.innerHTML = '<button class="main retry">إعادة المحاولة</button><button class="ghost close">إغلاق</button>';
+      var alt = document.createElement('button');
+      alt.className = 'alt'; alt.textContent = 'تنزيل عبر المتصفح';
+      d.querySelector('.card').appendChild(alt);
+      alt.onclick = function(){ closeDl(); browserDownload(APK); };
+      row.querySelector('.close').onclick = closeDl;
+      row.querySelector('.retry').onclick = function(){ startDownload(remote, info); };
+    }
+    var urls = versionedUrl !== APK ? [versionedUrl, APK] : [APK];
+    function attempt(idx){
+      var url = urls[idx];
+      state.url = url;
+      state.gotBytes = false;
+      bar.classList.add('indet');
+      fill.style.width = '0%'; pct.textContent = '…'; mb.textContent = 'جارٍ الاتصال…';
+      // Watchdog: if no bytes arrive within 25s (stalled connection /
+      // redirect hang), fall through to the next URL or the error screen
+      // instead of sitting at 0% forever. The native transfer may still
+      // finish in the background; a generation counter makes its result
+      // ignored once we have moved on.
+      var gen = state.gen = (state.gen || 0) + 1;
+      if (state.watchdog) clearTimeout(state.watchdog);
+      state.watchdog = setTimeout(function(){
+        if (state.cancelled || state.gen !== gen || state.gotBytes) return;
+        if (idx + 1 < urls.length) attempt(idx + 1);
+        else { cleanupListener(); showError('انتهت مهلة الاتصال'); }
+      }, 25000);
+      // Progress fallback: poll the growing cache file size. The native
+      // writer streams to this file, so its size is live progress even
+      // if 'progress' listener events never fire in the WebView.
+      if (state.poll) clearInterval(state.poll);
+      if (FS.stat) state.poll = setInterval(function(){
+        if (state.cancelled || state.gen !== gen) return;
+        FS.stat({ path: saveName, directory: 'CACHE' }).then(function(st){
+          if (st && st.size > 0 && state.gen === gen) renderProgress(st.size, state.total || 0);
+        }).catch(function(){});
+      }, 600);
+      FS.downloadFile({ url: url, path: saveName, directory: 'CACHE', progress: true, recursive: true, connectTimeout: 15000, readTimeout: 60000 })
+        .then(function(res){
+          if (state.gen !== gen) return;
+          state.path = (res && res.path) || null;
+          if (state.cancelled) {
+            cleanupListener();
+            if (FS.deleteFile) FS.deleteFile({ path: saveName, directory: 'CACHE' }).catch(function(){});
+            return;
+          }
+          if (!state.path) throw new Error('no-path');
+          // A 404 for the versioned asset can land as a tiny HTML error
+          // page instead of rejecting; verify the size before installing.
+          var check = FS.stat ? FS.stat({ path: saveName, directory: 'CACHE' }) : Promise.resolve(null);
+          return check.then(function(st){
+            if (st && typeof st.size === 'number' && st.size < 1048576) throw new Error('too-small');
+            cleanupListener();
+            showDone();
+          });
+        })
+        .catch(function(err){
+          if (state.cancelled || state.gen !== gen) return;
+          if (idx + 1 < urls.length) { attempt(idx + 1); return; }
+          cleanupListener();
+          showError(err && err.message ? String(err.message).slice(0, 80) : '');
+        });
+    }
+    // Register the progress listener first and only then start the
+    // download, so early progress events are never missed.
+    var started = false;
+    function begin(){ if (!started) { started = true; attempt(0); } }
+    try {
+      var lp = FS.addListener('progress', function(ev){
+        if (state.cancelled || !ev) return;
+        if (ev.contentLength > 0) state.total = ev.contentLength;
+        renderProgress(ev.bytes || 0, state.total || 0);
+      });
+      if (lp && lp.then) lp.then(function(handle){ state.listener = handle; begin(); }).catch(begin);
+      else begin();
+    } catch (e) { begin(); }
+    setTimeout(begin, 1500);
+  }
+  var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+  function show(remote, info){
+    if (document.getElementById('fxmt-update')) return;
+    var d = document.createElement('div'); d.id='fxmt-update';
+    d.innerHTML = '<div class="card">' +
+      '<div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
+      '<span class="badge">✦ تحديث جديد متاح</span>' +
+      '<h2>يوجد إصدار جديد</h2>' +
+      '<p class="sub">نسخة أحدث من تطبيق FXMT Global بانتظارك،<br>حمّلها وثبّتها فوق النسخة الحالية مباشرة.</p>' +
+      '<div class="vers">' +
+        '<div class="vbox"><small>إصدارك الحالي</small><b>v' + CURRENT + '</b></div>' +
+        '<div class="varrow"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></div>' +
+        '<div class="vbox new"><small>الإصدار الجديد</small><b>v' + remote + '</b></div>' +
+      '</div>' +
+      '<p class="note">التحديث يدوي بالكامل، لن يتم أي شيء بدون ضغطك.</p>' +
+      '<div class="row">' +
+        '<button class="dl"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6.5 10.5L12 16l5.5-5.5M4 20h16"/></svg>تحديث الآن</button>' +
+        '<button class="later">ذكّرني لاحقاً</button>' +
+      '</div></div>';
+    document.body.appendChild(d);
+    d.querySelector('.later').onclick = function(){
+      d.classList.add('closing');
+      setTimeout(function(){ d.remove(); }, 230);
+    };
+    d.querySelector('.dl').onclick = function(){ startDownload(remote, info); };
+  }
+  function toast(msg){
+    var t = document.getElementById('fxmt-exit-toast');
+    if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; document.body.appendChild(t); }
+    t.innerHTML = '<span class="tic">' + CHECK + '</span><span>' + msg + '</span>';
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 2600);
+  }
+  function checkUpdate(manual){
+    return fetch('https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if (j && j.version) { latestInfo = j; }
+        if (j && j.version && newer(j.version, CURRENT)) show(j.version, j);
+        else if (manual) toast('أحدث إصدار مثبت (' + CURRENT + ')');
+      })
+      .catch(function(){ if (manual) toast('تعذر التحقق من التحديثات، تحقق من الاتصال'); });
+  }
+  checkUpdate(false);
+  // Inside the app, download/install entry points must never open the
+  // PWA install modal: intercept in capture phase and check for an
+  // update instead (the bundled index.html predates Capacitor detection).
+  document.addEventListener('click', function(e){
+    var el = e.target && e.target.closest && e.target.closest("#downloadAppButton, [data-account-action='download']");
+    if (!el) return;
+    e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    checkUpdate(true);
+  }, true);
+})();
+</script>
+<script id="fxmt-android-back">
+(function(){
+  var Cap = window.Capacitor;
+  if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
+  var App = Cap.Plugins && Cap.Plugins.App;
+  if (!App || !App.addListener) return;
+  var lastRootPress = 0;
+  function visible(el){ return el && el.offsetParent !== null && getComputedStyle(el).visibility !== 'hidden'; }
+  function toast(){
+    var t = document.getElementById('fxmt-exit-toast');
+    if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; document.body.appendChild(t); }
+    t.textContent='اضغط مرة أخرى للخروج';
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 2000);
+  }
+  App.addListener('backButton', function(){
+    var closers = document.querySelectorAll('[data-close], .modal-close, .drawer-close, [aria-label="إغلاق"], [aria-label="Close"]');
+    for (var i = closers.length - 1; i >= 0; i--) {
+      if (visible(closers[i])) { closers[i].click(); return; }
+    }
+    var home = document.querySelector('[data-nav="Home"]');
+    var active = document.querySelector('[data-nav].active, [data-nav][aria-current="page"]');
+    if (home && visible(home) && active && active !== home) { home.click(); return; }
+    var now = Date.now();
+    if (now - lastRootPress < 2000) { App.exitApp(); }
+    else { lastRootPress = now; toast(); }
+  });
+})();
+</script>
+<script id="fxmt-android-push">
+(function(){
+  var Cap = window.Capacitor;
+  if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
+  var Push = Cap.Plugins && Cap.Plugins.PushNotifications;
+  if (!Push) return;
+  var API = 'https://script.google.com/macros/s/AKfycbwghouvy96CpKDUxUNIlDSYFFOacteOSxblynfEBnx-phH3aUu8pc2oKAtKBd0dIjseig/exec';
+  var TOKEN_KEY = 'fxmt-push-token-v1', ENABLED_KEY = 'fxmt-push-enabled-v1',
+      ASKED_KEY = 'fxmt-push-asked-v1', SENT_KEY = 'fxmt-push-sent-v1';
+  function lsGet(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k,v){ try { localStorage.setItem(k,v); } catch (e) {} }
+  function enabled(){ return lsGet(ENABLED_KEY) !== '0'; }
+  function currentUser(){
+    var u = null;
+    try { u = JSON.parse(localStorage.getItem('fxmt-current-user-v1') || 'null'); } catch (e) {}
+    return {
+      id: (u && (u.serverId || u.id)) || lsGet('uid') || lsGet('userId') || '',
+      username: (u && u.username) || lsGet('username') || '',
+      email: (u && u.email) || lsGet('email') || ''
+    };
+  }
+  function loggedIn(){ var u = currentUser(); return !!(u.id || u.username || u.email); }
+  function toast(msg){
+    var t = document.getElementById('fxmt-exit-toast');
+    if (!t){ t = document.createElement('div'); t.id='fxmt-exit-toast'; document.body.appendChild(t); }
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 3200);
+  }
+  // Slow connections/VPNs often drop the first Apps Script request;
+  // retry network failures with growing delay. Admin send passes
+  // attempts=1 with a long timeout: server-side FCM delivery can take
+  // over a minute, and retrying could duplicate the notification.
+  function fetchRetry(payload, onAttempt, maxAttempts, timeoutMs){
+    var attempt = 0;
+    maxAttempts = maxAttempts || 3;
+    timeoutMs = timeoutMs || 60000;
+    function tryOnce(){
+      attempt++;
+      if (onAttempt) onAttempt(attempt);
+      var ctrl = ('AbortController' in window) ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, timeoutMs) : null;
+      var opts = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify(payload) };
+      if (ctrl) opts.signal = ctrl.signal;
+      return fetch(API, opts).then(function(r){
+        if (timer) clearTimeout(timer);
+        return r.json();
+      }).catch(function(err){
+        if (timer) clearTimeout(timer);
+        if (attempt >= maxAttempts) throw err;
+        return new Promise(function(res){ setTimeout(res, attempt * 2500); }).then(tryOnce);
+      });
+    }
+    return tryOnce();
+  }
+  function sendToken(token, action){
+    var u = currentUser();
+    if (!token || !loggedIn()) return Promise.resolve();
+    var body = { action: action || 'registerPushToken', token: token, platform: 'android',
+      userId: String(u.id || ''), username: u.username, email: u.email,
+      sessionToken: lsGet('fxmt-auth-session-v1') };
+    return fetchRetry(body).then(function(){
+        if ((action || 'registerPushToken') === 'registerPushToken')
+          lsSet(SENT_KEY, token + '|' + (u.id || u.username || u.email));
+      }).catch(function(){});
+  }
+  function createChannels(){
+    if (!Push.createChannel) return;
+    [['prices','تنبيهات الأسعار','إشعارات وصول الأسعار إلى الهدف'],
+     ['transactions','الإيداع والسحب','إشعارات عمليات الإيداع والسحب'],
+     ['sessions','جلسات التزامن','إشعارات بدء جلسات التزامن'],
+     ['general','إشعارات عامة','أخبار وإعلانات FXMT Global']].forEach(function(c){
+      try { Push.createChannel({ id: c[0], name: c[1], description: c[2],
+        importance: 5, visibility: 1, vibration: true }); } catch (e) {}
+    });
+  }
+  var registering = false;
+  function register(){
+    if (registering || !enabled()) return;
+    registering = true;
+    createChannels();
+    Push.register().catch(function(){ registering = false; });
+  }
+  Push.addListener('registration', function(ev){
+    registering = false;
+    var token = ev && ev.value;
+    if (!token) return;
+    lsSet(TOKEN_KEY, token);
+    var u = currentUser();
+    if (lsGet(SENT_KEY) !== token + '|' + (u.id || u.username || u.email)) sendToken(token);
+  });
+  Push.addListener('registrationError', function(){ registering = false; });
+  Push.addListener('pushNotificationReceived', function(n){
+    if (!n) return;
+    var title = n.title || 'FXMT Global', body = n.body || '';
+    toast(body ? title + ' — ' + body : title);
+  });
+  Push.addListener('pushNotificationActionPerformed', function(ev){
+    var data = (ev && ev.notification && ev.notification.data) || {};
+    var type = String(data.type || data.channel || 'general');
+    var nav = { prices: 'Markets', transactions: 'Assets', sessions: 'Sync',
+      deposit: 'Assets', withdraw: 'Assets', session: 'Sync', price: 'Markets' }[type] || 'Home';
+    var tries = 0;
+    (function go(){
+      var el = document.querySelector('[data-nav="' + nav + '"]');
+      if (el) { el.click(); return; }
+      if (++tries < 20) setTimeout(go, 500);
+    })();
+  });
+  function ensurePermissionAndRegister(){
+    if (!enabled() || !loggedIn()) return;
+    Push.checkPermissions().then(function(res){
+      var state = res && res.receive;
+      if (state === 'granted') { register(); return; }
+      if (state === 'denied') return;
+      if (window.__fxmtPushAsked) return;
+      window.__fxmtPushAsked = true;
+      setTimeout(function(){
+        Push.requestPermissions().then(function(r){
+          if (r && r.receive === 'granted') { lsSet(ENABLED_KEY, '1'); register(); }
+        }).catch(function(){});
+      }, 1500);
+    }).catch(function(){});
+  }
+  // Settings toggle row, cloned next to the «تحميل التطبيق» row.
+  function addSettingsRow(){
+    if (document.getElementById('fxmtPushToggle')) return;
+    var anchor = document.querySelector("[data-account-action='download']");
+    if (!anchor || !anchor.parentNode) return;
+    var row = document.createElement('button');
+    row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtPushToggle';
+    row.setAttribute('aria-pressed', enabled() ? 'true' : 'false');
+    row.innerHTML = '<span class="account-menu-icon"><i class="fa-solid fa-bell"></i></span>' +
+      '<span class="account-menu-copy"><strong>الإشعارات</strong>' +
+      '<small id="fxmtPushState">' + (enabled() ? 'مفعّلة' : 'متوقفة') + '</small></span>' +
+      '<span class="assets-theme-switch" aria-hidden="true"><span></span></span>';
+    anchor.parentNode.insertBefore(row, anchor.nextSibling);
+    row.onclick = function(){
+      var stateEl = document.getElementById('fxmtPushState');
+      if (enabled()) {
+        lsSet(ENABLED_KEY, '0');
+        row.setAttribute('aria-pressed', 'false');
+        if (stateEl) stateEl.textContent = 'متوقفة';
+        sendToken(lsGet(TOKEN_KEY), 'unregisterPushToken');
+        toast('تم إيقاف الإشعارات');
+      } else {
+        lsSet(ENABLED_KEY, '1');
+        row.setAttribute('aria-pressed', 'true');
+        if (stateEl) stateEl.textContent = 'مفعّلة';
+        Push.requestPermissions().then(function(res){
+          if (res && res.receive === 'granted') { register(); toast('تم تفعيل الإشعارات'); }
+          else toast('اسمح بالإشعارات من إعدادات الهاتف');
+        }).catch(function(){});
+      }
+    };
+  }
+  // Admin-only «إرسال إشعار»: platform has no admin flag, so the row is
+  // shown only for the owner's account or a device with the admin secret
+  // saved; sending always requires PUSH_ADMIN_SECRET (checked server-side,
+  // stored only in this device's localStorage, never hardcoded).
+  var ADMIN_SECRET_KEY = 'fxmt-admin-push-secret-v1';
+  function isAdminDevice(){
+    var u = currentUser();
+    return String(u.username || '').toLowerCase() === 'miral' || !!lsGet(ADMIN_SECRET_KEY);
+  }
+  function adminStyles(){
+    if (document.getElementById('fxmt-admin-push-style')) return;
+    var st = document.createElement('style'); st.id = 'fxmt-admin-push-style';
+    st.textContent =
+      '#fxmt-admin-push{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
+      '#fxmt-admin-push .card{width:100%;max-width:330px;color:#fff7ff;padding:18px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55)}' +
+      '#fxmt-admin-push h2{margin:0 0 12px;font-size:18px;font-weight:900;text-align:center}' +
+      '#fxmt-admin-push label{display:block;font-size:12.5px;font-weight:700;color:#c6aed8;margin:10px 2px 5px}' +
+      '#fxmt-admin-push input,#fxmt-admin-push textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:13px;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:#fff7ff !important;-webkit-text-fill-color:#fff7ff;font-size:14px;font-family:inherit;outline:none}' +
+      '#fxmt-admin-push input::placeholder,#fxmt-admin-push textarea::placeholder{color:#9d86b5;opacity:1}' +
+      '#fxmt-admin-push .hint{font-size:11.5px;color:#9d86b5;margin:5px 2px 0;line-height:1.5}' +
+      '#fxmt-admin-push textarea{min-height:74px;resize:vertical}' +
+      '#fxmt-admin-push .seg{display:flex;gap:8px}' +
+      '#fxmt-admin-push .seg button{flex:1;padding:9px;border-radius:12px;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:#c6aed8;font-weight:800;font-size:13px}' +
+      '#fxmt-admin-push .seg button.on{background:linear-gradient(135deg,#9355e8,#f178dc);color:#fff;border-color:transparent}' +
+      '#fxmt-admin-push .send{width:100%;margin-top:14px;padding:12px;border:0;border-radius:14px;background:linear-gradient(135deg,#9355e8,#f178dc);color:#fff;font-weight:900;font-size:15px}' +
+      '#fxmt-admin-push .send:disabled{opacity:.55}' +
+      '#fxmt-admin-push .cancel{width:100%;margin-top:8px;padding:10px;border-radius:14px;border:1px solid rgba(218,139,255,.3);background:transparent;color:#c6aed8;font-weight:700}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push{background:rgba(15,23,42,.45)}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push .card{color:#111;background:#fff;border:1px solid #eceef0}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push label{color:#777}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push input,html[data-assets-theme="light"] #fxmt-admin-push textarea{background:#f7f8fa;border:1px solid #e3e6ea;color:#111 !important;-webkit-text-fill-color:#111}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push input::placeholder,html[data-assets-theme="light"] #fxmt-admin-push textarea::placeholder{color:#9aa0a6;opacity:1}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push .hint{color:#888}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push .seg button{background:#f2f4f3;border:1px solid #eceef0;color:#555}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push .seg button.on{background:#0147ff;color:#fff;border-color:transparent}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push .send{background:#0147ff}' +
+      'html[data-assets-theme="light"] #fxmt-admin-push .cancel{color:#333;background:#f2f4f3;border:1px solid #eceef0}';
+    document.head.appendChild(st);
+  }
+  function openAdminPush(){
+    adminStyles();
+    var old = document.getElementById('fxmt-admin-push');
+    if (old) old.remove();
+    var wrap = document.createElement('div'); wrap.id = 'fxmt-admin-push';
+    wrap.innerHTML = '<div class="card"><h2>إرسال إشعار</h2>' +
+      '<label>العنوان</label><input id="fxmtApTitle" value="FXMT Global 🔔">' +
+      '<label>نص الإشعار</label><textarea id="fxmtApBody" placeholder="اكتب نص الإشعار..."></textarea>' +
+      '<label>الإرسال إلى</label><div class="seg">' +
+      '<button type="button" id="fxmtApAll" class="on">الكل</button>' +
+      '<button type="button" id="fxmtApSome">مستخدمين محددين</button></div>' +
+      '<div id="fxmtApUsersWrap" style="display:none"><label>المستخدمون المحددون</label>' +
+      '<input id="fxmtApUsers" placeholder="اكتب اسم المستخدم هنا">' +
+      '<div class="hint">اكتب اسم المستخدم، ولأكثر من واحد افصل بينهم بفاصلة. مثال: ahmad, sara</div></div>' +
+      '<label>كلمة سر الإدارة</label><input id="fxmtApSecret" type="password" placeholder="PUSH_ADMIN_SECRET">' +
+      '<button type="button" class="send" id="fxmtApSend">إرسال الآن</button>' +
+      '<button type="button" class="cancel" id="fxmtApCancel">إلغاء</button></div>';
+    document.body.appendChild(wrap);
+    var target = 'all';
+    var allBtn = wrap.querySelector('#fxmtApAll'), someBtn = wrap.querySelector('#fxmtApSome');
+    var usersWrap = wrap.querySelector('#fxmtApUsersWrap');
+    allBtn.onclick = function(){ target = 'all'; allBtn.classList.add('on'); someBtn.classList.remove('on'); usersWrap.style.display = 'none'; };
+    someBtn.onclick = function(){ target = 'some'; someBtn.classList.add('on'); allBtn.classList.remove('on'); usersWrap.style.display = ''; };
+    wrap.querySelector('#fxmtApSecret').value = lsGet(ADMIN_SECRET_KEY);
+    wrap.querySelector('#fxmtApCancel').onclick = function(){ wrap.remove(); };
+    wrap.addEventListener('click', function(e){ if (e.target === wrap) wrap.remove(); });
+    var sendBtn = wrap.querySelector('#fxmtApSend');
+    sendBtn.onclick = function(){
+      var title = wrap.querySelector('#fxmtApTitle').value.trim() || 'FXMT Global';
+      var body = wrap.querySelector('#fxmtApBody').value.trim();
+      var secret = wrap.querySelector('#fxmtApSecret').value.trim();
+      var users = wrap.querySelector('#fxmtApUsers').value.trim();
+      if (!body) { toast('اكتب نص الإشعار أولاً'); return; }
+      if (!secret) { toast('أدخل كلمة سر الإدارة'); return; }
+      if (target === 'some' && !users) { toast('اكتب أسماء المستخدمين'); return; }
+      sendBtn.disabled = true; sendBtn.textContent = 'جارٍ الإرسال، قد يستغرق حتى دقيقة...';
+      fetchRetry({ action: 'adminSendPush', secret: secret, title: title,
+          body: body, channel: 'general',
+          target: target === 'all' ? 'all' : users.split(',').map(function(s){ return s.trim(); }).filter(Boolean) },
+        null, 1, 120000)
+        .then(function(res){
+          if (res && res.success) {
+            lsSet(ADMIN_SECRET_KEY, secret);
+            wrap.remove();
+            toast('تم إرسال الإشعار إلى ' + (res.sent || 0) + ' جهاز ✅');
+          } else if (res && res.error === 'unauthorized') {
+            toast('كلمة سر الإدارة غير صحيحة');
+            sendBtn.disabled = false; sendBtn.textContent = 'إرسال الآن';
+          } else {
+            toast('فشل الإرسال، حاول مرة أخرى');
+            sendBtn.disabled = false; sendBtn.textContent = 'إرسال الآن';
+          }
+        })
+        .catch(function(){
+          toast('تعذر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى');
+          sendBtn.disabled = false; sendBtn.textContent = 'إرسال الآن';
+        });
+    };
+  }
+  function addAdminRow(){
+    if (!isAdminDevice() || document.getElementById('fxmtAdminPushRow')) return;
+    var anchor = document.getElementById('fxmtPushToggle') ||
+      document.querySelector("[data-account-action='download']");
+    if (!anchor || !anchor.parentNode) return;
+    var row = document.createElement('button');
+    row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtAdminPushRow';
+    row.innerHTML = '<span class="account-menu-icon"><i class="fa-solid fa-paper-plane"></i></span>' +
+      '<span class="account-menu-copy"><strong>إرسال إشعار</strong>' +
+      '<small>للمستخدمين المحددين أو للكل</small></span>';
+    anchor.parentNode.insertBefore(row, anchor.nextSibling);
+    row.onclick = openAdminPush;
+  }
+  function boot(){ addSettingsRow(); addAdminRow(); ensurePermissionAndRegister(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+  // Login may complete after boot; re-check periodically (cheap, idempotent).
+  var checks = 0;
+  var iv = setInterval(function(){
+    addSettingsRow(); addAdminRow();
+    if (loggedIn()) {
+      ensurePermissionAndRegister();
+      var token = lsGet(TOKEN_KEY), u = currentUser();
+      if (token && enabled() && lsGet(SENT_KEY) !== token + '|' + (u.id || u.username || u.email))
+        sendToken(token);
+    }
+    if (++checks > 60) clearInterval(iv);
+  }, 5000);
+})();
+</script>
+`;
+html = html.includes("</body>") ? html.replace("</body>", inject + "</body>") : html + inject;
+await writeFile(indexPath, html);
+console.log("injected Android safe-area + back-button fixes into www/index.html");
