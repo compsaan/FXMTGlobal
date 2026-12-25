@@ -588,7 +588,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     var FS = Cap.Plugins && Cap.Plugins.Filesystem;
     var FO = Cap.Plugins && Cap.Plugins.FileOpener;
     info = info || latestInfo;
-    var versionedUrl = versionedApkUrl(remote, info);
+    var versionedUrl = apkUrls(remote, info)[0];
     if (!FS || !FS.downloadFile || !FO || !FO.open) { browserDownload(versionedUrl); return; }
     var saveName = remote ? apkFileName(remote) : 'fxmt-update.apk';
     if (updatePlugin()) { startBgDownload(remote, info, apkUrls(remote, info), 0); return; }
@@ -2861,6 +2861,62 @@ html = injectFxmtNativeGoogleBridge(html);
   }
   if (!html.includes("function checkUpdate(manual)")) throw new Error("Updater gate: checkUpdate missing from platform.html");
   if (!html.includes("fgUpdateCheckBusy")) throw new Error("Updater gate: foreground update recheck missing from platform.html");
+  if (html.includes("versionedApkUrl")) throw new Error("Updater gate: undefined versionedApkUrl present in platform.html");
+  // Tap simulation (v2.5.6): extract the real updater functions from the
+  // FINAL html, run startDownload with mock plugins, and assert the
+  // background download is invoked with the mirror URL. Card appearance
+  // alone once hid a dead button (undefined function on tap).
+  {
+    const extractFn = (name) => {
+      const i = html.indexOf("function " + name + "(");
+      if (i < 0) throw new Error("Updater gate: function " + name + " not found");
+      let depth = 0, j = html.indexOf("{", i);
+      for (let k = j; k < html.length; k++) {
+        if (html[k] === "{") depth++;
+        else if (html[k] === "}" && --depth === 0) return html.slice(i, k + 1);
+      }
+      throw new Error("Updater gate: unbalanced function " + name);
+    };
+    const calls = [];
+    const Cap = { Plugins: {
+      Filesystem: { downloadFile: () => Promise.resolve({}) },
+      FileOpener: { open: () => Promise.resolve({}) },
+      FxmtUpdate: {
+        cancel: () => Promise.resolve({}),
+        start: (o) => { calls.push(o); return Promise.resolve({}); },
+        status: () => Promise.resolve({ state: "running", bytes: 1, total: 2 })
+      }
+    }};
+    const sandbox = {
+      Cap, console, setInterval: () => 0, clearInterval: () => {},
+      setTimeout: () => 0, clearTimeout: () => {},
+      localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+      document: { getElementById: () => null, createElement: () => ({ style: {}, querySelector: () => null }), body: { appendChild: () => {} } },
+      window: {}
+    };
+    sandbox.window = sandbox;
+    const code = [
+      'var APK = "https://compsaan.github.io/FXMTGlobal/download.html";',
+      'var CURRENT = ' + JSON.stringify(appVersion) + ';',
+      'var latestInfo = null;',
+      extractFn("apkFileName"), extractFn("isFinalVersion"), extractFn("apkUrls"),
+      extractFn("parts"), extractFn("newer"), extractFn("updatePlugin"),
+      // stubs for UI helpers startBgDownload/watch touch after start()
+      'function saveDlState(){} function watchBgDownload(){} function startReadyWatcher(){}',
+      'function showBgError(){} function browserDownload(u){ throw new Error("browser fallback hit: " + u); }',
+      extractFn("startBgDownload"), extractFn("startDownload"),
+      'startDownload("2.5.7", { apkSize: 13226733 });'
+    ].join("\n");
+    const vm = await import("node:vm");
+    vm.createContext(sandbox);
+    vm.runInContext(code, sandbox);
+    await new Promise(r => setTimeout(r, 50));
+    const expect = "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@downloads-final/FXMT-Global-2.5.7.apk";
+    if (!calls.length || calls[0].url !== expect) {
+      throw new Error("Updater gate: tap simulation did not start background download with mirror URL, got " + JSON.stringify(calls));
+    }
+    console.log("updater tap gate OK: startDownload -> background download " + calls[0].url);
+  }
   console.log(`updater gate OK: ${goodCount} correct version regexes, validInfo simulation passed`);
 }
 
