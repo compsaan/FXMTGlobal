@@ -26932,7 +26932,7 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
       // Never fall back to a fixed APK file: after the signing transition
       // a fixed legacy file would hand new users the old build.
       const APK_DOWNLOAD_FALLBACK_URL =
-        "https://compsaan.github.io/FXMTGlobal/download.html";
+        "https://compsaan.github.io/FXMTGlobal/download.html?from=link";
 
       const installGuideByLanguage = {
         ar: {
@@ -27209,13 +27209,14 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
           };
           try {
             const versionSources = [
+              "app-download.json",
               "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json",
               "https://raw.githubusercontent.com/compsaan/FXMTGlobal/main/app-download.json"
             ];
             const infos = await Promise.all(versionSources.map(async (url) => {
               try {
                 const response = await fetchWithTimeout(
-                  url + "?t=" + Date.now(), { cache: "no-store" }, 2500);
+                  url + "?t=" + Date.now(), { cache: "no-store" }, 7000);
                 return response.ok ? await response.json() : null;
               } catch (error) { return null; }
             }));
@@ -45994,7 +45995,7 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
         // Do not delegate to #downloadAppButton here: its handler treats
         // PWA standalone as "already installed" and would not download.
         if(/Android/i.test(navigator.userAgent||"")){
-          var fallback="https://compsaan.github.io/FXMTGlobal/download.html";
+          var fallback="https://compsaan.github.io/FXMTGlobal/download.html?from=link";
           var went=false;
           var go=function(url){if(went)return;went=true;window.location.href=url;};
           var fetchT=function(url,options,ms){
@@ -46005,11 +46006,12 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
               function(e){if(timer)clearTimeout(timer);throw e;});
           };
           var versionSources=[
+            "app-download.json",
             "https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json",
             "https://raw.githubusercontent.com/compsaan/FXMTGlobal/main/app-download.json"
           ];
           Promise.all(versionSources.map(function(url){
-            return fetchT(url+"?t="+Date.now(),{cache:"no-store"},2500)
+            return fetchT(url+"?t="+Date.now(),{cache:"no-store"},7000)
               .then(function(r){return r.ok?r.json():null;})
               .catch(function(){return null;});
           })).then(function(infos){
