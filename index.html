@@ -17697,7 +17697,27 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
   }
   @media(prefers-reduced-motion:reduce){#identityVerificationLayer .iv-dialog,#identityVerificationLayer::before,#identityVerificationLayer::after{animation:none}#identityVerificationLayer *{scroll-behavior:auto!important;transition:none!important}}
 </style>
-<section id="identityVerificationLayer" hidden aria-hidden="true" dir="rtl">
+<style id="kyc-doc-images">
+#identityVerificationLayer .iv-header{gap:10px;padding:0 0 10px}
+#identityVerificationLayer .iv-mark{width:38px;height:38px;border-radius:12px;font-size:15px}
+#identityVerificationLayer h2{margin:0 0 2px;font-size:17px;line-height:1.25}
+#identityVerificationLayer .iv-heading p{margin-top:0!important;padding:0;border:0;background:none;box-shadow:none;font-size:11px;line-height:1.45}
+#identityVerificationLayer .iv-close{width:34px;height:34px;border-radius:11px}
+#identityVerificationLayer .iv-content{padding-top:12px}
+#identityVerificationLayer .iv-upload{padding:10px;border:1px solid rgba(168,85,247,.38);border-radius:14px;background:rgba(88,28,135,.16)}
+#identityVerificationLayer .iv-file-control{min-height:52px;padding:6px;border:1px solid rgba(192,132,252,.55);border-radius:12px;background:rgba(46,16,101,.42);color:#f5f3ff}
+#identityVerificationLayer .iv-file-select{padding:8px 12px;border:0;border-radius:9px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff!important;font-size:11px;box-shadow:0 4px 12px rgba(37,99,235,.28)}
+#identityVerificationLayer .iv-file-name{color:#e9d5ff!important;font-size:11px;font-weight:650}
+#identityVerificationLayer .iv-help{color:#c4b5fd!important}
+html[data-assets-theme="light"] #identityVerificationLayer .iv-upload{border-color:#c7d2fe!important;background:#eef2ff!important}
+html[data-assets-theme="light"] #identityVerificationLayer .iv-file-control{border-color:#a5b4fc!important;background:#e0e7ff!important;color:#1e1b4b!important}
+html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{background:linear-gradient(135deg,#0147ff,#6d28d9)!important;color:#fff!important}
+html[data-assets-theme="light"] #identityVerificationLayer .iv-file-name{color:#3730a3!important}
+html[data-assets-theme="light"] #identityVerificationLayer .iv-help{color:#475569!important}
+#identityVerificationLayer .iv-field[hidden]{display:none!important}
+@media(max-width:640px){#identityVerificationLayer .iv-dialog{padding:15px 14px}#identityVerificationLayer .iv-header{gap:9px;padding-bottom:9px}#identityVerificationLayer .iv-mark{width:36px;height:36px}#identityVerificationLayer h2{font-size:16px}#identityVerificationLayer .iv-heading p{font-size:10.5px}}
+</style>
+<section id="identityVerificationLayer" data-no-translate hidden aria-hidden="true" dir="rtl">
   <div class="iv-dialog" role="dialog" aria-modal="true" aria-labelledby="ivTitle" tabindex="-1">
     <header class="iv-header">
       <span class="iv-mark" aria-hidden="true"><i class="fa-solid fa-id-card"></i></span>
@@ -17753,8 +17773,8 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
             </div>
           </div>
           <div class="iv-field iv-wide"><label for="ivDocNumber" data-iv-copy="docNumber">رقم الوثيقة</label><input id="ivDocNumber" name="docNumber" maxlength="100" autocomplete="off" required dir="auto" /></div>
-          <div class="iv-field iv-wide"><label for="ivFrontImage" data-iv-copy="frontImage">صورة الوجه الأمامي (مطلوبة)</label><div class="iv-upload"><div class="iv-file-control"><input class="iv-file-input" id="ivFrontImage" type="file" accept="image/jpeg,image/png,image/webp" required /><label class="iv-file-select" for="ivFrontImage" data-iv-copy="chooseFileButton">اختيار ملف</label><span class="iv-file-name" id="ivFrontName">لم يتم اختيار صورة</span><img class="iv-file-thumbnail" id="ivFrontPreview" alt="" /><button class="iv-remove" type="button" data-iv-remove="ivFrontImage" data-iv-copy="removePhotoButton" title="حذف الصورة وإعادة التصوير" hidden>حذف</button></div><div class="iv-help" data-iv-copy="frontHelp">صورة واضحة، ملونة، كاملة الحواف. JPG أو PNG أو WebP، حتى 10MB.</div><div class="iv-file-progress" id="ivFrontProgress" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="iv-file-progress-track"><span id="ivFrontProgressBar"></span></div><span class="iv-file-progress-value" id="ivFrontProgressValue">0%</span><span class="iv-file-progress-complete" hidden>تم التحميل بنجاح</span></div></div></div>
-          <div class="iv-field iv-wide"><label for="ivBackImage" data-iv-copy="backImage">صورة الوجه الخلفي (مطلوبة)</label><div class="iv-upload"><div class="iv-file-control"><input class="iv-file-input" id="ivBackImage" type="file" accept="image/jpeg,image/png,image/webp" required /><label class="iv-file-select" for="ivBackImage" data-iv-copy="chooseFileButton">اختيار ملف</label><span class="iv-file-name" id="ivBackName">لم يتم اختيار صورة</span><img class="iv-file-thumbnail" id="ivBackPreview" alt="" /><button class="iv-remove" type="button" data-iv-remove="ivBackImage" data-iv-copy="removePhotoButton" title="حذف الصورة وإعادة التصوير" hidden>حذف</button></div><div class="iv-help" data-iv-copy="backHelp">أرفق صورة واضحة للوجه الخلفي. JPG أو PNG أو WebP، حتى 10MB.</div><div class="iv-file-progress" id="ivBackProgress" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="iv-file-progress-track"><span id="ivBackProgressBar"></span></div><span class="iv-file-progress-value" id="ivBackProgressValue">0%</span><span class="iv-file-progress-complete" hidden>تم التحميل بنجاح</span></div></div></div>
+          <div class="iv-field iv-wide" id="ivFrontField"><label for="ivFrontImage" data-iv-copy="frontImage">صورة الوجه الأمامي (مطلوبة)</label><div class="iv-upload"><div class="iv-file-control"><input class="iv-file-input" id="ivFrontImage" type="file" accept="image/jpeg,image/png,image/webp" required /><label class="iv-file-select" for="ivFrontImage" data-iv-copy="chooseFileButton">اختيار ملف</label><span class="iv-file-name" id="ivFrontName">لم يتم اختيار صورة</span><img class="iv-file-thumbnail" id="ivFrontPreview" alt="" /><button class="iv-remove" type="button" data-iv-remove="ivFrontImage" data-iv-copy="removePhotoButton" title="حذف الصورة وإعادة التصوير" hidden>حذف</button></div><div class="iv-help" data-iv-copy="frontHelp">صورة واضحة، ملونة، كاملة الحواف. JPG أو PNG أو WebP، حتى 10MB.</div><div class="iv-file-progress" id="ivFrontProgress" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="iv-file-progress-track"><span id="ivFrontProgressBar"></span></div><span class="iv-file-progress-value" id="ivFrontProgressValue">0%</span><span class="iv-file-progress-complete" hidden>تم التحميل بنجاح</span></div></div></div>
+          <div class="iv-field iv-wide" id="ivBackField"><label for="ivBackImage" data-iv-copy="backImage">صورة الوجه الخلفي (مطلوبة)</label><div class="iv-upload"><div class="iv-file-control"><input class="iv-file-input" id="ivBackImage" type="file" accept="image/jpeg,image/png,image/webp" required /><label class="iv-file-select" for="ivBackImage" data-iv-copy="chooseFileButton">اختيار ملف</label><span class="iv-file-name" id="ivBackName">لم يتم اختيار صورة</span><img class="iv-file-thumbnail" id="ivBackPreview" alt="" /><button class="iv-remove" type="button" data-iv-remove="ivBackImage" data-iv-copy="removePhotoButton" title="حذف الصورة وإعادة التصوير" hidden>حذف</button></div><div class="iv-help" data-iv-copy="backHelp">أرفق صورة واضحة للوجه الخلفي. JPG أو PNG أو WebP، حتى 10MB.</div><div class="iv-file-progress" id="ivBackProgress" hidden role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="iv-file-progress-track"><span id="ivBackProgressBar"></span></div><span class="iv-file-progress-value" id="ivBackProgressValue">0%</span><span class="iv-file-progress-complete" hidden>تم التحميل بنجاح</span></div></div></div>
         </div>
         <label class="iv-consent"><input id="ivConsent" type="checkbox" required /><span data-iv-copy="consent">أوافق على معالجة بيانات الوثيقة والصور لغرض مراجعة الهوية.</span></label>
         <div class="iv-actions"><button class="iv-primary" id="ivSubmit" type="submit" data-iv-copy="submit">إرسال للمراجعة</button><button class="iv-secondary" id="ivCancel" type="button" data-iv-copy="cancel">إلغاء</button></div>
@@ -34998,17 +35018,17 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
       });
       const ivLang = () => ivCopy[currentLanguage] ? currentLanguage : 'en';
       const ivExtraCopy = {
-        ar:{imageReady:'الصورة جاهزة للإرسال',statusUnknown:'تعذر التحقق من حالة طلبك السابق، لذلك لم يتم إرسال طلب جديد. حاول مرة أخرى.'},
-        en:{imageReady:'Image ready to send',statusUnknown:'We could not check the status of your previous request, so no new request was sent. Please try again.'},
-        fr:{imageReady:"Image prête à être envoyée",statusUnknown:"Nous n'avons pas pu vérifier le statut de votre demande précédente ; aucune nouvelle demande n'a donc été envoyée. Réessayez."},
-        es:{imageReady:'Imagen lista para enviar',statusUnknown:'No pudimos comprobar el estado de tu solicitud anterior, por lo que no se envió una nueva. Inténtalo de nuevo.'},
-        de:{imageReady:'Bild bereit zum Senden',statusUnknown:'Der Status Ihres vorherigen Antrags konnte nicht geprüft werden, daher wurde kein neuer Antrag gesendet. Bitte versuchen Sie es erneut.'},
-        tr:{imageReady:'Görüntü gönderilmeye hazır',statusUnknown:'Önceki talebinizin durumu kontrol edilemedi, bu nedenle yeni talep gönderilmedi. Lütfen tekrar deneyin.'},
-        pt:{imageReady:'Imagem pronta para enviar',statusUnknown:'Não foi possível verificar o status da sua solicitação anterior, portanto nenhuma nova solicitação foi enviada. Tente novamente.'},
-        ru:{imageReady:'Изображение готово к отправке',statusUnknown:'Не удалось проверить статус вашей предыдущей заявки, поэтому новая заявка не была отправлена. Попробуйте ещё раз.'},
-        zh:{imageReady:'图片已准备好发送',statusUnknown:'无法确认您上一份申请的状态，因此未发送新申请。请重试。'},
-        ja:{imageReady:'画像の送信準備ができました',statusUnknown:'前回の申請状況を確認できなかったため、新しい申請は送信されていません。もう一度お試しください。'},
-        hi:{imageReady:'छवि भेजने के लिए तैयार है',statusUnknown:'आपके पिछले अनुरोध की स्थिति की जाँच नहीं हो सकी, इसलिए कोई नया अनुरोध नहीं भेजा गया। कृपया फिर प्रयास करें।'},
+        ar:{passportImage:'صورة صفحة بيانات جواز السفر (مطلوبة)',requiredOne:'أكمل الحقول المطلوبة وأرفق صورة صفحة بيانات جواز السفر ووافق على معالجة البيانات.',imageReady:'الصورة جاهزة للإرسال',statusUnknown:'تعذر التحقق من حالة طلبك السابق، لذلك لم يتم إرسال طلب جديد. حاول مرة أخرى.'},
+        en:{passportImage:'Passport data page image (required)',requiredOne:'Complete all required fields, attach the passport data page image, and accept data processing.',imageReady:'Image ready to send',statusUnknown:'We could not check the status of your previous request, so no new request was sent. Please try again.'},
+        fr:{passportImage:"Image de la page de données du passeport (obligatoire)",requiredOne:"Remplissez tous les champs obligatoires, joignez l'image de la page de données du passeport et acceptez le traitement des données.",imageReady:"Image prête à être envoyée",statusUnknown:"Nous n'avons pas pu vérifier le statut de votre demande précédente ; aucune nouvelle demande n'a donc été envoyée. Réessayez."},
+        es:{passportImage:'Imagen de la página de datos del pasaporte (obligatoria)',requiredOne:'Completa todos los campos obligatorios, adjunta la imagen de la página de datos del pasaporte y acepta el tratamiento de datos.',imageReady:'Imagen lista para enviar',statusUnknown:'No pudimos comprobar el estado de tu solicitud anterior, por lo que no se envió una nueva. Inténtalo de nuevo.'},
+        de:{passportImage:'Bild der Passdatenseite (erforderlich)',requiredOne:'Füllen Sie alle erforderlichen Felder aus, fügen Sie das Bild der Passdatenseite bei und stimmen Sie der Datenverarbeitung zu.',imageReady:'Bild bereit zum Senden',statusUnknown:'Der Status Ihres vorherigen Antrags konnte nicht geprüft werden, daher wurde kein neuer Antrag gesendet. Bitte versuchen Sie es erneut.'},
+        tr:{passportImage:'Pasaport bilgi sayfası görüntüsü (zorunlu)',requiredOne:'Tüm zorunlu alanları tamamlayın, pasaport bilgi sayfası görüntüsünü ekleyin ve veri işlemeyi kabul edin.',imageReady:'Görüntü gönderilmeye hazır',statusUnknown:'Önceki talebinizin durumu kontrol edilemedi, bu nedenle yeni talep gönderilmedi. Lütfen tekrar deneyin.'},
+        pt:{passportImage:'Imagem da página de dados do passaporte (obrigatória)',requiredOne:'Preencha todos os campos obrigatórios, anexe a imagem da página de dados do passaporte e aceite o processamento de dados.',imageReady:'Imagem pronta para enviar',statusUnknown:'Não foi possível verificar o status da sua solicitação anterior, portanto nenhuma nova solicitação foi enviada. Tente novamente.'},
+        ru:{passportImage:'Изображение страницы данных паспорта (обязательно)',requiredOne:'Заполните все обязательные поля, прикрепите изображение страницы данных паспорта и согласитесь на обработку данных.',imageReady:'Изображение готово к отправке',statusUnknown:'Не удалось проверить статус вашей предыдущей заявки, поэтому новая заявка не была отправлена. Попробуйте ещё раз.'},
+        zh:{passportImage:'护照资料页图片（必填）',requiredOne:'请填写所有必填字段，附上护照资料页图片，并同意数据处理。',imageReady:'图片已准备好发送',statusUnknown:'无法确认您上一份申请的状态，因此未发送新申请。请重试。'},
+        ja:{passportImage:'パスポートのデータページ画像（必須）',requiredOne:'必須項目をすべて入力し、パスポートのデータページ画像を添付して、データ処理に同意してください。',imageReady:'画像の送信準備ができました',statusUnknown:'前回の申請状況を確認できなかったため、新しい申請は送信されていません。もう一度お試しください。'},
+        hi:{passportImage:'पासपोर्ट डेटा पृष्ठ की छवि (आवश्यक)',requiredOne:'सभी आवश्यक फ़ील्ड पूरे करें, पासपोर्ट डेटा पृष्ठ की छवि संलग्न करें, और डेटा प्रसंस्करण स्वीकार करें।',imageReady:'छवि भेजने के लिए तैयार है',statusUnknown:'आपके पिछले अनुरोध की स्थिति की जाँच नहीं हो सकी, इसलिए कोई नया अनुरोध नहीं भेजा गया। कृपया फिर प्रयास करें।'},
       };
       const ivExtraText = (key) => (ivExtraCopy[ivLang()] || ivExtraCopy.en)[key] || ivExtraCopy.en[key];
       const ivCountryUiCopy = {
@@ -35313,6 +35333,7 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
         document.querySelectorAll('#ivDocType option[data-iv-copy]').forEach((option) => { option.textContent = ivCopy[lang][option.dataset.ivCopy]; });
         document.getElementById('ivDocType').value = selected;
         ivRefreshDocumentPicker();
+        ivSyncDocumentRequirements();
         const accountForStatus = currentUser || readCachedUser() || {};
         const statusForDisplay = normalizeIdentityVerificationStatus(
           accountForStatus.verificationStatus || ivLastStatus || 'Unverified'
@@ -35471,10 +35492,19 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
       function ivSyncDocumentRequirements() {
         const backInput = document.getElementById('ivBackImage');
         const frontInput = document.getElementById('ivFrontImage');
+        const backField = document.getElementById('ivBackField');
+        const passport = !ivBackRequired() && document.getElementById('ivDocType').value === 'Passport';
         [frontInput, backInput].forEach((input) => { if (input) input.removeAttribute('capture'); });
+        if (backField) backField.hidden = passport;
         if (backInput) backInput.required = ivBackRequired();
+        if (passport && backInput && backInput.files && backInput.files.length) {
+          backInput.value = '';
+          if (typeof ivPreview === 'function') ivPreview(backInput, 'ivBackPreview', 'ivBackName');
+        }
+        const frontLabel = document.querySelector('label[for="ivFrontImage"]');
+        if (frontLabel) frontLabel.textContent = passport ? ivExtraText('passportImage') : ivCopy[ivLang()].frontImage;
         const label = document.querySelector('label[for="ivBackImage"]');
-        if (label) label.textContent = ivCopy[ivLang()][ivBackRequired() ? 'backImageRequired' : 'backImageOptional'];
+        if (label) label.textContent = ivCopy[ivLang()].backImageRequired || ivCopy[ivLang()].backImage;
       }
       function ivResetFormForAccount() {
         ivForm.reset();
@@ -35679,13 +35709,13 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
         if (!currentSessionToken || !currentUser) { ivMessage.textContent = ivCopy[ivLang()].noSession; return; }
         if (navigator.onLine === false) { ivMessage.textContent = t('authNetworkError'); return; }
         const frontFile = document.getElementById('ivFrontImage').files[0];
-        const backFile = document.getElementById('ivBackImage').files[0] || null;
+        const backFile = ivBackRequired() ? (document.getElementById('ivBackImage').files[0] || null) : null;
         const fullName = document.getElementById('ivFullName').value.trim();
         const countryCode = document.getElementById('ivCountry').value;
         const country = ivCountries.find((item) => item[0] === countryCode)?.[1] || countryCode;
         const docType = document.getElementById('ivDocType').value;
         const docNumber = document.getElementById('ivDocNumber').value.trim();
-        if (!fullName || !countryCode || !docType || !docNumber || !frontFile || (ivBackRequired() && !backFile) || !document.getElementById('ivConsent').checked) { ivMessage.textContent = ivCopy[ivLang()].required; return; }
+        if (!fullName || !countryCode || !docType || !docNumber || !frontFile || (ivBackRequired() && !backFile) || !document.getElementById('ivConsent').checked) { ivMessage.textContent = docType === 'Passport' ? ivExtraText('requiredOne') : ivCopy[ivLang()].required; return; }
         ivSubmitting = true;
         ivSubmit.disabled = true;
         ivSubmit.classList.add('is-submitting');

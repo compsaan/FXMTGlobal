@@ -1,26 +1,34 @@
-import pathlib,hashlib,subprocess,os,json,sys
-from datetime import datetime,timezone
-s=pathlib.Path('index.html').read_text(encoding='utf-8')
-assert hashlib.sha256(s.encode()).hexdigest()=='4dd612464b4f36f58bc655bd6f1f89539e3bcbff11bdb30a917608bc5909bb56', 'index base mismatch'
-pathlib.Path('/tmp/_kyc_index.html').write_text(s,encoding='utf-8')
-sys.argv=['patch.py','/tmp/_kyc_index.html']
-exec('import pathlib,sys\np=pathlib.Path(sys.argv[1]);s=p.read_text(encoding=\'utf-8\');orig=s\ndef rep(old,new,n=1):\n global s\n assert old in s,old[:120]\n s=s.replace(old,new,n)\nrep(\'<section id="identityVerificationLayer" hidden aria-hidden="true" dir="rtl">\',\n\'\'\'<style id="kyc-doc-images">\n#identityVerificationLayer .iv-header{gap:10px;padding:0 0 10px}\n#identityVerificationLayer .iv-mark{width:38px;height:38px;border-radius:12px;font-size:15px}\n#identityVerificationLayer h2{margin:0 0 2px;font-size:17px;line-height:1.25}\n#identityVerificationLayer .iv-heading p{margin-top:0!important;padding:0;border:0;background:none;box-shadow:none;font-size:11px;line-height:1.45}\n#identityVerificationLayer .iv-close{width:34px;height:34px;border-radius:11px}\n#identityVerificationLayer .iv-content{padding-top:12px}\n#identityVerificationLayer .iv-upload{padding:10px;border:1px solid rgba(168,85,247,.38);border-radius:14px;background:rgba(88,28,135,.16)}\n#identityVerificationLayer .iv-file-control{min-height:52px;padding:6px;border:1px solid rgba(192,132,252,.55);border-radius:12px;background:rgba(46,16,101,.42);color:#f5f3ff}\n#identityVerificationLayer .iv-file-select{padding:8px 12px;border:0;border-radius:9px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff!important;font-size:11px;box-shadow:0 4px 12px rgba(37,99,235,.28)}\n#identityVerificationLayer .iv-file-name{color:#e9d5ff!important;font-size:11px;font-weight:650}\n#identityVerificationLayer .iv-help{color:#c4b5fd!important}\nhtml[data-assets-theme="light"] #identityVerificationLayer .iv-upload{border-color:#c7d2fe!important;background:#eef2ff!important}\nhtml[data-assets-theme="light"] #identityVerificationLayer .iv-file-control{border-color:#a5b4fc!important;background:#e0e7ff!important;color:#1e1b4b!important}\nhtml[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{background:linear-gradient(135deg,#0147ff,#6d28d9)!important;color:#fff!important}\nhtml[data-assets-theme="light"] #identityVerificationLayer .iv-file-name{color:#3730a3!important}\nhtml[data-assets-theme="light"] #identityVerificationLayer .iv-help{color:#475569!important}\n#identityVerificationLayer .iv-field[hidden]{display:none!important}\n@media(max-width:640px){#identityVerificationLayer .iv-dialog{padding:15px 14px}#identityVerificationLayer .iv-header{gap:9px;padding-bottom:9px}#identityVerificationLayer .iv-mark{width:36px;height:36px}#identityVerificationLayer h2{font-size:16px}#identityVerificationLayer .iv-heading p{font-size:10.5px}}\n</style>\n<section id="identityVerificationLayer" data-no-translate hidden aria-hidden="true" dir="rtl">\'\'\')\nrep(\'<div class="iv-field iv-wide"><label for="ivFrontImage"\',\'<div class="iv-field iv-wide" id="ivFrontField"><label for="ivFrontImage"\')\nrep(\'<div class="iv-field iv-wide"><label for="ivBackImage"\',\'<div class="iv-field iv-wide" id="ivBackField"><label for="ivBackImage"\')\n# extra copy keys\nextra={\n\'ar\':"passportImage:\'صورة صفحة بيانات جواز السفر (مطلوبة)\',requiredOne:\'أكمل الحقول المطلوبة وأرفق صورة صفحة بيانات جواز السفر ووافق على معالجة البيانات.\'",\n\'en\':"passportImage:\'Passport data page image (required)\',requiredOne:\'Complete all required fields, attach the passport data page image, and accept data processing.\'",\n\'fr\':"passportImage:\\"Image de la page de données du passeport (obligatoire)\\",requiredOne:\\"Remplissez tous les champs obligatoires, joignez l\'image de la page de données du passeport et acceptez le traitement des données.\\"",\n\'es\':"passportImage:\'Imagen de la página de datos del pasaporte (obligatoria)\',requiredOne:\'Completa todos los campos obligatorios, adjunta la imagen de la página de datos del pasaporte y acepta el tratamiento de datos.\'",\n\'de\':"passportImage:\'Bild der Passdatenseite (erforderlich)\',requiredOne:\'Füllen Sie alle erforderlichen Felder aus, fügen Sie das Bild der Passdatenseite bei und stimmen Sie der Datenverarbeitung zu.\'",\n\'tr\':"passportImage:\'Pasaport bilgi sayfası görüntüsü (zorunlu)\',requiredOne:\'Tüm zorunlu alanları tamamlayın, pasaport bilgi sayfası görüntüsünü ekleyin ve veri işlemeyi kabul edin.\'",\n\'pt\':"passportImage:\'Imagem da página de dados do passaporte (obrigatória)\',requiredOne:\'Preencha todos os campos obrigatórios, anexe a imagem da página de dados do passaporte e aceite o processamento de dados.\'",\n\'ru\':"passportImage:\'Изображение страницы данных паспорта (обязательно)\',requiredOne:\'Заполните все обязательные поля, прикрепите изображение страницы данных паспорта и согласитесь на обработку данных.\'",\n\'zh\':"passportImage:\'护照资料页图片（必填）\',requiredOne:\'请填写所有必填字段，附上护照资料页图片，并同意数据处理。\'",\n\'ja\':"passportImage:\'パスポートのデータページ画像（必須）\',requiredOne:\'必須項目をすべて入力し、パスポートのデータページ画像を添付して、データ処理に同意してください。\'",\n\'hi\':"passportImage:\'पासपोर्ट डेटा पृष्ठ की छवि (आवश्यक)\',requiredOne:\'सभी आवश्यक फ़ील्ड पूरे करें, पासपोर्ट डेटा पृष्ठ की छवि संलग्न करें, और डेटा प्रसंस्करण स्वीकार करें।\'"}\nfor lang,val in extra.items():\n rep(lang+":{imageReady:",lang+":{"+val+",imageReady:")\nold=\'\'\'      function ivSyncDocumentRequirements() {\n        const backInput = document.getElementById(\'ivBackImage\');\n        const frontInput = document.getElementById(\'ivFrontImage\');\n        [frontInput, backInput].forEach((input) => { if (input) input.removeAttribute(\'capture\'); });\n        if (backInput) backInput.required = ivBackRequired();\n        const label = document.querySelector(\'label[for="ivBackImage"]\');\n        if (label) label.textContent = ivCopy[ivLang()][ivBackRequired() ? \'backImageRequired\' : \'backImageOptional\'];\n      }\'\'\'\nnew=\'\'\'      function ivSyncDocumentRequirements() {\n        const backInput = document.getElementById(\'ivBackImage\');\n        const frontInput = document.getElementById(\'ivFrontImage\');\n        const backField = document.getElementById(\'ivBackField\');\n        const passport = !ivBackRequired() && document.getElementById(\'ivDocType\').value === \'Passport\';\n        [frontInput, backInput].forEach((input) => { if (input) input.removeAttribute(\'capture\'); });\n        if (backField) backField.hidden = passport;\n        if (backInput) backInput.required = ivBackRequired();\n        if (passport && backInput && backInput.files && backInput.files.length) {\n          backInput.value = \'\';\n          if (typeof ivPreview === \'function\') ivPreview(backInput, \'ivBackPreview\', \'ivBackName\');\n        }\n        const frontLabel = document.querySelector(\'label[for="ivFrontImage"]\');\n        if (frontLabel) frontLabel.textContent = passport ? ivExtraText(\'passportImage\') : ivCopy[ivLang()].frontImage;\n        const label = document.querySelector(\'label[for="ivBackImage"]\');\n        if (label) label.textContent = ivCopy[ivLang()].backImageRequired || ivCopy[ivLang()].backImage;\n      }\'\'\'\nrep(old,new)\n# ivTranslate end: after refresh picker add sync (unique context)\nrep("        ivRefreshDocumentPicker();\\n        const accountForStatus", "        ivRefreshDocumentPicker();\\n        ivSyncDocumentRequirements();\\n        const accountForStatus")\n# submit back only when required + message\nrep("const backFile = document.getElementById(\'ivBackImage\').files[0] || null;",\n    "const backFile = ivBackRequired() ? (document.getElementById(\'ivBackImage\').files[0] || null) : null;")\nrep("if (!fullName || !countryCode || !docType || !docNumber || !frontFile || (ivBackRequired() && !backFile) || !document.getElementById(\'ivConsent\').checked) { ivMessage.textContent = ivCopy[ivLang()].required; return; }",\n    "if (!fullName || !countryCode || !docType || !docNumber || !frontFile || (ivBackRequired() && !backFile) || !document.getElementById(\'ivConsent\').checked) { ivMessage.textContent = docType === \'Passport\' ? ivExtraText(\'requiredOne\') : ivCopy[ivLang()].required; return; }")\nassert s!=orig and \'kyc-doc-images\' in s and s.count(\'passportImage:\')>=11\np.write_text(s,encoding=\'utf-8\');print(len(s))\n')
-s=pathlib.Path('/tmp/_kyc_index.html').read_text(encoding='utf-8')
-assert hashlib.sha256(s.encode()).hexdigest()=='7546bf274658f1a412c1455f555a09f1b2d963f841808ba84003d82f07d93229', 'patched mismatch'
-pathlib.Path('index.html').write_text(s,encoding='utf-8')
-ORIGINAL_BUMP='import json\nimport os\nimport re\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\n\nversion_path = Path("platform-version.json")\ndata = json.loads(version_path.read_text(encoding="utf-8"))\n\ncurrent = str(data.get("version", ""))\nmatch = re.fullmatch(r"(\\d+)\\.(\\d+)\\.(\\d+)", current)\nif not match:\n    raise SystemExit(f"Invalid platform version: {current!r}")\n\nif data.get("initialized"):\n    major, minor, patch = (int(part) for part in match.groups())\n    data["version"] = f"{major}.{minor}.{patch + 1}"\nelse:\n    # Keep the initial release at 1.0.0 when version tracking is first enabled.\n    data["initialized"] = True\n\ntimestamp = os.environ.get("SOURCE_TIMESTAMP", "")\ntry:\n    updated_at = datetime.fromisoformat(timestamp.replace("Z", "+00:00")).astimezone(timezone.utc)\nexcept ValueError:\n    updated_at = datetime.now(timezone.utc)\n\ndata["updatedAt"] = updated_at.strftime("%Y-%m-%d")\ndata["sourceCommit"] = os.environ.get("SOURCE_SHA", "")\nversion_path.write_text(\n    json.dumps(data, ensure_ascii=False, indent=2) + "\\n",\n    encoding="utf-8",\n)\n'
-version_path=pathlib.Path('platform-version.json')
-data=json.loads(version_path.read_text(encoding='utf-8'))
-major,minor,patch_v=(int(x) for x in data['version'].split('.'))
-data['version']=f"{major}.{minor}.{patch_v+1}"
-data['updatedAt']=datetime.now(timezone.utc).strftime('%Y-%m-%d')
-data['sourceCommit']=os.environ.get('SOURCE_SHA','')
-version_path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-print('platform version',data['version'])
-pathlib.Path('.github/scripts/bump_platform_version.py').write_text(ORIGINAL_BUMP,encoding='utf-8')
-subprocess.check_call(['git','config','user.name','github-actions[bot]'])
-subprocess.check_call(['git','config','user.email','41898282+github-actions[bot]@users.noreply.github.com'])
-subprocess.check_call(['git','add','index.html','platform-version.json','.github/scripts/bump_platform_version.py'])
-subprocess.check_call(['git','commit','-m','KYC: passport one image, picker contrast, compact header [skip ci]'])
-subprocess.check_call(['git','push','origin','HEAD:main'])
-print('pushed')
+import json
+import os
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+version_path = Path("platform-version.json")
+data = json.loads(version_path.read_text(encoding="utf-8"))
+
+current = str(data.get("version", ""))
+match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", current)
+if not match:
+    raise SystemExit(f"Invalid platform version: {current!r}")
+
+if data.get("initialized"):
+    major, minor, patch = (int(part) for part in match.groups())
+    data["version"] = f"{major}.{minor}.{patch + 1}"
+else:
+    # Keep the initial release at 1.0.0 when version tracking is first enabled.
+    data["initialized"] = True
+
+timestamp = os.environ.get("SOURCE_TIMESTAMP", "")
+try:
+    updated_at = datetime.fromisoformat(timestamp.replace("Z", "+00:00")).astimezone(timezone.utc)
+except ValueError:
+    updated_at = datetime.now(timezone.utc)
+
+data["updatedAt"] = updated_at.strftime("%Y-%m-%d")
+data["sourceCommit"] = os.environ.get("SOURCE_SHA", "")
+version_path.write_text(
+    json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+    encoding="utf-8",
+)
