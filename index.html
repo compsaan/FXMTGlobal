@@ -25585,7 +25585,7 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
       async function fxConfirmServerLogout(token) {
         if (!token) return true;
         try {
-          await apiRequest({ action: "logout", sessionToken: token }, { timeoutMs: 10000 });
+          await apiRequest({ action: "logout", sessionToken: token }, { timeoutMs: 5000 });
         } catch (error) {
           if (!["invalid_session", "session_expired"].includes(String(error?.code || ""))) {
             throw error;
@@ -29278,8 +29278,11 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
         }
         el.querySelector(".fxmt-logout-text").textContent = t("logoutLoading");
         el.hidden = false;
+        window.clearTimeout(window.__fxmtLogoutLoadingWatchdog);
+        window.__fxmtLogoutLoadingWatchdog = window.setTimeout(() => { el.hidden = true; }, 4000);
       }
       function fxHideLogoutLoading() {
+        window.clearTimeout(window.__fxmtLogoutLoadingWatchdog);
         const el = document.getElementById("fxmt-logout-loading");
         if (el) el.hidden = true;
       }
@@ -29290,28 +29293,42 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
           if (action === "logout") {
             if (button.dataset.fxmtLogoutBusy) return;
             button.dataset.fxmtLogoutBusy = "1";
-            fxShowLogoutLoading();
-            closeAccountDrawer();
-            window.__fxmtBackStack.clear();
             const logoutToken = currentSessionToken;
-            let serverConfirmed = true;
-            if (logoutToken) {
-              try {
-                await fxConfirmServerLogout(logoutToken);
-              } catch (error) {
-                serverConfirmed = false;
+            try {
+              fxShowLogoutLoading();
+              try { closeAccountDrawer(); } catch (drawerError) {}
+              try { window.__fxmtBackStack.clear(); } catch (stackError) {}
+              let serverConfirmed = !logoutToken;
+              if (logoutToken) {
                 try { localStorage.setItem(FXMT_PENDING_LOGOUT_KEY, logoutToken); } catch (storageError) {}
+                const serverPromise = fxConfirmServerLogout(logoutToken)
+                  .then(() => true).catch(() => false);
+                serverConfirmed = await Promise.race([
+                  serverPromise,
+                  new Promise((resolve) => window.setTimeout(() => resolve(false), 1500)),
+                ]);
+              } else {
+                await new Promise((resolve) => window.setTimeout(resolve, 650));
               }
+              if (currentSessionToken === logoutToken) {
+                try {
+                  clearCurrentAuthSession();
+                  showWelcomeIntro();
+                } catch (localError) {
+                  try {
+                    localStorage.removeItem(authSessionStorageKey);
+                    localStorage.removeItem(cachedUserStorageKey);
+                  } catch (storageError) {}
+                  currentSessionToken = "";
+                  currentUser = null;
+                }
+                welcomeScreen.classList.remove("is-hidden");
+                setTimeout(() => showToast(t(serverConfirmed ? "logoutSuccess" : "logoutServerPending")), 320);
+              }
+            } finally {
+              fxHideLogoutLoading();
+              delete button.dataset.fxmtLogoutBusy;
             }
-            // إن سُجّل دخول حساب آخر أثناء الانتظار فلا نمسّ جلسته.
-            if (currentSessionToken === logoutToken) {
-              clearCurrentAuthSession();
-              showWelcomeIntro();
-              welcomeScreen.classList.remove("is-hidden");
-              setTimeout(() => showToast(t(serverConfirmed ? "logoutSuccess" : "logoutServerPending")), 320);
-            }
-            fxHideLogoutLoading();
-            delete button.dataset.fxmtLogoutBusy;
             return;
           }
           if (action === "download") {
