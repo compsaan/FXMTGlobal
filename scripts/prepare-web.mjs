@@ -887,7 +887,6 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
   appVersion one in the CURRENT line below (same pattern as line ~339).
   The build-time syntax gate (startup + inject) covers this script.
   It renders directly in the chosen language (UPD_I18N pattern); do NOT add
-  these strings to fxmtAppStrings.
   Shows ONLY when ALL are true:
     - native Capacitor platform (never on the platform link / browser),
     - installed version is exactly 2.4.86 (never the final 2.5.0+ build,
@@ -1509,123 +1508,6 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
       }
     };
   }
-  // Admin-only «إرسال إشعار»: platform has no admin flag, so the row is
-  // shown only for the owner's account or a device with the admin secret
-  // saved; sending always requires PUSH_ADMIN_SECRET (checked server-side,
-  // stored only in this device's localStorage, never hardcoded).
-  var ADMIN_SECRET_KEY = 'fxmt-admin-push-secret-v1';
-  function isAdminDevice(){
-    var u = currentUser();
-    return String(u.username || '').toLowerCase() === 'miral' || !!lsGet(ADMIN_SECRET_KEY);
-  }
-  function adminStyles(){
-    if (document.getElementById('fxmt-admin-push-style')) return;
-    var st = document.createElement('style'); st.id = 'fxmt-admin-push-style';
-    st.textContent =
-      '#fxmt-admin-push{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;direction:rtl;background:rgba(5,2,12,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}' +
-      '#fxmt-admin-push .card{width:100%;max-width:330px;color:#fff7ff;padding:18px;border-radius:24px;background:#1d102f;border:1px solid rgba(218,139,255,.3);box-shadow:0 24px 56px rgba(0,0,0,.55)}' +
-      '#fxmt-admin-push h2{margin:0 0 12px;font-size:18px;font-weight:900;text-align:center}' +
-      '#fxmt-admin-push label{display:block;font-size:12.5px;font-weight:700;color:#c6aed8;margin:10px 2px 5px}' +
-      '#fxmt-admin-push input,#fxmt-admin-push textarea{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:13px;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:#fff7ff !important;-webkit-text-fill-color:#fff7ff;font-size:14px;font-family:inherit;outline:none}' +
-      '#fxmt-admin-push input::placeholder,#fxmt-admin-push textarea::placeholder{color:#9d86b5;opacity:1}' +
-      '#fxmt-admin-push .hint{font-size:11.5px;color:#9d86b5;margin:5px 2px 0;line-height:1.5}' +
-      '#fxmt-admin-push textarea{min-height:74px;resize:vertical}' +
-      '#fxmt-admin-push .seg{display:flex;gap:8px}' +
-      '#fxmt-admin-push .seg button{flex:1;padding:9px;border-radius:12px;border:1px solid rgba(218,139,255,.35);background:rgba(255,255,255,.06);color:#c6aed8;font-weight:800;font-size:13px}' +
-      '#fxmt-admin-push .seg button.on{background:linear-gradient(135deg,#9355e8,#f178dc);color:#fff;border-color:transparent}' +
-      '#fxmt-admin-push .send{width:100%;margin-top:14px;padding:12px;border:0;border-radius:14px;background:linear-gradient(135deg,#9355e8,#f178dc);color:#fff;font-weight:900;font-size:15px}' +
-      '#fxmt-admin-push .send:disabled{opacity:.55}' +
-      '#fxmt-admin-push .cancel{width:100%;margin-top:8px;padding:10px;border-radius:14px;border:1px solid rgba(218,139,255,.3);background:transparent;color:#c6aed8;font-weight:700}' +
-      'html[data-assets-theme="light"] #fxmt-admin-push{background:rgba(15,23,42,.45)}' +
-      'html[data-assets-theme="light"] #fxmt-admin-push .card{color:#111;background:#fff;border:1px solid #eceef0}' +
-      'html[data-assets-theme="light"] #fxmt-admin-push label{color:#777}' +
-      'html[data-assets-theme="light"] #fxmt-admin-push input,html[data-assets-theme="light"] #fxmt-admin-push textarea{background:#f7f8fa;border:1px solid #e3e6ea;color:#111 !important;-webkit-text-fill-color:#111}' +
-      'html[data-assets-theme="light"] #fxmt-admin-push input::placeholder,html[data-assets-theme="light"] #fxmt-admin-push textarea::placeholder{color:#9aa0a6;opacity:1}' +
-      'html[data-assets-theme="light"] #fxmt-admin-push .hint{color:#888}' +
-      'html[data-assets-theme="light"] #fxmt-admin-push .seg button{background:#f2f4f3;border:1px solid #eceef0;color:#555}' +
-      'html[data-assets-theme="light"] #fxmt-admin-push .seg button.on{background:#0147ff;color:#fff;border-color:transparent}' +
-      'html[data-assets-theme="light"] #fxmt-admin-push .send{background:#0147ff}' +
-      'html[data-assets-theme="light"] #fxmt-admin-push .cancel{color:#333;background:#f2f4f3;border:1px solid #eceef0}';
-    document.head.appendChild(st);
-  }
-  function openAdminPush(){
-    adminStyles();
-    var old = document.getElementById('fxmt-admin-push');
-    if (old) { if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-admin-push'); old.remove(); }
-    var wrap = document.createElement('div'); wrap.id = 'fxmt-admin-push';
-    wrap.innerHTML = '<div class="card"><h2>إرسال إشعار</h2>' +
-      '<label>العنوان</label><input id="fxmtApTitle" value="FXMT Global 🔔">' +
-      '<label>نص الإشعار</label><textarea id="fxmtApBody" placeholder="اكتب نص الإشعار..."></textarea>' +
-      '<label>الإرسال إلى</label><div class="seg">' +
-      '<button type="button" id="fxmtApAll" class="on">الكل</button>' +
-      '<button type="button" id="fxmtApSome">مستخدمين محددين</button></div>' +
-      '<div id="fxmtApUsersWrap" style="display:none"><label>المستخدمون المحددون</label>' +
-      '<input id="fxmtApUsers" placeholder="اكتب اسم المستخدم هنا">' +
-      '<div class="hint">اكتب اسم المستخدم، ولأكثر من واحد افصل بينهم بفاصلة. مثال: ahmad, sara</div></div>' +
-      '<label>كلمة سر الإدارة</label><input id="fxmtApSecret" type="password" placeholder="PUSH_ADMIN_SECRET">' +
-      '<button type="button" class="send" id="fxmtApSend">إرسال الآن</button>' +
-      '<button type="button" class="cancel" id="fxmtApCancel">إلغاء</button></div>';
-    document.body.appendChild(wrap);
-    if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-admin-push',function adminBack(){var b=wrap.querySelector('#fxmtApSend');if(b&&b.disabled){if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-admin-push',adminBack,function(){return wrap.isConnected;});return;}var c=wrap.querySelector('#fxmtApCancel');if(c)c.click();},function(){return wrap.isConnected;});
-    var target = 'all';
-    var allBtn = wrap.querySelector('#fxmtApAll'), someBtn = wrap.querySelector('#fxmtApSome');
-    var usersWrap = wrap.querySelector('#fxmtApUsersWrap');
-    allBtn.onclick = function(){ target = 'all'; allBtn.classList.add('on'); someBtn.classList.remove('on'); usersWrap.style.display = 'none'; };
-    someBtn.onclick = function(){ target = 'some'; someBtn.classList.add('on'); allBtn.classList.remove('on'); usersWrap.style.display = ''; };
-    wrap.querySelector('#fxmtApSecret').value = lsGet(ADMIN_SECRET_KEY);
-    wrap.querySelector('#fxmtApCancel').onclick = function(){ if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-admin-push'); wrap.remove(); };
-    wrap.addEventListener('click', function(e){ if (e.target === wrap){ if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-admin-push'); wrap.remove(); } });
-    var sendBtn = wrap.querySelector('#fxmtApSend');
-    sendBtn.onclick = function(){
-      var title = wrap.querySelector('#fxmtApTitle').value.trim() || 'FXMT Global';
-      var body = wrap.querySelector('#fxmtApBody').value.trim();
-      var secret = wrap.querySelector('#fxmtApSecret').value.trim();
-      var users = wrap.querySelector('#fxmtApUsers').value.trim();
-      if (!body) { toast('اكتب نص الإشعار أولاً'); return; }
-      if (!secret) { toast('أدخل كلمة سر الإدارة'); return; }
-      if (target === 'some' && !users) { toast('اكتب أسماء المستخدمين'); return; }
-      sendBtn.disabled = true; sendBtn.textContent = 'جارٍ الإرسال، قد يستغرق حتى دقيقة...';
-      fetchRetry({ action: 'adminSendPush', secret: secret, title: title,
-          body: body, channel: 'general',
-          target: target === 'all' ? 'all' : users.split(',').map(function(s){ return s.trim(); }).filter(Boolean) },
-        null, 1, 120000)
-        .then(function(res){
-          if (res && res.success) {
-            lsSet(ADMIN_SECRET_KEY, secret);
-            if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-admin-push');
-            wrap.remove();
-            toast('تم إرسال الإشعار إلى ' + (res.sent || 0) + ' جهاز ✅');
-          } else if (res && res.error === 'unauthorized') {
-            toast('كلمة سر الإدارة غير صحيحة');
-            sendBtn.disabled = false; sendBtn.textContent = 'إرسال الآن';
-          } else {
-            toast('فشل الإرسال، حاول مرة أخرى');
-            sendBtn.disabled = false; sendBtn.textContent = 'إرسال الآن';
-          }
-        })
-        .catch(function(){
-          toast('تعذر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى');
-          sendBtn.disabled = false; sendBtn.textContent = 'إرسال الآن';
-        });
-    };
-  }
-  function addAdminRow(){
-    if (!isAdminDevice()) return;
-    var existing = document.getElementById('fxmtAdminPushRow');
-    if (existing) {
-      insertAccountRow(existing, document.getElementById('fxmtPushToggle') || accountAnchor());
-      return;
-    }
-    var anchor = document.getElementById('fxmtPushToggle') || accountAnchor();
-    if (!anchor && !accountMenuList()) return;
-    var row = document.createElement('button');
-    row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtAdminPushRow';
-    row.innerHTML = '<span class="account-menu-icon"><svg class="account-menu-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-9.5 9.5"/><path d="M21 3 14 21l-2.5-8.5L3 10z"/></svg></span>' +
-      '<span class="account-menu-copy"><strong>إرسال إشعار</strong>' +
-      '<small>للمستخدمين المحددين أو للكل</small></span>';
-    if (!insertAccountRow(row, anchor)) return;
-    row.onclick = openAdminPush;
-  }
   // ---- Bell sync: server notifications inside #notificationList ----
   // The platform bell only renders local events (login/setting/...)
   // plus wallet activity, so generic push title/body cannot fit it.
@@ -2149,13 +2031,13 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     if (ensuringRows) return;
     ensuringRows = true;
     try {
-      // Order after «تحميل التطبيق»: center (fallback only), toggle, admin.
+      // Order after «تحميل التطبيق»: center (fallback only), toggle.
       try { addCenterRow(); } catch (e) {}
       try { addSettingsRow(); } catch (e) {}
-      try { addAdminRow(); } catch (e) {}
     } finally { ensuringRows = false; }
   }
   function boot(){
+    try { localStorage.removeItem('fxmt-admin-push-secret-v1'); } catch (e) {}
     ensureAccountRows();
     try { ensurePermissionAndRegister(); } catch (e) {}
     try { bellBoot(); } catch (e) {}
@@ -2166,8 +2048,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
       new MutationObserver(function(){
         if (ensuringRows) return;
         if ((bellIsUnified() || document.getElementById('fxmtCenterRow')) &&
-            document.getElementById('fxmtPushToggle') &&
-            (!isAdminDevice() || document.getElementById('fxmtAdminPushRow'))) return;
+            document.getElementById('fxmtPushToggle')) return;
         clearTimeout(rowTimer);
         rowTimer = setTimeout(ensureAccountRows, 60);
       }).observe(document.body, { childList: true, subtree: true });
@@ -2339,7 +2220,6 @@ html:not([data-assets-theme="light"]) #fxmt-app-offline{background:rgba(31,36,48
 </style>
 <script id="fxmt-offline-app">
 (function(){
-  if(window.__fxmtAppOfflineInstalled)return;window.__fxmtAppOfflineInstalled=true;
   var TEXT={ar:"لا يتوفر الإنترنت",en:"No internet connection",fr:"Pas de connexion Internet",es:"Sin conexión a Internet",de:"Keine Internetverbindung",tr:"İnternet bağlantısı yok",pt:"Sem conexão com a Internet",ru:"Нет подключения к интернету",zh:"无互联网连接",ja:"インターネット接続がありません",hi:"इंटरनेट कनेक्शन नहीं है"};
   var offline=(typeof navigator!=="undefined"&&navigator.onLine===false),known=true,pendingNav=null,bar=null,barText=null;
   function lang(){var l="";try{l=localStorage.getItem("fxmt-lang-choice")||localStorage.getItem("fxmt-wallet-language")||"";}catch(e){}l=(l||document.documentElement.lang||navigator.language||"en").slice(0,2).toLowerCase();return TEXT[l]?l:"en";}
@@ -2348,7 +2228,7 @@ html:not([data-assets-theme="light"]) #fxmt-app-offline{background:rgba(31,36,48
   function render(){var b=ensure();if(barText)barText.textContent=TEXT[lang()];b.classList.toggle("on",offline);try{document.documentElement.classList.toggle("fxmt-is-offline",offline);}catch(e){}}
   function setOffline(v){var was=offline;offline=!!v;known=true;render();if(was&&!offline&&pendingNav){var el=pendingNav;pendingNav=null;if(document.contains(el))setTimeout(function(){el.click();},30);}if(offline)pendingNav=null;}
   function probe(){setOffline(typeof navigator!=="undefined"&&navigator.onLine===false);}
-  var BLOCK_IDS={notificationButton:1,profileAvatarButton:1,viewAllButton:1,viewWalletButton:1,depositButton:1,walletActionsHistoryButton:1,walletConvertButton:1,walletOverviewButton:1,walletWithdrawButton:1,accountActiveDevicesOpen:1,accountPasswordResetOpen:1,accountSecurityAuthenticatorOpen:1,fxmtCenterRow:1,fxmtAdminPushRow:1,syncLogOpen:1};
+  var BLOCK_IDS={notificationButton:1,profileAvatarButton:1,viewAllButton:1,viewWalletButton:1,depositButton:1,walletActionsHistoryButton:1,walletConvertButton:1,walletOverviewButton:1,walletWithdrawButton:1,accountActiveDevicesOpen:1,accountPasswordResetOpen:1,accountSecurityAuthenticatorOpen:1,fxmtCenterRow:1,syncLogOpen:1};
   function navTarget(e){
     var t=e.target;if(!t||!t.closest)return null;
     var nav=t.closest(".nav-item[data-nav]");
@@ -2369,7 +2249,6 @@ html:not([data-assets-theme="light"]) #fxmt-app-offline{background:rgba(31,36,48
   document.addEventListener("visibilitychange",function(){if(!document.hidden)probe();});
   function boot(){probe();setInterval(render,1000);}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot);else boot();
-  window.__fxmtAppOffline={probe:probe,isOffline:function(){return offline;}};
 })();
 </script>
 `;
@@ -2382,10 +2261,9 @@ for (const m of (startup + inject).matchAll(/<script id="(fxmt-[^"]+)">([\s\S]*?
 }
 /* startup overlay removed */ html = html.replace(/<div[^>]*id="launchSplash"[\s\S]*?<\/div>\s*<\/div>/,""); html = html.replace("</head>",'<style>#launchSplash{display:none!important}</style></head>');
 // --- Language: saved-choice guard + app-string translator (app copy only) ---
-// fxmtAppStrings: ALL 118 Arabic literals injected by this file (74 plain +
 // 44 HTML), each translated into en/fr/es/de/tr/pt/ru/zh/ja/hi. The old
 // translator embedded only the 74 plain strings and matched whole text
-// nodes, so every HTML literal (مركز الإشعارات, إرسال إشعار, update/admin/
+// nodes, so every HTML literal (مركز الإشعارات, account, update/
 // photo cards, placeholders, aria-labels) stayed Arabic in other languages.
 // The translator below extracts text/attribute segments from the HTML
 // literals too. («الوضع الداكن» is a platform row, not an injected string;
@@ -2446,30 +2324,16 @@ const fxmtAppStrings = {
   "تم إيقاف الإشعارات": {"en": "Notifications turned off", "fr": "Notifications désactivées", "es": "Notificaciones desactivadas", "de": "Benachrichtigungen deaktiviert", "tr": "Bildirimler kapatıldı", "pt": "Notificações desativadas", "ru": "Уведомления отключены", "zh": "通知已关闭", "ja": "通知をオフにしました", "hi": "सूचनाएँ बंद कर दी गईं"},
   "تم تفعيل الإشعارات": {"en": "Notifications turned on", "fr": "Notifications activées", "es": "Notificaciones activadas", "de": "Benachrichtigungen aktiviert", "tr": "Bildirimler etkinleştirildi", "pt": "Notificações ativadas", "ru": "Уведомления включены", "zh": "通知已开启", "ja": "通知をオンにしました", "hi": "सूचनाएँ चालू कर दी गईं"},
   "اسمح بالإشعارات من إعدادات الهاتف": {"en": "Allow notifications in phone settings", "fr": "Autorisez les notifications dans les paramètres du téléphone", "es": "Permite las notificaciones en los ajustes del teléfono", "de": "Erlauben Sie Benachrichtigungen in den Telefoneinstellungen", "tr": "Telefon ayarlarından bildirimlere izin verin", "pt": "Permita as notificações nas configurações do telefone", "ru": "Разрешите уведомления в настройках телефона", "zh": "请在手机设置中允许通知", "ja": "スマートフォンの設定で通知を許可してください", "hi": "फ़ोन सेटिंग से सूचनाओं की अनुमति दें"},
-  "<div class=\"card\"><h2>إرسال إشعار</h2>": {"en": "<div class=\"card\"><h2>Send notification</h2>", "fr": "<div class=\"card\"><h2>Envoyer une notification</h2>", "es": "<div class=\"card\"><h2>Enviar notificación</h2>", "de": "<div class=\"card\"><h2>Benachrichtigung senden</h2>", "tr": "<div class=\"card\"><h2>Bildirim gönder</h2>", "pt": "<div class=\"card\"><h2>Enviar notificação</h2>", "ru": "<div class=\"card\"><h2>Отправить уведомление</h2>", "zh": "<div class=\"card\"><h2>发送通知</h2>", "ja": "<div class=\"card\"><h2>通知を送信</h2>", "hi": "<div class=\"card\"><h2>सूचना भेजें</h2>"},
-  "<label>العنوان</label><input id=\"fxmtApTitle\" value=\"FXMT Global 🔔\">": {"en": "<label>Title</label><input id=\"fxmtApTitle\" value=\"FXMT Global 🔔\">", "fr": "<label>Titre</label><input id=\"fxmtApTitle\" value=\"FXMT Global 🔔\">", "es": "<label>Título</label><input id=\"fxmtApTitle\" value=\"FXMT Global 🔔\">", "de": "<label>Titel</label><input id=\"fxmtApTitle\" value=\"FXMT Global 🔔\">", "tr": "<label>Başlık</label><input id=\"fxmtApTitle\" value=\"FXMT Global 🔔\">", "pt": "<label>Título</label><input id=\"fxmtApTitle\" value=\"FXMT Global 🔔\">", "ru": "<label>Заголовок</label><input id=\"fxmtApTitle\" value=\"FXMT Global 🔔\">", "zh": "<label>标题</label><input id=\"fxmtApTitle\" value=\"FXMT Global 🔔\">", "ja": "<label>タイトル</label><input id=\"fxmtApTitle\" value=\"FXMT Global 🔔\">", "hi": "<label>शीर्षक</label><input id=\"fxmtApTitle\" value=\"FXMT Global 🔔\">"},
-  "<label>نص الإشعار</label><textarea id=\"fxmtApBody\" placeholder=\"اكتب نص الإشعار...\"></textarea>": {"en": "<label>Notification text</label><textarea id=\"fxmtApBody\" placeholder=\"Write the notification text...\"></textarea>", "fr": "<label>Texte de la notification</label><textarea id=\"fxmtApBody\" placeholder=\"Écrivez le texte de la notification...\"></textarea>", "es": "<label>Texto de la notificación</label><textarea id=\"fxmtApBody\" placeholder=\"Escribe el texto de la notificación...\"></textarea>", "de": "<label>Benachrichtigungstext</label><textarea id=\"fxmtApBody\" placeholder=\"Benachrichtigungstext eingeben...\"></textarea>", "tr": "<label>Bildirim metni</label><textarea id=\"fxmtApBody\" placeholder=\"Bildirim metnini yazın...\"></textarea>", "pt": "<label>Texto da notificação</label><textarea id=\"fxmtApBody\" placeholder=\"Escreva o texto da notificação...\"></textarea>", "ru": "<label>Текст уведомления</label><textarea id=\"fxmtApBody\" placeholder=\"Напишите текст уведомления...\"></textarea>", "zh": "<label>通知内容</label><textarea id=\"fxmtApBody\" placeholder=\"输入通知内容...\"></textarea>", "ja": "<label>通知本文</label><textarea id=\"fxmtApBody\" placeholder=\"通知本文を入力...\"></textarea>", "hi": "<label>सूचना का पाठ</label><textarea id=\"fxmtApBody\" placeholder=\"सूचना का पाठ लिखें...\"></textarea>"},
   "<label>الإرسال إلى</label><div class=\"seg\">": {"en": "<label>Send to</label><div class=\"seg\">", "fr": "<label>Envoyer à</label><div class=\"seg\">", "es": "<label>Enviar a</label><div class=\"seg\">", "de": "<label>Senden an</label><div class=\"seg\">", "tr": "<label>Gönderilecek kişi</label><div class=\"seg\">", "pt": "<label>Enviar para</label><div class=\"seg\">", "ru": "<label>Отправить</label><div class=\"seg\">", "zh": "<label>发送至</label><div class=\"seg\">", "ja": "<label>送信先</label><div class=\"seg\">", "hi": "<label>किसे भेजें</label><div class=\"seg\">"},
-  "<button type=\"button\" id=\"fxmtApAll\" class=\"on\">الكل</button>": {"en": "<button type=\"button\" id=\"fxmtApAll\" class=\"on\">Everyone</button>", "fr": "<button type=\"button\" id=\"fxmtApAll\" class=\"on\">Tous</button>", "es": "<button type=\"button\" id=\"fxmtApAll\" class=\"on\">Todos</button>", "de": "<button type=\"button\" id=\"fxmtApAll\" class=\"on\">Alle</button>", "tr": "<button type=\"button\" id=\"fxmtApAll\" class=\"on\">Tümü</button>", "pt": "<button type=\"button\" id=\"fxmtApAll\" class=\"on\">Todos</button>", "ru": "<button type=\"button\" id=\"fxmtApAll\" class=\"on\">Всем</button>", "zh": "<button type=\"button\" id=\"fxmtApAll\" class=\"on\">所有人</button>", "ja": "<button type=\"button\" id=\"fxmtApAll\" class=\"on\">全員</button>", "hi": "<button type=\"button\" id=\"fxmtApAll\" class=\"on\">सभी</button>"},
-  "<button type=\"button\" id=\"fxmtApSome\">مستخدمين محددين</button></div>": {"en": "<button type=\"button\" id=\"fxmtApSome\">Selected users</button></div>", "fr": "<button type=\"button\" id=\"fxmtApSome\">Utilisateurs spécifiques</button></div>", "es": "<button type=\"button\" id=\"fxmtApSome\">Usuarios específicos</button></div>", "de": "<button type=\"button\" id=\"fxmtApSome\">Ausgewählte Nutzer</button></div>", "tr": "<button type=\"button\" id=\"fxmtApSome\">Belirli kullanıcılar</button></div>", "pt": "<button type=\"button\" id=\"fxmtApSome\">Usuários específicos</button></div>", "ru": "<button type=\"button\" id=\"fxmtApSome\">Выбранным пользователям</button></div>", "zh": "<button type=\"button\" id=\"fxmtApSome\">指定用户</button></div>", "ja": "<button type=\"button\" id=\"fxmtApSome\">特定のユーザー</button></div>", "hi": "<button type=\"button\" id=\"fxmtApSome\">चुने हुए उपयोगकर्ता</button></div>"},
-  "<div id=\"fxmtApUsersWrap\" style=\"display:none\"><label>المستخدمون المحددون</label>": {"en": "<div id=\"fxmtApUsersWrap\" style=\"display:none\"><label>Selected users</label>", "fr": "<div id=\"fxmtApUsersWrap\" style=\"display:none\"><label>Utilisateurs spécifiques</label>", "es": "<div id=\"fxmtApUsersWrap\" style=\"display:none\"><label>Usuarios específicos</label>", "de": "<div id=\"fxmtApUsersWrap\" style=\"display:none\"><label>Ausgewählte Nutzer</label>", "tr": "<div id=\"fxmtApUsersWrap\" style=\"display:none\"><label>Belirli kullanıcılar</label>", "pt": "<div id=\"fxmtApUsersWrap\" style=\"display:none\"><label>Usuários específicos</label>", "ru": "<div id=\"fxmtApUsersWrap\" style=\"display:none\"><label>Выбранные пользователи</label>", "zh": "<div id=\"fxmtApUsersWrap\" style=\"display:none\"><label>指定用户</label>", "ja": "<div id=\"fxmtApUsersWrap\" style=\"display:none\"><label>指定ユーザー</label>", "hi": "<div id=\"fxmtApUsersWrap\" style=\"display:none\"><label>चुने हुए उपयोगकर्ता</label>"},
-  "<input id=\"fxmtApUsers\" placeholder=\"اكتب اسم المستخدم هنا\">": {"en": "<input id=\"fxmtApUsers\" placeholder=\"Write the username here\">", "fr": "<input id=\"fxmtApUsers\" placeholder=\"Écrivez le nom d'utilisateur ici\">", "es": "<input id=\"fxmtApUsers\" placeholder=\"Escribe el nombre de usuario aquí\">", "de": "<input id=\"fxmtApUsers\" placeholder=\"Benutzernamen hier eingeben\">", "tr": "<input id=\"fxmtApUsers\" placeholder=\"Kullanıcı adını buraya yazın\">", "pt": "<input id=\"fxmtApUsers\" placeholder=\"Escreva o nome de usuário aqui\">", "ru": "<input id=\"fxmtApUsers\" placeholder=\"Напишите имя пользователя здесь\">", "zh": "<input id=\"fxmtApUsers\" placeholder=\"在此输入用户名\">", "ja": "<input id=\"fxmtApUsers\" placeholder=\"ユーザー名をここに入力\">", "hi": "<input id=\"fxmtApUsers\" placeholder=\"यहाँ यूज़रनेम लिखें\">"},
   "<div class=\"hint\">اكتب اسم المستخدم، ولأكثر من واحد افصل بينهم بفاصلة. مثال: ahmad, sara</div></div>": {"en": "<div class=\"hint\">Write the username; for more than one, separate them with a comma. Example: ahmad, sara</div></div>", "fr": "<div class=\"hint\">Écrivez le nom d'utilisateur ; pour plusieurs, séparez-les par une virgule. Exemple : ahmad, sara</div></div>", "es": "<div class=\"hint\">Escribe el nombre de usuario; para más de uno, sepáralos con una coma. Ejemplo: ahmad, sara</div></div>", "de": "<div class=\"hint\">Geben Sie den Benutzernamen ein; trennen Sie mehrere durch Kommas. Beispiel: ahmad, sara</div></div>", "tr": "<div class=\"hint\">Kullanıcı adını yazın, birden fazla için virgülle ayırın. Örnek: ahmad, sara</div></div>", "pt": "<div class=\"hint\">Escreva o nome de usuário e, para mais de um, separe-os por vírgula. Exemplo: ahmad, sara</div></div>", "ru": "<div class=\"hint\">Напишите имя пользователя, а если их несколько — разделите запятыми. Пример: ahmad, sara</div></div>", "zh": "<div class=\"hint\">输入用户名；如有多个，请用逗号分隔。例如：ahmad, sara</div></div>", "ja": "<div class=\"hint\">ユーザー名を入力してください。複数人の場合はカンマで区切ってください。例：ahmad, sara</div></div>", "hi": "<div class=\"hint\">यूज़रनेम लिखें, और एक से अधिक के लिए उन्हें अल्पविराम से अलग करें। उदाहरण: ahmad, sara</div></div>"},
-  "<label>كلمة سر الإدارة</label><input id=\"fxmtApSecret\" type=\"password\" placeholder=\"PUSH_ADMIN_SECRET\">": {"en": "<label>Admin password</label><input id=\"fxmtApSecret\" type=\"password\" placeholder=\"PUSH_ADMIN_SECRET\">", "fr": "<label>Mot de passe administrateur</label><input id=\"fxmtApSecret\" type=\"password\" placeholder=\"PUSH_ADMIN_SECRET\">", "es": "<label>Contraseña de administración</label><input id=\"fxmtApSecret\" type=\"password\" placeholder=\"PUSH_ADMIN_SECRET\">", "de": "<label>Admin-Passwort</label><input id=\"fxmtApSecret\" type=\"password\" placeholder=\"PUSH_ADMIN_SECRET\">", "tr": "<label>Yönetim şifresi</label><input id=\"fxmtApSecret\" type=\"password\" placeholder=\"PUSH_ADMIN_SECRET\">", "pt": "<label>Senha de administração</label><input id=\"fxmtApSecret\" type=\"password\" placeholder=\"PUSH_ADMIN_SECRET\">", "ru": "<label>Пароль администратора</label><input id=\"fxmtApSecret\" type=\"password\" placeholder=\"PUSH_ADMIN_SECRET\">", "zh": "<label>管理员密码</label><input id=\"fxmtApSecret\" type=\"password\" placeholder=\"PUSH_ADMIN_SECRET\">", "ja": "<label>管理者パスワード</label><input id=\"fxmtApSecret\" type=\"password\" placeholder=\"PUSH_ADMIN_SECRET\">", "hi": "<label>प्रशासन पासवर्ड</label><input id=\"fxmtApSecret\" type=\"password\" placeholder=\"PUSH_ADMIN_SECRET\">"},
-  "<button type=\"button\" class=\"send\" id=\"fxmtApSend\">إرسال الآن</button>": {"en": "<button type=\"button\" class=\"send\" id=\"fxmtApSend\">Send now</button>", "fr": "<button type=\"button\" class=\"send\" id=\"fxmtApSend\">Envoyer maintenant</button>", "es": "<button type=\"button\" class=\"send\" id=\"fxmtApSend\">Enviar ahora</button>", "de": "<button type=\"button\" class=\"send\" id=\"fxmtApSend\">Jetzt senden</button>", "tr": "<button type=\"button\" class=\"send\" id=\"fxmtApSend\">Şimdi gönder</button>", "pt": "<button type=\"button\" class=\"send\" id=\"fxmtApSend\">Enviar agora</button>", "ru": "<button type=\"button\" class=\"send\" id=\"fxmtApSend\">Отправить сейчас</button>", "zh": "<button type=\"button\" class=\"send\" id=\"fxmtApSend\">立即发送</button>", "ja": "<button type=\"button\" class=\"send\" id=\"fxmtApSend\">今すぐ送信</button>", "hi": "<button type=\"button\" class=\"send\" id=\"fxmtApSend\">अभी भेजें</button>"},
-  "<button type=\"button\" class=\"cancel\" id=\"fxmtApCancel\">إلغاء</button></div>": {"en": "<button type=\"button\" class=\"cancel\" id=\"fxmtApCancel\">Cancel</button></div>", "fr": "<button type=\"button\" class=\"cancel\" id=\"fxmtApCancel\">Annuler</button></div>", "es": "<button type=\"button\" class=\"cancel\" id=\"fxmtApCancel\">Cancelar</button></div>", "de": "<button type=\"button\" class=\"cancel\" id=\"fxmtApCancel\">Abbrechen</button></div>", "tr": "<button type=\"button\" class=\"cancel\" id=\"fxmtApCancel\">İptal</button></div>", "pt": "<button type=\"button\" class=\"cancel\" id=\"fxmtApCancel\">Cancelar</button></div>", "ru": "<button type=\"button\" class=\"cancel\" id=\"fxmtApCancel\">Отмена</button></div>", "zh": "<button type=\"button\" class=\"cancel\" id=\"fxmtApCancel\">取消</button></div>", "ja": "<button type=\"button\" class=\"cancel\" id=\"fxmtApCancel\">キャンセル</button></div>", "hi": "<button type=\"button\" class=\"cancel\" id=\"fxmtApCancel\">रद्द करें</button></div>"},
   "اكتب نص الإشعار أولاً": {"en": "Write the notification text first", "fr": "Écrivez d'abord le texte de la notification", "es": "Escribe primero el texto de la notificación", "de": "Geben Sie zuerst den Benachrichtigungstext ein", "tr": "Önce bildirim metnini yazın", "pt": "Escreva primeiro o texto da notificação", "ru": "Сначала напишите текст уведомления", "zh": "请先输入通知内容", "ja": "まず通知本文を入力してください", "hi": "पहले सूचना का पाठ लिखें"},
-  "أدخل كلمة سر الإدارة": {"en": "Enter the admin password", "fr": "Saisissez le mot de passe administrateur", "es": "Introduce la contraseña de administración", "de": "Geben Sie das Admin-Passwort ein", "tr": "Yönetim şifresini girin", "pt": "Insira a senha de administração", "ru": "Введите пароль администратора", "zh": "请输入管理员密码", "ja": "管理者パスワードを入力してください", "hi": "प्रशासन पासवर्ड दर्ज करें"},
   "اكتب أسماء المستخدمين": {"en": "Write the usernames", "fr": "Écrivez les noms d'utilisateur", "es": "Escribe los nombres de usuario", "de": "Geben Sie die Benutzernamen ein", "tr": "Kullanıcı adlarını yazın", "pt": "Escreva os nomes de usuário", "ru": "Напишите имена пользователей", "zh": "请输入用户名", "ja": "ユーザー名を入力してください", "hi": "यूज़रनेम लिखें"},
   "جارٍ الإرسال، قد يستغرق حتى دقيقة...": {"en": "Sending, may take up to a minute...", "fr": "Envoi en cours, cela peut prendre jusqu'à une minute...", "es": "Enviando; puede tardar hasta un minuto...", "de": "Wird gesendet, kann bis zu einer Minute dauern...", "tr": "Gönderiliyor, bir dakikaya kadar sürebilir...", "pt": "Enviando, pode levar até um minuto...", "ru": "Отправка, это может занять до минуты...", "zh": "正在发送，可能需要长达一分钟...", "ja": "送信中です。最大1分ほどかかる場合があります...", "hi": "भेजा जा रहा है, इसमें एक मिनट तक लग सकता है..."},
   "تم إرسال الإشعار إلى ": {"en": "Notification sent to ", "fr": "Notification envoyée à ", "es": "Notificación enviada a ", "de": "Benachrichtigung gesendet an ", "tr": "Bildirim gönderildi: ", "pt": "Notificação enviada para ", "ru": "Уведомление отправлено на ", "zh": "通知已发送至 ", "ja": "通知を ", "hi": "सूचना भेज दी गई "},
   " جهاز ✅": {"en": " device(s) ✅", "fr": " appareil(s) ✅", "es": " dispositivo(s) ✅", "de": " Gerät ✅", "tr": " cihaz ✅", "pt": " dispositivo(s) ✅", "ru": " устр. ✅", "zh": " 台设备 ✅", "ja": " 台の端末に送信しました ✅", "hi": " डिवाइस ✅"},
-  "كلمة سر الإدارة غير صحيحة": {"en": "Incorrect admin password", "fr": "Mot de passe administrateur incorrect", "es": "La contraseña de administración es incorrecta", "de": "Admin-Passwort ist falsch", "tr": "Yönetim şifresi yanlış", "pt": "Senha de administração incorreta", "ru": "Неверный пароль администратора", "zh": "管理员密码不正确", "ja": "管理者パスワードが正しくありません", "hi": "प्रशासन पासवर्ड गलत है"},
   "إرسال الآن": {"en": "Send now", "fr": "Envoyer maintenant", "es": "Enviar ahora", "de": "Jetzt senden", "tr": "Şimdi gönder", "pt": "Enviar agora", "ru": "Отправить сейчас", "zh": "立即发送", "ja": "今すぐ送信", "hi": "अभी भेजें"},
   "فشل الإرسال، حاول مرة أخرى": {"en": "Sending failed, try again", "fr": "Échec de l'envoi, réessayez", "es": "Error al enviar; inténtalo de nuevo", "de": "Senden fehlgeschlagen, versuchen Sie es erneut", "tr": "Gönderim başarısız, tekrar deneyin", "pt": "Falha no envio, tente novamente", "ru": "Не удалось отправить, попробуйте ещё раз", "zh": "发送失败，请重试", "ja": "送信に失敗しました。もう一度お試しください", "hi": "भेजना विफल हुआ, फिर कोशिश करें"},
   "تعذر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى": {"en": "Could not connect to the server. Check your internet and try again", "fr": "Impossible de se connecter au serveur ; vérifiez Internet et réessayez", "es": "No se pudo conectar con el servidor. Comprueba tu conexión a internet e inténtalo de nuevo", "de": "Verbindung zum Server nicht möglich. Prüfen Sie das Internet und versuchen Sie es erneut", "tr": "Sunucuya bağlanılamadı, interneti kontrol edip tekrar deneyin", "pt": "Não foi possível conectar ao servidor. Verifique a internet e tente novamente", "ru": "Не удалось подключиться к серверу. Проверьте интернет и попробуйте ещё раз", "zh": "无法连接服务器，请检查网络后重试", "ja": "サーバーに接続できませんでした。インターネット接続を確認して、もう一度お試しください", "hi": "सर्वर से कनेक्ट नहीं हो सका, इंटरनेट जाँचकर फिर कोशिश करें"},
-  "<span class=\"account-menu-copy\"><strong>إرسال إشعار</strong>": {"en": "<span class=\"account-menu-copy\"><strong>Send notification</strong>", "fr": "<span class=\"account-menu-copy\"><strong>Envoyer une notification</strong>", "es": "<span class=\"account-menu-copy\"><strong>Enviar notificación</strong>", "de": "<span class=\"account-menu-copy\"><strong>Benachrichtigung senden</strong>", "tr": "<span class=\"account-menu-copy\"><strong>Bildirim gönder</strong>", "pt": "<span class=\"account-menu-copy\"><strong>Enviar notificação</strong>", "ru": "<span class=\"account-menu-copy\"><strong>Отправить уведомление</strong>", "zh": "<span class=\"account-menu-copy\"><strong>发送通知</strong>", "ja": "<span class=\"account-menu-copy\"><strong>通知を送信</strong>", "hi": "<span class=\"account-menu-copy\"><strong>सूचना भेजें</strong>"},
-  "<small>للمستخدمين المحددين أو للكل</small></span>": {"en": "<small>To selected users or everyone</small></span>", "fr": "<small>Aux utilisateurs spécifiques ou à tous</small></span>", "es": "<small>A usuarios específicos o a todos</small></span>", "de": "<small>An ausgewählte Nutzer oder an alle</small></span>", "tr": "<small>Belirli kullanıcılara veya herkese</small></span>", "pt": "<small>Para usuários específicos ou para todos</small></span>", "ru": "<small>Выбранным пользователям или всем</small></span>", "zh": "<small>发送给指定用户或所有人</small></span>", "ja": "<small>特定のユーザーまたは全員へ</small></span>", "hi": "<small>चुने हुए उपयोगकर्ताओं या सभी को</small></span>"},
   "٩+": {"en": "٩+", "fr": "٩+", "es": "٩+", "de": "٩+", "tr": "٩+", "pt": "٩+", "ru": "٩+", "zh": "٩+", "ja": "٩+", "hi": "٩+"},
   "٠١٢٣٤٥٦٧٨٩": {"en": "٠١٢٣٤٥٦٧٨٩", "fr": "٠١٢٣٤٥٦٧٨٩", "es": "٠١٢٣٤٥٦٧٨٩", "de": "٠١٢٣٤٥٦٧٨٩", "tr": "٠١٢٣٤٥٦٧٨٩", "pt": "٠١٢٣٤٥٦٧٨٩", "ru": "٠١٢٣٤٥٦٧٨٩", "zh": "٠١٢٣٤٥٦٧٨٩", "ja": "٠١٢٣٤٥٦٧٨٩", "hi": "٠١٢٣٤٥٦٧٨٩"},
   "إيداع": {"en": "Deposit", "fr": "Dépôt", "es": "Depósito", "de": "Einzahlung", "tr": "Yatırma", "pt": "Depósito", "ru": "Пополнение", "zh": "充值", "ja": "入金", "hi": "जमा"},
@@ -2594,12 +2458,11 @@ const fxmtI18n =
   var LANGS = ['en', 'fr', 'es', 'de', 'tr', 'pt', 'ru', 'zh', 'ja', 'hi'];
   var SUPPORTED = ['ar'].concat(LANGS);
   var D = {};       // Arabic text segment -> { lang: translation }
-  var ALT_ALL = {}; // «الكل» inside #fxmtApAll = "Everyone", not filter "All"
   function hasAr(s) { return /[\u0600-\u06FF]/.test(s); }
   // Extract the translatable segments of one string literal in document
   // order: text nodes plus placeholder / aria-label / title attribute
   // values. HTML literals (44 of the 118, e.g. the مركز الإشعارات and
-  // إرسال إشعار rows) therefore contribute their inner text instead of
+  // account rows) therefore contribute their inner text instead of
   // being missed whole, which is why they stayed Arabic in English mode.
   function segs(str) {
     var t = document.createElement('template');
@@ -2630,11 +2493,10 @@ const fxmtI18n =
     if (!k || !v || !hasAr(k)) return;
     if (alt) { ALT_ALL[L] = v; return; }
     if (!D[k]) D[k] = {};
-    D[k][L] = v; // last wins: plain «الكل» (filter "All") over the admin row
+    D[k][L] = v; // last wins: plain «الكل» (filter "All") over other rows
   }
   Object.keys(S).forEach(function (ar) {
     var entry = S[ar];
-    var alt = ar.indexOf('id="fxmtApAll"') > -1;
     if (ar.charAt(0) === '[') {
       // Selector literal, not UI text: only its aria-label values
       // («إغلاق») are translatable segments.
@@ -2676,7 +2538,6 @@ const fxmtI18n =
     if (!m) return orig;
     var core = m[2];
     if (!core || !hasAr(core)) return orig;
-    if (ctxId === 'fxmtApAll' && core === 'الكل' && ALT_ALL[L]) {
       return m[1] + ALT_ALL[L] + m[3];
     }
     if (D[core] && D[core][L]) return m[1] + D[core][L] + m[3];
