@@ -2444,7 +2444,6 @@ const fxmtI18n =
   function addSeg(a, t, L, alt) {
     var k = a.trim(), v = t.trim();
     if (!k || !v || !hasAr(k)) return;
-    if (alt) { ALT_ALL[L] = v; return; }
     if (!D[k]) D[k] = {};
     D[k][L] = v; // last wins: plain «الكل» (filter "All") over other rows
   }
@@ -2466,7 +2465,7 @@ const fxmtI18n =
     LANGS.forEach(function (L) {
       var tSegs = segs(entry[L] || '');
       if (tSegs.length !== aSegs.length) return; // misaligned: skip, never guess
-      aSegs.forEach(function (a, i) { addSeg(a, tSegs[i], L, alt); });
+      aSegs.forEach(function (a, i) { addSeg(a, tSegs[i], L, false); });
     });
   });
   var KEYS = Object.keys(D).sort(function (a, b) { return b.length - a.length; });
@@ -2491,11 +2490,9 @@ const fxmtI18n =
     if (!m) return orig;
     var core = m[2];
     if (!core || !hasAr(core)) return orig;
-      return m[1] + ALT_ALL[L] + m[3];
-    }
     if (D[core] && D[core][L]) return m[1] + D[core][L] + m[3];
     // Runtime-concatenated fragments, e.g. «أحدث إصدار مثبت (2.4.48)»,
-    // «تم إرسال الإشعار إلى 3 جهاز ✅», «فتح قسم الرئيسية» (aria-label).
+    // «فتح قسم الرئيسية» (aria-label).
     // Only when the value starts with a known segment, and only replace
     // segments bounded by non-Arabic characters, so ordinary Arabic
     // content (notification bodies etc.) is never mangled word by word.
