@@ -1,26 +1,34 @@
-import pathlib,hashlib,subprocess,os,json,sys
-from datetime import datetime,timezone
-s=pathlib.Path('index.html').read_text(encoding='utf-8')
-assert hashlib.sha256(s.encode()).hexdigest()=='4cb8d62838622c52a0fdd3c2f73861e583ade30c9db08b3ba24bd13adb51f3ec', 'index base mismatch'
-pathlib.Path('/tmp/_logout_index.html').write_text(s,encoding='utf-8')
-sys.argv=['patch.py','/tmp/_logout_index.html']
-exec('import pathlib,sys\np=pathlib.Path(sys.argv[1]);s=p.read_text(encoding=\'utf-8\');orig=s\ndef rep(old,new,n=1):\n global s\n assert old in s,old[:160]\n s=s.replace(old,new,n)\ntrans=[(\'You have been logged out successfully\',\'Signing out…\'),(\'تم تسجيل الخروج بنجاح\',\'جارٍ تسجيل الخروج\'),(\'Vous avez été déconnecté avec succès\',\'Déconnexion…\'),(\'Cerraste sesión correctamente\',\'Cerrando sesión…\'),(\'Sie wurden erfolgreich abgemeldet\',\'Abmeldung…\'),(\'Başarıyla çıkış yaptınız\',\'Çıkış yapılıyor…\'),(\'Você saiu com sucesso\',\'A terminar sessão…\'),(\'Вы успешно вышли из аккаунта\',\'Выход…\'),(\'您已成功退出登录\',\'正在退出…\'),(\'ログアウトしました\',\'ログアウト中…\'),(\'आप सफलतापूर्वक लॉग आउट हो गए हैं\',\'लॉग आउट हो रहा है…\')]\nfor done,loading in trans:\n old=f\'logoutSuccess: "{done}",\'\n assert s.count(old)==1,(done,s.count(old))\n rep(old,old+f\'\\n          logoutLoading: "{loading}",\')\nhelper=r\'\'\'\n      function fxShowLogoutLoading() {\n        let el = document.getElementById("fxmt-logout-loading");\n        if (!el) {\n          const style = document.createElement("style");\n          style.id = "fxmt-logout-loading-style";\n          style.textContent = "#fxmt-logout-loading{position:fixed;inset:0;z-index:2147483645;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#11091e;color:#f5f3ff;font-size:13px;font-weight:600}#fxmt-logout-loading .fxmt-logout-dots{display:flex;gap:7px}#fxmt-logout-loading .fxmt-logout-dots span{width:6px;height:6px;border-radius:50%;background:#d946ef;animation:fxmt-dot 1.1s ease-in-out infinite}#fxmt-logout-loading .fxmt-logout-dots span:nth-child(2){animation-delay:.18s;background:#c084fc}#fxmt-logout-loading .fxmt-logout-dots span:nth-child(3){animation-delay:.36s;background:#e9d5ff}html[data-assets-theme=\\"light\\"] #fxmt-logout-loading{background:#fff;color:#111827}html[data-assets-theme=\\"light\\"] #fxmt-logout-loading .fxmt-logout-dots span{background:#0147ff}html[data-assets-theme=\\"light\\"] #fxmt-logout-loading .fxmt-logout-dots span:nth-child(2){background:#3b82f6}html[data-assets-theme=\\"light\\"] #fxmt-logout-loading .fxmt-logout-dots span:nth-child(3){background:#93c5fd}";\n          document.head.appendChild(style);\n          el = document.createElement("div");\n          el.id = "fxmt-logout-loading";\n          el.setAttribute("role", "status");\n          el.setAttribute("aria-live", "polite");\n          el.innerHTML = \'<div class="fxmt-logout-dots" aria-hidden="true"><span></span><span></span><span></span></div><div class="fxmt-logout-text"></div>\';\n          document.body.appendChild(el);\n        }\n        el.querySelector(".fxmt-logout-text").textContent = t("logoutLoading");\n        el.hidden = false;\n      }\n      function fxHideLogoutLoading() {\n        const el = document.getElementById("fxmt-logout-loading");\n        if (el) el.hidden = true;\n      }\n\n\'\'\'\nrep(\'      document.querySelectorAll("[data-account-action]").forEach((button) => {\',helper+\'      document.querySelectorAll("[data-account-action]").forEach((button) => {\')\nrep(\'\'\'            button.dataset.fxmtLogoutBusy = "1";\n            closeAccountDrawer();\'\'\',\'\'\'            button.dataset.fxmtLogoutBusy = "1";\n            fxShowLogoutLoading();\n            closeAccountDrawer();\'\'\')\nrep(\'\'\'            delete button.dataset.fxmtLogoutBusy;\n            return;\'\'\',\'\'\'            fxHideLogoutLoading();\n            delete button.dataset.fxmtLogoutBusy;\n            return;\'\'\')\nassert s!=orig and s.count(\'logoutLoading:\')==11 and \'fxShowLogoutLoading();\' in s\np.write_text(s,encoding=\'utf-8\');print(len(s.encode()))\n')
-s=pathlib.Path('/tmp/_logout_index.html').read_text(encoding='utf-8')
-assert hashlib.sha256(s.encode()).hexdigest()=='dbeddd41cd030724aa20e33498649702f72e0c5ac604ba4c57a076f86becdaa8', 'patched mismatch'
-pathlib.Path('index.html').write_text(s,encoding='utf-8')
-ORIGINAL_BUMP='import json\nimport os\nimport re\nfrom datetime import datetime, timezone\nfrom pathlib import Path\n\n\nversion_path = Path("platform-version.json")\ndata = json.loads(version_path.read_text(encoding="utf-8"))\n\ncurrent = str(data.get("version", ""))\nmatch = re.fullmatch(r"(\\d+)\\.(\\d+)\\.(\\d+)", current)\nif not match:\n    raise SystemExit(f"Invalid platform version: {current!r}")\n\nif data.get("initialized"):\n    major, minor, patch = (int(part) for part in match.groups())\n    data["version"] = f"{major}.{minor}.{patch + 1}"\nelse:\n    # Keep the initial release at 1.0.0 when version tracking is first enabled.\n    data["initialized"] = True\n\ntimestamp = os.environ.get("SOURCE_TIMESTAMP", "")\ntry:\n    updated_at = datetime.fromisoformat(timestamp.replace("Z", "+00:00")).astimezone(timezone.utc)\nexcept ValueError:\n    updated_at = datetime.now(timezone.utc)\n\ndata["updatedAt"] = updated_at.strftime("%Y-%m-%d")\ndata["sourceCommit"] = os.environ.get("SOURCE_SHA", "")\nversion_path.write_text(\n    json.dumps(data, ensure_ascii=False, indent=2) + "\\n",\n    encoding="utf-8",\n)\n'
-version_path=pathlib.Path('platform-version.json')
-data=json.loads(version_path.read_text(encoding='utf-8'))
-major,minor,patch_v=(int(x) for x in data['version'].split('.'))
-data['version']=f"{major}.{minor}.{patch_v+1}"
-data['updatedAt']=datetime.now(timezone.utc).strftime('%Y-%m-%d')
-data['sourceCommit']=os.environ.get('SOURCE_SHA','')
-version_path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-print('platform version',data['version'])
-pathlib.Path('.github/scripts/bump_platform_version.py').write_text(ORIGINAL_BUMP,encoding='utf-8')
-subprocess.check_call(['git','config','user.name','github-actions[bot]'])
-subprocess.check_call(['git','config','user.email','41898282+github-actions[bot]@users.noreply.github.com'])
-subprocess.check_call(['git','add','index.html','platform-version.json','.github/scripts/bump_platform_version.py'])
-subprocess.check_call(['git','commit','-m','Logout: small dots loading, no home flash [skip ci]'])
-subprocess.check_call(['git','push','origin','HEAD:main'])
-print('pushed')
+import json
+import os
+import re
+from datetime import datetime, timezone
+from pathlib import Path
+
+
+version_path = Path("platform-version.json")
+data = json.loads(version_path.read_text(encoding="utf-8"))
+
+current = str(data.get("version", ""))
+match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", current)
+if not match:
+    raise SystemExit(f"Invalid platform version: {current!r}")
+
+if data.get("initialized"):
+    major, minor, patch = (int(part) for part in match.groups())
+    data["version"] = f"{major}.{minor}.{patch + 1}"
+else:
+    # Keep the initial release at 1.0.0 when version tracking is first enabled.
+    data["initialized"] = True
+
+timestamp = os.environ.get("SOURCE_TIMESTAMP", "")
+try:
+    updated_at = datetime.fromisoformat(timestamp.replace("Z", "+00:00")).astimezone(timezone.utc)
+except ValueError:
+    updated_at = datetime.now(timezone.utc)
+
+data["updatedAt"] = updated_at.strftime("%Y-%m-%d")
+data["sourceCommit"] = os.environ.get("SOURCE_SHA", "")
+version_path.write_text(
+    json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+    encoding="utf-8",
+)
