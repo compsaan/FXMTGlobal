@@ -73,7 +73,7 @@ const startup = `
   #fxmt-startup.dark .fxmt-startup-dots span:nth-child(3){background:#e9d5ff}
   @keyframes fxmt-startup-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
   @keyframes fxmt-dot{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.15)}}
-</style><style>#fxmtPushToggle[aria-pressed="true"] .assets-theme-switch{background:#0147ff!important}#fxmtPushToggle[aria-pressed="true"] .assets-theme-switch span{transform:translateX(-20px);background:#fff!important}#fxmtPushToggle[aria-pressed="false"] .assets-theme-switch{background:#cbd5e1!important}#fxmtPushToggle[aria-pressed="false"] .assets-theme-switch span{transform:none;background:#fff!important}html:not([data-assets-theme="light"]) #fxmtPushToggle[aria-pressed="false"] .assets-theme-switch{background:#4a3a5e!important}</style>
+</style>
 <script id="fxmt-startup-hide">
   (function(){
     var el = document.getElementById('fxmt-startup');
@@ -1464,50 +1464,6 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     if (list) { if (row.parentNode !== list) list.appendChild(row); return true; }
     return false;
   }
-  // Settings toggle row, cloned next to the «تحميل التطبيق» row.
-  function addSettingsRow(){
-    var existing = document.getElementById('fxmtPushToggle');
-    if (existing) {
-      insertAccountRow(existing, document.getElementById('fxmtCenterRow') || accountAnchor());
-      return;
-    }
-    var anchor = document.getElementById('fxmtCenterRow') || accountAnchor();
-    if (!anchor && !accountMenuList()) return;
-    var row = document.createElement('button');
-    row.className = 'account-menu-item'; row.type = 'button'; row.id = 'fxmtPushToggle';
-    row.setAttribute('aria-pressed', enabled() ? 'true' : 'false');
-    row.innerHTML = '<span class="account-menu-icon"><svg class="account-menu-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg></span>' +
-      '<span class="account-menu-copy"><strong>الإشعارات</strong>' +
-      '<small id="fxmtPushState">' + (enabled() ? 'جارٍ التحقق…' : 'متوقفة') + '</small></span>' +
-      '<span class="assets-theme-switch" aria-hidden="true"><span></span></span>';
-    if (!insertAccountRow(row, anchor)) return;
-    if (enabled() && Push.checkPermissions) {
-      Push.checkPermissions().then(function(res){
-        var el = document.getElementById('fxmtPushState');
-        if (!el) return;
-        el.textContent = res && res.receive === 'granted' ? 'مفعّلة'
-          : 'غير مسموحة — فعّلها من إعدادات الهاتف';
-      }).catch(function(){});
-    }
-    row.onclick = function(){
-      var stateEl = document.getElementById('fxmtPushState');
-      if (enabled()) {
-        lsSet(ENABLED_KEY, '0');
-        row.setAttribute('aria-pressed', 'false');
-        if (stateEl) stateEl.textContent = 'متوقفة';
-        sendToken(lsGet(TOKEN_KEY), 'unregisterPushToken');
-        toast('تم إيقاف الإشعارات');
-      } else {
-        lsSet(ENABLED_KEY, '1');
-        row.setAttribute('aria-pressed', 'true');
-        if (stateEl) stateEl.textContent = 'مفعّلة';
-        Push.requestPermissions().then(function(res){
-          if (res && res.receive === 'granted') { register(); toast('تم تفعيل الإشعارات'); }
-          else toast('اسمح بالإشعارات من إعدادات الهاتف');
-        }).catch(function(){});
-      }
-    };
-  }
   // ---- Bell sync: server notifications inside #notificationList ----
   // The platform bell only renders local events (login/setting/...)
   // plus wallet activity, so generic push title/body cannot fit it.
@@ -2031,9 +1987,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     if (ensuringRows) return;
     ensuringRows = true;
     try {
-      // Order after «تحميل التطبيق»: center (fallback only), toggle.
       try { addCenterRow(); } catch (e) {}
-      try { addSettingsRow(); } catch (e) {}
     } finally { ensuringRows = false; }
   }
   function boot(){
@@ -2047,8 +2001,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
       var rowTimer = null;
       new MutationObserver(function(){
         if (ensuringRows) return;
-        if ((bellIsUnified() || document.getElementById('fxmtCenterRow')) &&
-            document.getElementById('fxmtPushToggle')) return;
+        if (bellIsUnified() || document.getElementById('fxmtCenterRow')) return;
         clearTimeout(rowTimer);
         rowTimer = setTimeout(ensureAccountRows, 60);
       }).observe(document.body, { childList: true, subtree: true });
