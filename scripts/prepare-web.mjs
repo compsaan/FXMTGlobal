@@ -49,6 +49,16 @@ let html = await readFile(indexPath, "utf8");
 const appVersion = JSON.parse(
   await readFile(join(root, "package.json"), "utf8"),
 ).version;
+// Displayed version inside the app = installed build only. Remove the
+// platform loader that fetched the latest downloadable version (it made
+// the label rise before installing) and pin the label statically.
+html = html.replace(/<script id="fxmt-platform-build-version-loader">[\s\S]*?<\/script>/, "");
+html = html.replace(
+  /(<bdi id="platformBuildVersionValue" dir="ltr">)[^<]*(<\/bdi>)/,
+  "$1v" + appVersion + "$2");
+if (html.includes('id="fxmt-platform-build-version-loader"')) {
+  throw new Error("version loader still present in app copy");
+}
 const startupIcon = "data:image/png;base64," +
   (await readFile(join(root, "fxmt-192.png"))).toString("base64");
 const startup = `
@@ -818,7 +828,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     return new Promise(function(resolve){
       var infos = [], pending = sources.length, settled = false;
       var graceTimer = null;
-      var capTimer = setTimeout(finish, 7000);
+      var capTimer = setTimeout(finish, 20000);
       function finish(){
         if (settled) return;
         settled = true;
@@ -829,12 +839,17 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
         var j = valid[valid.length - 1] || null;
         if (j) { latestInfo = j; }
         if (j && newer(j.version, CURRENT)) show(j.version, j);
-        else if (manual) toast(j ? updT('latest') + CURRENT + ')' : updT('checkErr'));
+        else {
+          if (manual) toast(j ? updT('latest') + CURRENT + ')' : updT('checkErr'));
+          // Stale mirror or slow/blocked sources must not hide a forced
+          // update until reopen: retry shortly while foreground.
+          setTimeout(runUpdateCheck, 30000);
+        }
         resolve(j);
       }
       sources.forEach(function(u){
         var ctrl = ('AbortController' in window) ? new AbortController() : null;
-        var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 7000) : null;
+        var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 20000) : null;
         var opts = { cache: 'no-store' };
         if (ctrl) opts.signal = ctrl.signal;
         fetch(u + '?t=' + Date.now(), opts)
@@ -846,7 +861,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
             infos.push(j);
             pending--;
             if (validInfo(j) && newer(j.version, CURRENT) && !graceTimer) {
-              graceTimer = setTimeout(finish, 2500);
+              graceTimer = setTimeout(finish, 4000);
             }
             if (pending === 0) finish();
           });
@@ -2701,6 +2716,9 @@ html = injectFxmtNativeGoogleBridge(html);
   if (!html.includes("function checkUpdate(manual)")) throw new Error("Updater gate: checkUpdate missing from platform.html");
   if (!html.includes("fgUpdateCheckBusy")) throw new Error("Updater gate: foreground update recheck missing from platform.html");
   if (!html.includes("setInterval(runUpdateCheck, 60000)")) throw new Error("Updater gate: periodic update recheck missing from platform.html");
+  if (html.includes('id="fxmt-platform-build-version-loader"')) throw new Error("Updater gate: remote version loader present in platform.html");
+  if (!html.includes('id="platformBuildVersionValue" dir="ltr">v' + appVersion + '<')) throw new Error("Updater gate: displayed version is not pinned to installed build");
+  if (!html.includes("setTimeout(runUpdateCheck, 30000)")) throw new Error("Updater gate: stale-source update retry missing");
   if (html.includes("versionedApkUrl")) throw new Error("Updater gate: undefined versionedApkUrl present in platform.html");
   // Tap simulation (v2.5.6): extract the real updater functions from the
   // FINAL html, run startDownload with mock plugins, and assert the
