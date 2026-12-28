@@ -821,7 +821,18 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     // (update now only), and offline or all sources failing simply
     // opens normally with no card.
     var bust = '?t=' + Date.now();
+    var bustAmp = '&t=' + Date.now();
+    // Structural fix (v2.5.27): primary source is our own platform
+    // server (Apps Script), which the phone already reaches for the
+    // platform itself, so the forced card no longer depends on
+    // GitHub/jsDelivr reachability or a lagging mirror branch cache.
+    // Extra fast mirrors (statically.io, fastly/gcore jsDelivr hosts)
+    // sit beside Pages/raw/cdn; highest valid version still wins.
     var sources = finalApp ? [
+      'https://script.google.com/macros/s/AKfycbwghouvy96CpKDUxUNIlDSYFFOacteOSxblynfEBnx-phH3aUu8pc2oKAtKBd0dIjseig/exec?action=appUpdateInfo' + bustAmp,
+      'https://cdn.statically.io/gh/compsaan/FXMTGlobal/main/app-download.json' + bust,
+      'https://fastly.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json' + bust,
+      'https://gcore.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json' + bust,
       'https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json' + bust,
       'https://compsaan.github.io/FXMTGlobal/app-download.json' + bust,
       'https://raw.githubusercontent.com/compsaan/FXMTGlobal/main/app-download.json' + bust
@@ -2729,7 +2740,10 @@ html = injectFxmtNativeGoogleBridge(html);
   if (!html.includes("setTimeout(runUpdateCheck, 30000)")) throw new Error("Updater gate: stale-source update retry missing");
   if (!html.includes("var bust = '?t=' + Date.now();")) throw new Error("Updater gate: metadata cache-bust timestamp missing");
   const bustCount = html.split("app-download.json' + bust").length - 1;
-  if (bustCount < 3) throw new Error("Updater gate: expected cache-bust on all 3 app-download.json sources, found " + bustCount);
+  if (bustCount < 6) throw new Error("Updater gate: expected cache-bust on all 6 app-download.json sources, found " + bustCount);
+  if (!html.includes("action=appUpdateInfo")) throw new Error("Updater gate: server update-info source missing from platform.html");
+  if (!html.includes("cdn.statically.io/gh/compsaan/FXMTGlobal/main/app-download.json")) throw new Error("Updater gate: statically mirror source missing");
+  if (!html.includes("fastly.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json")) throw new Error("Updater gate: fastly mirror source missing");
   if (html.includes("versionedApkUrl")) throw new Error("Updater gate: undefined versionedApkUrl present in platform.html");
   // Tap simulation (v2.5.6): extract the real updater functions from the
   // FINAL html, run startDownload with mock plugins, and assert the
