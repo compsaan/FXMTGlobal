@@ -44803,6 +44803,17 @@ disposers.push(()=>smoothPanCleanup.forEach(cleanup=>cleanup()));`;
     const label = document.getElementById("platformBuildVersionLabel");
     const value = document.getElementById("platformBuildVersionValue");
     if (!label || !value) return;
+    // Inside the installed app the displayed version is the INSTALLED
+    // build, pinned by the app injection. Never fetch the latest
+    // downloadable version here: it made the label rise to a new
+    // release before any update was installed.
+    try {
+      const cap = window.Capacitor;
+      if (cap && cap.isNativePlatform && cap.isNativePlatform()) {
+        try { localStorage.removeItem("fxmt-app-download-v1"); } catch (e) {}
+        return;
+      }
+    } catch (e) {}
 
     const cacheKey = "fxmt-app-download-v1";
     const appVersionUrls = [
