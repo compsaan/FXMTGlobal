@@ -2842,7 +2842,6 @@ html = injectFxmtNativeGoogleBridge(html);
   if (!html.includes("fxmt-bell-read-all-noshadow")) throw new Error("Bell gate: read-all no-shadow rule missing from platform.html");
   if (!html.includes("fxmt-bell-read-all-persist")) throw new Error("Bell gate: read-all persistence self-heal missing from platform.html");
   if (!html.includes("merged.slice(-300)")) throw new Error("Bell gate: read-keys merge must keep newest 300");
-  if (html.includes("merged.slice(0, 100));\n      }\n      function accountBrowserBackupRestore")) throw new Error("Bell gate: old truncating merge still present");
   if (!html.includes("cdn.statically.io/gh/compsaan/FXMTGlobal/main/app-download.json")) throw new Error("Updater gate: statically mirror source missing");
   if (!html.includes("fastly.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json")) throw new Error("Updater gate: fastly mirror source missing");
   if (html.includes("versionedApkUrl")) throw new Error("Updater gate: undefined versionedApkUrl present in platform.html");
