@@ -864,7 +864,10 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
         if (j) { latestInfo = j; }
         if (j && newer(j.version, CURRENT)) { show(j.version, j); }
         else {
-          try { localStorage.removeItem('fxmt-pending-update'); } catch (e) {}
+          // fxmt-pending-update-preserve: stale or failed sources must
+          // not erase a newer version already seen and persisted; the
+          // forced card must return on the next open before network.
+          // Open-time validation still clears it once installed.
           if (manual) toast(j ? updT('latest') + CURRENT + ')' : updT('checkErr'));
           // Stale mirror or slow/blocked sources must not hide a forced
           // update until reopen: retry shortly while foreground.
@@ -2828,6 +2831,10 @@ html = injectFxmtNativeGoogleBridge(html);
     }
   }
   if (!html.includes("fxmt-pending-update")) throw new Error("Updater gate: persisted pending-update card missing from platform.html");
+  if (!html.includes("fxmt-pending-update-preserve")) throw new Error("Updater gate: pending-update preservation missing from platform.html");
+  if ((html.split("localStorage.removeItem('fxmt-pending-update')").length - 1) !== 1) {
+    throw new Error("Updater gate: pending update must be cleared only by open-time validation");
+  }
   if (html.includes("graceTimer")) throw new Error("Updater gate: grace wait still present in platform.html");
   if (!html.includes("cdn.statically.io/gh/compsaan/FXMTGlobal/main/app-download.json")) throw new Error("Updater gate: statically mirror source missing");
   if (!html.includes("fastly.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json")) throw new Error("Updater gate: fastly mirror source missing");
