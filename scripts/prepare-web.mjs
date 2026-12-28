@@ -1179,11 +1179,13 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
 (function(){
   var Cap = window.Capacitor;
   if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
-  // Inside the APK the welcome "download the app" button must never show;
-  // it stays for browser/link visitors only.
+  // Inside the APK no download/install entry point may show (welcome
+  // button, account row, top banner, install guide); they stay for
+  // browser/link visitors only. Static head CSS already hides them;
+  // this is a belt-and-braces copy.
   var hideStyle = document.createElement('style');
-  hideStyle.id = 'fxmt-hide-download-in-app';
-  hideStyle.textContent = '#downloadAppButton{display:none!important}';
+  hideStyle.id = 'fxmt-hide-download-in-app-js';
+  hideStyle.textContent = '#downloadAppButton,[data-account-action="download"],#fxmtAppBanner,#fxmtInstallGuide{display:none!important}body.fxmt-banner-open{padding-top:env(safe-area-inset-top,0px)!important}';
   (document.head || document.documentElement).appendChild(hideStyle);
   var App = Cap.Plugins && Cap.Plugins.App;
   if (!App || !App.addListener) return;
@@ -2255,6 +2257,18 @@ for (const m of (startup + inject).matchAll(/<script id="(fxmt-[^"]+)">([\s\S]*?
   catch (e) { throw new Error(`Injected script ${m[1]} has a syntax error: ${e.message}`); }
 }
 /* startup overlay removed */ html = html.replace(/<div[^>]*id="launchSplash"[\s\S]*?<\/div>\s*<\/div>/,""); html = html.replace("</head>",'<style>#launchSplash{display:none!important}</style></head>');
+// Hide every download/install entry point inside the installed app only
+// (owner order 2026-12-28: the in-app «تحميل التطبيق» button appeared
+// dead). This style exists only in the APK copy built here; the
+// browser/platform link keeps the welcome button, the account row and
+// the top banner unchanged. Static head CSS: no JS/Capacitor timing,
+// no flash, display:none leaves no empty row or layout gap in either
+// theme or language. The capture-phase click intercept stays as a
+// safety net, and the forced updater is untouched.
+html = html.replace("</head>", '<style id="fxmt-hide-download-in-app">#downloadAppButton,[data-account-action="download"],#fxmtAppBanner,#fxmtInstallGuide{display:none!important}body.fxmt-banner-open{padding-top:env(safe-area-inset-top,0px)!important}</style></head>');
+if (!html.includes('id="fxmt-hide-download-in-app"')) {
+  throw new Error("hide-download-in-app style was not inserted into app copy");
+}
 // --- Language: saved-choice guard + app-string translator (app copy only) ---
 // 44 HTML), each translated into en/fr/es/de/tr/pt/ru/zh/ja/hi. The old
 // translator embedded only the 74 plain strings and matched whole text
@@ -2745,6 +2759,20 @@ html = injectFxmtNativeGoogleBridge(html);
   if (!html.includes("cdn.statically.io/gh/compsaan/FXMTGlobal/main/app-download.json")) throw new Error("Updater gate: statically mirror source missing");
   if (!html.includes("fastly.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json")) throw new Error("Updater gate: fastly mirror source missing");
   if (html.includes("versionedApkUrl")) throw new Error("Updater gate: undefined versionedApkUrl present in platform.html");
+  // Hide-download gate (v2.5.28): every download/install entry point
+  // must be hidden in the shipped app copy, with the rule in <head>
+  // (before the welcome/account markup), and the entry points
+  // themselves still present in the markup (browser copy unchanged
+  // is guaranteed by this script only building the APK copy).
+  {
+    const hideRule = '#downloadAppButton,[data-account-action="download"],#fxmtAppBanner,#fxmtInstallGuide{display:none!important}';
+    if (!html.includes(hideRule)) throw new Error("Hide-download gate: hiding rule missing from platform.html");
+    const headEnd = html.indexOf("</head>");
+    const ruleAt = html.indexOf('id="fxmt-hide-download-in-app"');
+    if (ruleAt < 0 || headEnd < 0 || ruleAt > headEnd) throw new Error("Hide-download gate: hiding style is not in <head>");
+    if (!html.includes('id="downloadAppButton"')) throw new Error("Hide-download gate: welcome download button markup missing (unexpected)");
+    if (!html.includes('data-account-action="download"')) throw new Error("Hide-download gate: account download row markup missing (unexpected)");
+  }
   // Tap simulation (v2.5.6): extract the real updater functions from the
   // FINAL html, run startDownload with mock plugins, and assert the
   // background download is invoked with the mirror URL. Card appearance
