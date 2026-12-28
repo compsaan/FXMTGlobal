@@ -196,6 +196,49 @@
   .pickrow{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--border)}
   .quickrow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
   .quickrow button{flex:1}
+
+  /* ===== support chat (الدعم) ===== */
+  nav button{position:relative;font-size:11.5px;white-space:nowrap;padding-inline:0}
+  .supnavbadge{position:absolute;top:2px;inset-inline-end:calc(50% - 22px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#e0245e;color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center}
+  .suprow{display:flex;align-items:center;gap:11px;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);padding:13px 2px;font-family:inherit;cursor:pointer}
+  .suprow:last-child{border-bottom:0}
+  .supavatar{position:relative;flex:none;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800}
+  .supavatar .supdot{position:absolute;bottom:1px;inset-inline-end:1px;width:12px;height:12px;border-radius:50%;background:#22c55e;border:2px solid var(--card)}
+  .supgrow{flex:1;min-width:0}
+  .supname{display:flex;align-items:center;gap:5px;font-size:15px;font-weight:700}
+  .supverified{flex:none;width:16px;height:16px;border-radius:50%;background:#1d9bf0;color:#fff;font-size:10px;font-weight:900;line-height:16px;text-align:center}
+  .suppreview{color:var(--muted);font-size:13px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .supmeta{flex:none;text-align:center}
+  .suptime{color:var(--muted);font-size:11px}
+  .supunread{display:inline-block;min-width:20px;height:20px;padding:0 6px;margin-top:5px;border-radius:999px;background:#e0245e;color:#fff;font-size:11.5px;font-weight:800;line-height:20px}
+  #supportChat{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column}
+  .supbar{flex:none;display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px calc(10px);padding-top:calc(10px + env(safe-area-inset-top));background:var(--card);border-bottom:1px solid var(--border)}
+  .supback{flex:none;background:none;border:0;color:var(--text);font-size:22px;line-height:1;padding:6px 4px;cursor:pointer}
+  .supbar .supavatar{width:40px;height:40px;font-size:17px}
+  .supbar .supavatar .supdot{border-color:var(--card)}
+  .supstatus{color:var(--muted);font-size:12px;margin-top:1px}
+  .supcapsule{flex:none;align-self:center;margin:10px 14px 2px;max-width:calc(100% - 28px);background:var(--card2);border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:5px 14px;font-size:12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .supmsgs{flex:1;overflow-y:auto;padding:14px 14px 10px;display:flex;flex-direction:column;gap:8px}
+  .supbubble{max-width:78%;padding:9px 13px 6px;border-radius:18px;font-size:15px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+  .supbubble.me{align-self:flex-start;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-bottom-inline-start-radius:6px}
+  .supbubble.them{align-self:flex-end;background:var(--card);color:var(--text);border:1px solid var(--border);border-bottom-inline-end-radius:6px}
+  body.light .supbubble.them{background:#ffffff}
+  .supbubble .supbtime{display:block;text-align:end;font-size:10.5px;margin-top:3px;opacity:.75}
+  .supbubble .supticks{font-size:11px;letter-spacing:-2px;margin-inline-start:4px}
+  .supbubble .supticks.read{color:#7dd3fc;opacity:1}
+  .supbubble img.supimg{display:block;max-width:100%;border-radius:12px;margin-bottom:4px}
+  .supvidbtn{display:block;width:100%;background:rgba(0,0,0,.18);border:0;border-radius:12px;color:inherit;font-family:inherit;font-size:14px;padding:16px 10px;margin-bottom:4px;cursor:pointer}
+  .supbubble video{display:block;max-width:100%;border-radius:12px;margin-bottom:4px}
+  .suptyping{flex:none;padding:0 18px 4px;color:var(--muted);font-size:12.5px;min-height:18px}
+  .supcomposer{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--border);position:relative}
+  .supattach{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:20px;cursor:pointer}
+  .supmenu{position:absolute;bottom:calc(100% + 6px);inset-inline-start:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);overflow:hidden;z-index:2}
+  .supmenu button{display:block;width:100%;background:none;border:0;color:var(--text);font-family:inherit;font-size:15px;text-align:start;padding:13px 20px;cursor:pointer}
+  .supmenu button + button{border-top:1px solid var(--border)}
+  #supInput{flex:1;min-height:42px;max-height:110px;border-radius:21px;padding:10px 16px;resize:none}
+  .supsend{flex:none;width:44px;height:44px;border-radius:50%;border:0;background:#0147ff;color:#fff;font-size:19px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .supsend:disabled{opacity:.55}
+  .supsend span{display:inline-block;transform:scaleX(-1)}
 </style>
 </head>
 <body>
@@ -517,6 +560,12 @@
         <p class="hint center" id="verFooter">الإدارة — v__FXMT_ADMIN_VERSION__</p>
       </div>
     </section>
+    <section id="tab-support" class="hidden">
+      <div class="card">
+        <b>🎧 الدعم</b>
+        <div id="supList"><p class="hint">جارٍ جلب المحادثات…</p></div>
+      </div>
+    </section>
   </main>
   <nav>
     <button data-tab="today" class="on"><span class="ic">📅</span>اليوم</button>
@@ -525,6 +574,7 @@
     <button data-tab="alerts"><span class="ic">⚙️</span>التنبيهات</button>
     <button data-tab="verify"><span class="ic">🪪</span>التوثيق</button>
     <button data-tab="requests"><span class="ic">💸</span>الطلبات</button>
+    <button data-tab="support"><span class="ic">🎧</span>الدعم<span class="supnavbadge hidden" id="supNavBadge"></span></button>
     <button data-tab="settings"><span class="ic">👤</span>الإعدادات</button>
   </nav>
 </div>
@@ -579,6 +629,32 @@
 <button class="primary" id="pickDone" type="button">تم</button>
 <button class="ghost" id="pickCancel" type="button">إلغاء</button>
 </div></div>
+
+
+<div id="supportChat" class="hidden" role="dialog" aria-modal="true" aria-label="محادثة الدعم">
+  <div class="supbar">
+    <button class="supback" id="supBack" type="button" aria-label="رجوع">→</button>
+    <div class="supavatar" id="supAvatar"><span id="supAvatarInitial">؟</span><span class="supdot hidden" id="supOnlineDot"></span></div>
+    <div class="supgrow">
+      <div class="supname"><span id="supChatName"></span><span class="supverified hidden" id="supChatVerified" title="موثّق">✓</span></div>
+      <div class="supstatus" id="supChatStatus"></div>
+    </div>
+  </div>
+  <div class="supcapsule" id="supCapsule"></div>
+  <div class="supmsgs" id="supMsgs"></div>
+  <div class="suptyping" id="supTyping"></div>
+  <div class="supcomposer">
+    <button class="supattach" id="supAttachBtn" type="button" aria-label="إرفاق">+</button>
+    <div class="supmenu hidden" id="supMenu">
+      <button type="button" id="supPickImage">اختيار صورة</button>
+      <button type="button" id="supPickVideo">إرفاق فيديو</button>
+    </div>
+    <textarea id="supInput" rows="1" placeholder="اكتب رسالة…"></textarea>
+    <button class="supsend" id="supSendBtn" type="button" aria-label="إرسال"><span>➤</span></button>
+    <input type="file" id="supImageFile" accept="image/*" class="hidden">
+    <input type="file" id="supVideoFile" accept="video/*" class="hidden">
+  </div>
+</div>
 
 <script>
 (function(){
@@ -706,7 +782,7 @@
     btn.onclick = function(){
       document.querySelectorAll("nav button").forEach(function(b){ b.classList.remove("on"); });
       btn.classList.add("on");
-      ["today","send","history","alerts","verify","requests","settings"].forEach(function(name){
+      ["today","send","history","alerts","verify","requests","support","settings"].forEach(function(name){
         $("tab-" + name).classList.toggle("hidden", name !== btn.dataset.tab);
       });
       if (btn.dataset.tab === "today") {
@@ -4798,6 +4874,322 @@
     $("scheduleAtInput").value=g.year+"-"+g.month+"-"+g.day+"T"+g.hour+":"+g.minute;
     v150ScheduleAtHint();}});
   v152Chips();
+
+  /* ===== SUPPORT-CHAT-ADMIN-BEGIN (الدعم) =====
+     Inside the main closure on purpose: uses api()/secret/esc()/toast().
+     Actions: adminSupportList / adminSupportGet / adminSupportSend /
+     adminSupportTyping / adminSupportGetAttachment (all with secret). */
+  var supState = { listSig: "", chatUser: "", chatSig: "", sending: false,
+                   lastTypingSent: 0, attachCache: {}, listBusy: false, chatBusy: false };
+
+  function supLoggedIn(){
+    return !!secret && !(typeof bioLocked !== "undefined" && bioLocked) &&
+      !$("appView").classList.contains("hidden");
+  }
+  function supTime(at){
+    if (!at) return "";
+    var d = new Date(at);
+    if (isNaN(d.getTime())) return String(at);
+    var today = new Date();
+    var sameDay = d.toDateString() === today.toDateString();
+    try {
+      return sameDay
+        ? d.toLocaleTimeString("ar-u-nu-latn", { hour: "2-digit", minute: "2-digit" })
+        : d.toLocaleDateString("ar-u-nu-latn", { day: "numeric", month: "numeric" }) +
+          " " + d.toLocaleTimeString("ar-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
+    } catch(e){ return d.toLocaleString(); }
+  }
+  function supVerifiedBadge(v){
+    return v ? '<span class="supverified" title="موثّق">✓</span>' : "";
+  }
+  function supConvField(c, names, fallback){
+    for (var i = 0; i < names.length; i++)
+      if (c && c[names[i]] != null && c[names[i]] !== "") return c[names[i]];
+    return fallback;
+  }
+
+  function supRenderList(convs){
+    var totalUnread = 0;
+    convs.forEach(function(c){
+      totalUnread += Number(supConvField(c, ["unread", "unreadCount"], 0)) || 0;
+    });
+    var badge = $("supNavBadge");
+    badge.textContent = totalUnread > 99 ? "99+" : String(totalUnread);
+    badge.classList.toggle("hidden", totalUnread <= 0);
+
+    var sig = JSON.stringify(convs);
+    if (sig === supState.listSig) return;
+    supState.listSig = sig;
+    var box = $("supList");
+    if (!convs.length) {
+      box.innerHTML = '<p class="hint">لا توجد محادثات دعم بعد.</p>';
+      return;
+    }
+    box.innerHTML = convs.map(function(c){
+      var username = String(supConvField(c, ["username"], ""));
+      var verified = !!supConvField(c, ["verified", "isVerified"], false);
+      var online = !!supConvField(c, ["userOnline", "online"], false);
+      var preview = String(supConvField(c,
+        ["lastPreview", "lastText", "preview", "lastMessage"], ""));
+      var at = supConvField(c, ["lastAt", "lastTime", "at", "updatedAt"], "");
+      var unread = Number(supConvField(c, ["unread", "unreadCount"], 0)) || 0;
+      var initial = username ? username.charAt(0).toUpperCase() : "؟";
+      return '<button type="button" class="suprow" data-sup-user="' + esc(username) + '">' +
+        '<span class="supavatar">' + esc(initial) +
+          (online ? '<span class="supdot"></span>' : "") + '</span>' +
+        '<span class="supgrow">' +
+          '<span class="supname">' + esc(username) + supVerifiedBadge(verified) + '</span>' +
+          '<span class="suppreview">' + esc(preview) + '</span>' +
+        '</span>' +
+        '<span class="supmeta"><span class="suptime">' + esc(supTime(at)) + '</span>' +
+          (unread > 0 ? '<br><span class="supunread">' + esc(unread > 99 ? "99+" : unread) + '</span>' : "") +
+        '</span></button>';
+    }).join("");
+    box.querySelectorAll("[data-sup-user]").forEach(function(row){
+      row.onclick = function(){ supOpenChat(row.dataset.supUser); };
+    });
+  }
+
+  function supRefreshList(){
+    if (!supLoggedIn() || supState.listBusy) return Promise.resolve();
+    supState.listBusy = true;
+    return api({ action: "adminSupportList", secret: secret }, 30000)
+      .then(function(res){
+        supState.listBusy = false;
+        if (!res || !res.success || !Array.isArray(res.conversations)) return;
+        supRenderList(res.conversations.filter(function(c){ return c && c.username; }));
+      })
+      .catch(function(){ supState.listBusy = false; });
+  }
+
+  function supLastOperationText(conv){
+    var op = supConvField(conv, ["lastOperation", "lastOp", "lastTransaction"], "");
+    if (!op) return "لا توجد عمليات بعد";
+    if (typeof op === "string") return op;
+    var parts = [];
+    if (op.type || op.kind) parts.push(String(op.type || op.kind));
+    if (op.amount != null) parts.push(String(op.amount) + (op.currency ? " " + op.currency : " USDT"));
+    if (op.status) parts.push(String(op.status));
+    if (op.at || op.createdAt) parts.push(supTime(op.at || op.createdAt));
+    return parts.join(" • ") || "لا توجد عمليات بعد";
+  }
+
+  function supMsgAttachment(m){
+    var a = (m && m.attachment) || null;
+    var id = a ? (a.id || a.attachmentId) : (m && (m.attachmentId || m.fileId));
+    if (!id) return null;
+    return {
+      id: String(id),
+      type: String((a && a.type) || m.attachmentType || "image"),
+      name: String((a && a.name) || m.attachmentName || "")
+    };
+  }
+
+  function supRenderChat(res){
+    var conv = res.conversation || {};
+    var username = String(supConvField(conv, ["username"], supState.chatUser));
+    var verified = !!supConvField(conv, ["verified", "isVerified"], false);
+    var online = !!supConvField(conv, ["userOnline", "online"], false);
+    var typing = !!supConvField(conv, ["typing", "userTyping", "isTyping"], false);
+
+    $("supAvatarInitial").textContent = username ? username.charAt(0).toUpperCase() : "؟";
+    $("supOnlineDot").classList.toggle("hidden", !online);
+    $("supChatName").textContent = username;
+    $("supChatVerified").classList.toggle("hidden", !verified); /* badge ONLY if verified */
+    $("supChatStatus").textContent = typing ? "يكتب الآن…" : (online ? "متصل الآن" : "غير متصل");
+    $("supTyping").textContent = typing ? "يكتب الآن…" : "";
+    $("supCapsule").textContent = "آخر عملية: " + supLastOperationText(conv) +
+      " • " + (verified ? "موثّق" : "غير موثّق");
+
+    var msgs = Array.isArray(res.messages) ? res.messages : [];
+    var sig = JSON.stringify(msgs);
+    if (sig === supState.chatSig) return;
+    var firstRender = !supState.chatSig;
+    supState.chatSig = sig;
+
+    var box = $("supMsgs");
+    var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+    box.innerHTML = msgs.map(function(m){
+      var from = String(supConvField(m, ["from", "sender", "role"], "user")).toLowerCase();
+      var mine = from === "admin" || from === "me" || from === "support";
+      var text = String(supConvField(m, ["text", "body", "message"], ""));
+      var at = supConvField(m, ["at", "createdAt", "time"], "");
+      var att = supMsgAttachment(m);
+      var html = '<div class="supbubble ' + (mine ? "me" : "them") + '">';
+      if (att && att.type === "video") {
+        html += '<button type="button" class="supvidbtn" data-sup-video="' + esc(att.id) +
+          '">▶ تشغيل الفيديو' + (att.name ? " — " + esc(att.name) : "") + '</button>';
+      } else if (att) {
+        html += '<img class="supimg" alt="صورة مرفقة" data-sup-image="' + esc(att.id) + '">';
+      }
+      if (text) html += esc(text);
+      html += '<span class="supbtime">' + esc(supTime(at));
+      if (mine) html += '<span class="supticks' + (m.readByUser ? " read" : "") + '">✓✓</span>';
+      html += '</span></div>';
+      return html;
+    }).join("") || '<p class="hint center">لا رسائل بعد.</p>';
+
+    /* images: fetch inline; videos: fetch only on tap */
+    box.querySelectorAll("[data-sup-image]").forEach(function(img){
+      supFetchAttachment(img.dataset.supImage).then(function(url){
+        if (url) img.src = url; else img.alt = "تعذر تحميل الصورة";
+      });
+    });
+    box.querySelectorAll("[data-sup-video]").forEach(function(btn){
+      btn.onclick = function(){
+        btn.disabled = true; btn.textContent = "جارٍ تحميل الفيديو…";
+        supFetchAttachment(btn.dataset.supVideo).then(function(url){
+          if (!url) { btn.disabled = false; btn.textContent = "تعذر تحميل الفيديو — اضغط للمحاولة مجدداً"; return; }
+          var v = document.createElement("video");
+          v.src = url; v.controls = true; v.autoplay = true; v.playsInline = true;
+          btn.parentNode.replaceChild(v, btn);
+        });
+      };
+    });
+    if (firstRender || nearBottom) box.scrollTop = box.scrollHeight;
+  }
+
+  function supFetchAttachment(attachmentId){
+    if (supState.attachCache[attachmentId])
+      return Promise.resolve(supState.attachCache[attachmentId]);
+    return api({ action: "adminSupportGetAttachment", secret: secret,
+                 username: supState.chatUser, attachmentId: attachmentId }, 90000)
+      .then(function(res){
+        if (!res || !res.success) return "";
+        var url = res.dataUrl || res.url || "";
+        if (!url && res.dataBase64)
+          url = "data:" + (res.mime || res.mimeType || "application/octet-stream") +
+                ";base64," + res.dataBase64;
+        if (url) supState.attachCache[attachmentId] = url;
+        return url;
+      })
+      .catch(function(){ return ""; });
+  }
+
+  function supRefreshChat(){
+    if (!supLoggedIn() || !supState.chatUser || supState.chatBusy) return Promise.resolve();
+    if ($("supportChat").classList.contains("hidden")) return Promise.resolve();
+    supState.chatBusy = true;
+    return api({ action: "adminSupportGet", secret: secret,
+                 username: supState.chatUser }, 30000)
+      .then(function(res){
+        supState.chatBusy = false;
+        if (!res || !res.success) return;
+        supRenderChat(res);
+      })
+      .catch(function(){ supState.chatBusy = false; });
+  }
+
+  function supOpenChat(username){
+    supState.chatUser = String(username || "");
+    supState.chatSig = "";
+    $("supMsgs").innerHTML = '<p class="hint center">جارٍ جلب المحادثة…</p>';
+    $("supMenu").classList.add("hidden");
+    $("supportChat").classList.remove("hidden");
+    supRefreshChat();
+  }
+  function supCloseChat(){
+    $("supportChat").classList.add("hidden");
+    $("supMenu").classList.add("hidden");
+    supState.chatUser = "";
+    supState.chatSig = "";
+    supRefreshList(); /* unread counts changed by opening the chat */
+  }
+
+  function supSend(payload){
+    if (supState.sending || !supState.chatUser) return Promise.resolve();
+    supState.sending = true;
+    $("supSendBtn").disabled = true;
+    payload.action = "adminSupportSend";
+    payload.secret = secret;
+    payload.username = supState.chatUser;
+    if (!payload.clientId) payload.clientId = "sup-admin-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,10);
+    return api(payload, 90000).then(function(res){
+      supState.sending = false;
+      $("supSendBtn").disabled = false;
+      if (!res || !res.success) { toast("تعذر إرسال الرسالة، حاول مرة أخرى."); return; }
+      $("supInput").value = "";
+      supState.chatSig = ""; /* force re-render with the new message */
+      supRefreshChat();
+      supRefreshList();
+    }).catch(function(){
+      supState.sending = false;
+      $("supSendBtn").disabled = false;
+      toast("تعذر إرسال الرسالة، تحقق من الاتصال.");
+    });
+  }
+
+  function supSendFile(file, type){
+    if (!file) return;
+    var maxBytes = (type === "video" ? 25 : 10) * 1024 * 1024;
+    if (file.size > maxBytes) { toast("الملف كبير جداً (الحد " + (type === "video" ? "25MB" : "10MB") + ")."); return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      var dataUrl = String(reader.result || "");
+      var comma = dataUrl.indexOf(",");
+      supSend({
+        text: $("supInput").value.trim(),
+        attachment: {
+          type: type,
+          name: file.name || (type === "video" ? "video" : "image"),
+          mime: file.type || "",
+          dataBase64: comma > -1 ? dataUrl.slice(comma + 1) : dataUrl
+        }
+      });
+    };
+    reader.onerror = function(){ toast("تعذر قراءة الملف."); };
+    reader.readAsDataURL(file);
+  }
+
+  $("supBack").onclick = supCloseChat;
+  $("supSendBtn").onclick = function(){
+    var text = $("supInput").value.trim();
+    if (text) supSend({ text: text });
+  };
+  $("supInput").addEventListener("keydown", function(e){
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("supSendBtn").click(); }
+  });
+  $("supInput").addEventListener("input", function(){
+    var now = Date.now();
+    if (!supLoggedIn() || !supState.chatUser || now - supState.lastTypingSent < 3000) return;
+    supState.lastTypingSent = now;
+    api({ action: "adminSupportTyping", secret: secret,
+          username: supState.chatUser, typing: true }, 15000).catch(function(){});
+  });
+  $("supAttachBtn").onclick = function(){ $("supMenu").classList.toggle("hidden"); };
+  $("supPickImage").onclick = function(){
+    $("supMenu").classList.add("hidden"); $("supImageFile").click();
+  };
+  $("supPickVideo").onclick = function(){
+    $("supMenu").classList.add("hidden"); $("supVideoFile").click();
+  };
+  $("supImageFile").addEventListener("change", function(){
+    supSendFile(this.files && this.files[0], "image"); this.value = "";
+  });
+  $("supVideoFile").addEventListener("change", function(){
+    supSendFile(this.files && this.files[0], "video"); this.value = "";
+  });
+  /* opening the الدعم tab refreshes immediately (existing nav handler
+     still owns tab switching; this only adds the refresh) */
+  document.querySelectorAll('nav button[data-tab="support"]').forEach(function(btn){
+    btn.addEventListener("click", function(){ supRefreshList(); });
+  });
+
+  /* polling: list every 15s while logged in + app visible (keeps the nav
+     unread badge live; renders into the tab), chat every 4s while open */
+  setInterval(function(){
+    if (!document.hidden) supRefreshList();
+  }, 15000);
+  setInterval(function(){
+    if (!document.hidden) supRefreshChat();
+  }, 4000);
+  supRefreshList();
+
+  window.__fxmtSupportTest = {
+    refreshList: supRefreshList, openChat: supOpenChat,
+    closeChat: supCloseChat, refreshChat: supRefreshChat, state: supState
+  };
+  /* ===== SUPPORT-CHAT-ADMIN-END ===== */
 })();
 
 </script>
