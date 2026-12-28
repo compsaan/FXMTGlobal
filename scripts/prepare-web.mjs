@@ -2804,6 +2804,19 @@ html = injectFxmtNativeGoogleBridge(html);
     if (!html.includes('id="downloadAppButton"')) throw new Error("Hide-download gate: welcome download button markup missing (unexpected)");
     if (!html.includes('data-account-action="download"')) throw new Error("Hide-download gate: account download row markup missing (unexpected)");
   }
+  // Sync original-icons gate (v2.5.30): sync coin icons must resolve
+  // lazily at render time from the embedded market snapshot (the sync
+  // script runs before the snapshot element is parsed), with embedded
+  // originals for OP/SEI/TIA/WIF/UNI. Text fallback at init left DOGE
+  // as plain text and BNB/XRP on simplified marks.
+  {
+    if (!html.includes("SYNC_EXTRA_ICONS")) throw new Error("Sync-icons gate: embedded extra coin icons missing");
+    if (!html.includes("syncCoinIcon(todayCoins.coins[i])")) throw new Error("Sync-icons gate: render-time icon resolution missing");
+    if (html.includes("'+marks[i]+'")) throw new Error("Sync-icons gate: init-time marks still rendered");
+    for (const sym of ["OP:", "SEI:", "TIA:", "WIF:", "UNI:"]) {
+      if (!html.includes(sym + "'data:image/png;base64,")) throw new Error("Sync-icons gate: extra icon missing for " + sym);
+    }
+  }
   // Tap simulation (v2.5.6): extract the real updater functions from the
   // FINAL html, run startDownload with mock plugins, and assert the
   // background download is invoked with the mirror URL. Card appearance
