@@ -362,134 +362,6 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
   if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
   var CURRENT = ${JSON.stringify(appVersion)};
 
-  // fxmt-upd-diag-panel: visible on-device updater diagnostic (v2.5.31).
-  // Temporary: shows, on the phone itself, every update source answer
-  // (version/state/http/ms/error) and the card decision, so a missing
-  // card is diagnosed from the device screenshot instead of guessed.
-  // Recording only: it never changes the update decision. All wrapped
-  // in try/catch so a diagnostic fault can never break the updater.
-  var DIAG = { checkNo: 0, last: null, skip: '', note: '', prev: '' };
-  try {
-    var _prevDiag = JSON.parse(localStorage.getItem('fxmt-upd-diag') || 'null');
-    if (_prevDiag && _prevDiag.startedAt) {
-      DIAG.prev = 'prev ' + _prevDiag.startedAt + ' ' + (_prevDiag.trigger || '') +
-        ' decision=' + (_prevDiag.decision || '-') +
-        ' sources=' + (_prevDiag.sources || []).map(function(x){
-          return x.name + ':' + (x.version || x.error || x.status || '?');
-        }).join(' ');
-    }
-  } catch (e) {}
-  function diagTime(){ try { return new Date().toTimeString().slice(0, 8); } catch (e) { return ''; } }
-  function diagSave(){
-    try { if (DIAG.last) localStorage.setItem('fxmt-upd-diag', JSON.stringify(DIAG.last)); } catch (e) {}
-  }
-  function diagLines(){
-    var L = [];
-    L.push('installed v' + CURRENT + ' online=' + (navigator.onLine ? 'yes' : 'no') +
-      ' hidden=' + (document.hidden ? 'yes' : 'no'));
-    if (DIAG.prev) L.push(DIAG.prev);
-    if (DIAG.note) L.push('note: ' + DIAG.note);
-    if (DIAG.skip) L.push('skip: ' + DIAG.skip);
-    var c = DIAG.last;
-    if (!c) { L.push('check: not started yet'); return L; }
-    L.push('check #' + c.n + ' ' + c.startedAt + ' trigger=' + c.trigger +
-      ' pending=' + (c.pending || '-'));
-    c.sources.forEach(function(x){
-      var line = x.name + ': ' + x.status;
-      if (x.version) line += ' v' + x.version;
-      if (x.state) line += ' ' + x.state;
-      if (x.http) line += ' http' + x.http;
-      if (typeof x.ms === 'number') line += ' ' + x.ms + 'ms';
-      if (x.error) line += ' err=' + x.error;
-      L.push(line);
-    });
-    L.push('decision: ' + (c.decision || 'waiting'));
-    return L;
-  }
-  function diagRender(){
-    try {
-      if (!document.body) return;
-      var el = document.getElementById('fxmt-upd-diag-panel');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'fxmt-upd-diag-panel';
-        el.setAttribute('dir', 'ltr');
-        el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;' +
-          'background:rgba(10,6,20,.94);color:#e8dcf5;border:1px solid rgba(183,92,255,.6);' +
-          'border-radius:12px;padding:8px 10px;font-family:monospace;font-size:10.5px;' +
-          'line-height:1.5;text-align:left;box-shadow:0 8px 28px rgba(0,0,0,.5)';
-        el.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
-          '<b style="font-family:inherit">تشخيص التحديث</b>' +
-          '<span><button id="fxmt-upd-diag-copy" style="border:0;border-radius:8px;padding:3px 10px;background:#b75cff;color:#fff;font-weight:700">نسخ</button> ' +
-          '<button id="fxmt-upd-diag-toggle" style="border:0;border-radius:8px;padding:3px 10px;background:rgba(255,255,255,.14);color:#fff;font-weight:700">إخفاء</button></span></div>' +
-          '<pre id="fxmt-upd-diag-body" style="margin:6px 0 0;white-space:pre-wrap;word-break:break-word;font-family:monospace;font-size:10.5px;max-height:34vh;overflow:auto"></pre>';
-        document.body.appendChild(el);
-        var collapsed = false;
-        try { collapsed = localStorage.getItem('fxmt-upd-diag-collapsed') === '1'; } catch (e) {}
-        var bodyEl = el.querySelector('#fxmt-upd-diag-body');
-        var toggleEl = el.querySelector('#fxmt-upd-diag-toggle');
-        function applyCollapsed(){
-          bodyEl.style.display = collapsed ? 'none' : 'block';
-          toggleEl.textContent = collapsed ? 'إظهار' : 'إخفاء';
-        }
-        applyCollapsed();
-        toggleEl.onclick = function(){
-          collapsed = !collapsed;
-          try { localStorage.setItem('fxmt-upd-diag-collapsed', collapsed ? '1' : '0'); } catch (e) {}
-          applyCollapsed();
-        };
-        el.querySelector('#fxmt-upd-diag-copy').onclick = function(){
-          var txt = 'FXMT updater diagnostic\\n' + diagLines().join('\\n');
-          try {
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
-          } catch (e) {}
-        };
-      }
-      var pre = el.querySelector('#fxmt-upd-diag-body');
-      if (pre) pre.textContent = diagLines().join('\\n');
-      // Keep the panel above the forced-card overlay for screenshots.
-      if (el.parentNode) el.parentNode.appendChild(el);
-    } catch (e) {}
-  }
-  function diagStart(trigger, names){
-    try {
-      DIAG.checkNo++;
-      var pending = '-';
-      try {
-        var pv = JSON.parse(localStorage.getItem('fxmt-pending-update') || 'null');
-        if (pv && pv.version) pending = pv.version;
-      } catch (e) {}
-      DIAG.last = {
-        n: DIAG.checkNo, startedAt: diagTime(), trigger: trigger || 'check',
-        pending: pending, decision: '',
-        sources: names.map(function(name){ return { name: name, status: 'pending' }; })
-      };
-      diagRender(); diagSave();
-    } catch (e) {}
-    return DIAG.last;
-  }
-  function diagSource(rec, i, fields){
-    try {
-      if (!rec || !rec.sources[i]) return;
-      var x = rec.sources[i];
-      for (var k in fields) x[k] = fields[k];
-      diagRender(); diagSave();
-    } catch (e) {}
-  }
-  function diagDecision(text){
-    try {
-      if (DIAG.last) DIAG.last.decision = text;
-      diagRender(); diagSave();
-    } catch (e) {}
-  }
-  function diagNote(text){
-    try { DIAG.note = text + ' ' + diagTime(); diagRender(); } catch (e) {}
-  }
-  function diagSkip(reason){
-    try { DIAG.skip = reason + ' ' + diagTime(); diagRender(); } catch (e) {}
-  }
-  document.addEventListener('DOMContentLoaded', diagRender);
-  diagRender();
   // Update/download/ready cards render directly in the chosen language
   // (same fxmtLang mechanism as the notification center). Rendering Arabic
   // and letting text-node translators race the platform dictionary mangled
@@ -903,11 +775,11 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     var forced = isFinalVersion(CURRENT);
     var existing = document.getElementById('fxmt-update');
     if (existing) {
-      if (!newer(remote, existing.dataset.version || CURRENT)) { diagNote('card-exists v' + (existing.dataset.version || CURRENT)); return; }
+      if (!newer(remote, existing.dataset.version || CURRENT)) { return; }
       if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-update');
       existing.remove();
     }
-    if (document.getElementById('fxmt-dl')) { diagNote('card-blocked-by-download v' + remote); return; }
+    if (document.getElementById('fxmt-dl')) { return; }
     var d = updDir(document.createElement('div')); d.id='fxmt-update'; d.dataset.version = remote;
     d.innerHTML = '<div class="card">' +
       '<div class="head"><div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
@@ -974,10 +846,6 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     ] : [
       'https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json' + bust
     ];
-    var sourceNames = finalApp
-      ? ['server', 'statically', 'fastly', 'gcore', 'jsdelivr', 'pages', 'raw']
-      : ['legacy-raw'];
-    var diagRec = diagStart(trigger || (manual ? 'manual' : 'check'), sourceNames);
     function validInfo(j){
       if (!j || !/^\\d+\\.\\d+\\.\\d+$/.test(String(j.version || ''))) return false;
       if (finalApp) return j.state === 'ready' && isFinalVersion(j.version);
@@ -994,9 +862,8 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
           .sort(function(a, b){ return newer(a.version, b.version) ? 1 : -1; });
         var j = valid[valid.length - 1] || null;
         if (j) { latestInfo = j; }
-        if (j && newer(j.version, CURRENT)) { if (!diagRec || !diagRec.decision) diagDecision('card v' + j.version); show(j.version, j); }
+        if (j && newer(j.version, CURRENT)) { show(j.version, j); }
         else {
-          diagDecision('no-newer best=' + (j ? 'v' + j.version : 'none'));
           try { localStorage.removeItem('fxmt-pending-update'); } catch (e) {}
           if (manual) toast(j ? updT('latest') + CURRENT + ')' : updT('checkErr'));
           // Stale mirror or slow/blocked sources must not hide a forced
@@ -1013,27 +880,16 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
         var srcStarted = Date.now();
         fetch(u, opts)
           .then(function(r){
-            diagSource(diagRec, srcIdx, { http: r.status });
             if (!r.ok) return null;
             return r.json().catch(function(e){
-              diagSource(diagRec, srcIdx, { error: 'json:' + String(e && e.message || e).slice(0, 60) });
               return null;
             });
           })
           .catch(function(e){
-            diagSource(diagRec, srcIdx, {
-              error: String((e && e.name) || 'fetch') + ':' + String((e && e.message) || e).slice(0, 60)
-            });
             return null;
           })
           .then(function(j){
             if (timer) clearTimeout(timer);
-            diagSource(diagRec, srcIdx, {
-              status: j ? 'answered' : 'failed',
-              version: (j && j.version) || '',
-              state: (j && j.state) || '',
-              ms: Date.now() - srcStarted
-            });
             if (settled) return;
             infos.push(j);
             pending--;
@@ -1047,7 +903,6 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
                 (!latestInfo || newer(j.version, latestInfo.version))) {
               latestInfo = j;
               try { localStorage.setItem('fxmt-pending-update', JSON.stringify(j)); } catch (e) {}
-              diagDecision('card-immediate v' + j.version + ' via ' + sourceNames[srcIdx]);
               show(j.version, j);
             }
             if (pending === 0) finish();
@@ -1059,10 +914,10 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
   var fgUpdateCheckBusy = false;
   function runUpdateCheck(trigger){
     if (typeof trigger !== 'string') trigger = 'event';
-    if (document.hidden) { diagSkip('hidden/' + trigger); return; }
-    if (document.getElementById('fxmt-update') || document.getElementById('fxmt-dl')) { diagSkip('card-open/' + trigger); return; }
+    if (document.hidden) { return; }
+    if (document.getElementById('fxmt-update') || document.getElementById('fxmt-dl')) { return; }
     checkPendingDownload();
-    if (fgUpdateCheckBusy) { diagSkip('busy/' + trigger); return; }
+    if (fgUpdateCheckBusy) { return; }
     fgUpdateCheckBusy = true;
     checkUpdate(false, trigger).then(
       function(){ fgUpdateCheckBusy = false; },
@@ -1085,7 +940,6 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     if (pendingUpdate && /^\\d+\\.\\d+\\.\\d+$/.test(String(pendingUpdate.version || '')) &&
         pendingUpdate.state === 'ready' && newer(pendingUpdate.version, CURRENT)) {
       latestInfo = pendingUpdate;
-      diagNote('pending-card v' + pendingUpdate.version);
       show(pendingUpdate.version, pendingUpdate);
     } else if (pendingUpdate) {
       localStorage.removeItem('fxmt-pending-update');
@@ -2854,6 +2708,18 @@ for (const m of (fxmtLangGuard + fxmtI18n).matchAll(/<script id="(fxmt-[^"]+)">(
 
 const FXMT_GOOGLE_BRIDGE_ID = "fxmt-native-google-bridge";
 
+
+// Insert app-only code before the LAST closing body tag, never the
+// first: a literal closing body tag can appear inside an HTML comment
+// (the support-chat snippet header did exactly that), and injecting
+// there puts the whole app injection inside the comment, where the
+// WebView treats it as comment text and never executes it.
+function insertBeforeLastBodyClose(doc, snippet) {
+  const at = doc.lastIndexOf("</body>");
+  if (at < 0) return doc + snippet;
+  return doc.slice(0, at) + snippet + "\n</body>" + doc.slice(at + "</body>".length);
+}
+
 function injectFxmtNativeGoogleBridge(html) {
   if (html.includes(`id="${FXMT_GOOGLE_BRIDGE_ID}"`)) return html;
   const bridge = `<script id="${FXMT_GOOGLE_BRIDGE_ID}">
@@ -2900,13 +2766,10 @@ function injectFxmtNativeGoogleBridge(html) {
   };
 })();
 </script>`;
-  if (html.includes("</body>")) return html.replace("</body>", `${bridge}\n</body>`);
-  return html + bridge;
+  return insertBeforeLastBodyClose(html, bridge);
 }
 
-html = html.includes("</body>")
-  ? html.replace("</body>", inject + fxmtLangGuard + fxmtI18n + "</body>")
-  : html + inject + fxmtLangGuard + fxmtI18n;
+html = insertBeforeLastBodyClose(html, inject + fxmtLangGuard + fxmtI18n);
 html = injectFxmtNativeGoogleBridge(html);
 
 // Build gate (v2.5.4 root fix): the version regex inside the inject
@@ -2941,10 +2804,29 @@ html = injectFxmtNativeGoogleBridge(html);
   if (bustCount < 6) throw new Error("Updater gate: expected cache-bust on all 6 app-download.json sources, found " + bustCount);
   if (!html.includes("action=appUpdateInfo")) throw new Error("Updater gate: server update-info source missing from platform.html");
   if (!html.includes("fxmt-immediate-update-card")) throw new Error("Updater gate: immediate update-card path missing from platform.html");
-  if (!html.includes("fxmt-upd-diag-panel")) throw new Error("Updater gate: on-device diagnostic panel missing from platform.html");
-  if (!html.includes("diagStart(trigger")) throw new Error("Updater gate: diagnostic check recording missing from platform.html");
-  if (!html.includes("'server', 'statically', 'fastly', 'gcore', 'jsdelivr', 'pages', 'raw'")) throw new Error("Updater gate: diagnostic source names missing from platform.html");
-  if (!html.includes("card-immediate v")) throw new Error("Updater gate: diagnostic immediate-decision recording missing");
+  if (html.includes("fxmt-upd-diag-panel")) throw new Error("Updater gate: diagnostic panel still present in platform.html");
+  if (html.includes("diagStart(") || html.includes("diagRender(")) throw new Error("Updater gate: diagnostic recording still present in platform.html");
+  {
+    // The updater must be an executable script element, not comment
+    // text. Strip script/style bodies, then require balanced HTML
+    // comments before the updater tag: an unclosed comment before it
+    // (support-chat header, v2.5.22-v2.5.31) silently disables it.
+    const updAt = html.indexOf('<script id="fxmt-android-update">');
+    if (updAt < 0) throw new Error("Updater gate: fxmt-android-update script tag missing");
+    const before = html.slice(0, updAt)
+      .replace(/<script[\s\S]*?<\/script>/g, "")
+      .replace(/<style[\s\S]*?<\/style>/g, "");
+    const opens = (before.match(/<!--/g) || []).length;
+    const closes = (before.match(/-->/g) || []).length;
+    if (opens !== closes) {
+      throw new Error("Updater gate: unbalanced HTML comments before updater (" +
+        opens + " opens, " + closes + " closes); updater would be comment text");
+    }
+    const supportAt = html.indexOf('id="fxmt-support-chat-style"');
+    if (supportAt >= 0 && supportAt > updAt) {
+      throw new Error("Updater gate: updater injected before support block");
+    }
+  }
   if (!html.includes("fxmt-pending-update")) throw new Error("Updater gate: persisted pending-update card missing from platform.html");
   if (html.includes("graceTimer")) throw new Error("Updater gate: grace wait still present in platform.html");
   if (!html.includes("cdn.statically.io/gh/compsaan/FXMTGlobal/main/app-download.json")) throw new Error("Updater gate: statically mirror source missing");
