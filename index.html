@@ -47031,8 +47031,9 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
   FXMT Global — customer support chat client snippet.
   Insert this whole block immediately before </body> in the main
   index.html. Self-contained: style + markup + script, no other
-  edits needed. The script inserts the headset button at the top
-  of the account drawer (above .account-summary) and strips the
+  edits needed. The script inserts a "contact support" menu row
+  in the account list, directly above the technical-support row,
+  and strips the
   home bell (#notificationButton) of background/border/shadow
   via CSS only — its shape, size and place are untouched.
   Server actions used (POST text/plain JSON, sessionToken from
@@ -47057,33 +47058,12 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
     box-shadow: none !important;
   }
 
-  /* ---- headset entry at the top of the account drawer ---- */
-  .fxsc-headset-row {
-    display: flex;
-    justify-content: flex-end;
-    margin: 0 0 10px;
-  }
-  .fxsc-headset-btn {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: #e9dcff;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  html[data-assets-theme="light"] .fxsc-headset-btn { color: #3b2a63; }
-  .fxsc-headset-btn svg { width: 24px; height: 24px; display: block; }
-  .fxsc-headset-btn:active { transform: scale(.94); }
-  .fxsc-headset-badge {
+  /* ---- contact-support row in the account list (above technical support) ---- */
+  .fxsc-entry-icon { position: relative; }
+  .fxsc-entry-badge {
     position: absolute;
-    top: -2px;
-    inset-inline-end: -4px;
+    top: -6px;
+    inset-inline-end: -6px;
     display: grid;
     place-items: center;
     min-width: 18px;
@@ -47096,19 +47076,69 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
     font-weight: 800;
     line-height: 1;
   }
-  .fxsc-headset-badge[hidden] { display: none !important; }
-  .fxsc-headset-dot {
+  .fxsc-entry-badge[hidden] { display: none !important; }
+  .fxsc-entry-dot {
     position: absolute;
-    bottom: 3px;
-    inset-inline-end: 3px;
+    bottom: -2px;
+    inset-inline-end: -2px;
     width: 9px;
     height: 9px;
     border: 2px solid #1d1033;
     border-radius: 50%;
     background: #22c55e;
   }
-  html[data-assets-theme="light"] .fxsc-headset-dot { border-color: #fff; }
-  .fxsc-headset-dot[hidden] { display: none !important; }
+  html[data-assets-theme="light"] .fxsc-entry-dot { border-color: #fff; }
+  .fxsc-entry-dot[hidden] { display: none !important; }
+
+  /* ---- home headset button beside the bell, no background ---- */
+  .fxsc-home-wrap { display: flex; align-items: center; flex: 0 0 auto; direction: ltr; }
+  .fxsc-home-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #f5eaff;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html[data-assets-theme="light"] .fxsc-home-btn { color: #111; }
+  .fxsc-home-btn svg { width: 21px; height: 21px; display: block; }
+  .fxsc-home-btn:active { transform: scale(.94); }
+  .fxsc-home-badge {
+    position: absolute;
+    top: 0;
+    inset-inline-end: -2px;
+    display: grid;
+    place-items: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #e53935;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .fxsc-home-badge[hidden] { display: none !important; }
+  .fxsc-home-dot {
+    position: absolute;
+    bottom: 4px;
+    inset-inline-end: 4px;
+    width: 8px;
+    height: 8px;
+    border: 2px solid #1d1033;
+    border-radius: 50%;
+    background: #22c55e;
+  }
+  html[data-assets-theme="light"] .fxsc-home-dot { border-color: #fff; }
+  .fxsc-home-dot[hidden] { display: none !important; }
 
   /* ---- full-screen chat overlay ---- */
   #fxmt-support-chat {
@@ -47528,17 +47558,17 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
   var VIDEO_MIMES = ["video/mp4", "video/webm", "video/quicktime"];
 
   var STRINGS = {
-    ar: { name: "دعم FXMT", online: "متصل الآن", offline: "غير متصل حالياً", typing: "الدعم يكتب الآن", today: "اليوم", yesterday: "أمس", placeholder: "اكتب رسالتك", chooseImage: "اختيار صورة", attachVideo: "إرفاق فيديو", closeChat: "إغلاق المحادثة", greeting: "مرحباً بك في دعم FXMT، كيف يمكننا مساعدتك اليوم؟", imageTooLarge: "حجم الصورة كبير جداً (الحد الأقصى 10MB)", videoTooLarge: "حجم الفيديو كبير جداً (الحد الأقصى 25MB)", invalidFile: "نوع الملف غير مدعوم", sendFailed: "تعذّر الإرسال، اضغط لإعادة المحاولة", loadFailed: "تعذّر تحميل المحادثة، اضغط لإعادة المحاولة", video: "فيديو", tapToPlay: "اضغط للتشغيل", loading: "جارٍ التحميل…", image: "صورة", back: "رجوع", menu: "القائمة", attach: "إرفاق", send: "إرسال", loginRequired: "سجّل الدخول أولاً لاستخدام الدعم" },
-    en: { name: "FXMT Support", online: "Online", offline: "Offline", typing: "Typing", today: "Today", yesterday: "Yesterday", placeholder: "Type a message…", chooseImage: "Choose image", attachVideo: "Attach video", closeChat: "Close chat", greeting: "Hello and welcome to FXMT Support. How can we help you today?", imageTooLarge: "Image is too large (max 10MB)", videoTooLarge: "Video is too large (max 25MB)", invalidFile: "Unsupported file type", sendFailed: "Failed to send. Tap to retry", loadFailed: "Couldn't load the chat. Tap to retry", video: "Video", tapToPlay: "Tap to play", loading: "Loading…", image: "Image", back: "Back", menu: "Menu", attach: "Attach", send: "Send", loginRequired: "Please log in first to use support" },
-    fr: { name: "Assistance FXMT", online: "En ligne", offline: "Hors ligne", typing: "Écrit", today: "Aujourd’hui", yesterday: "Hier", placeholder: "Écrivez un message…", chooseImage: "Choisir une image", attachVideo: "Joindre une vidéo", closeChat: "Fermer la discussion", greeting: "Bonjour et bienvenue à l’assistance FXMT. Comment pouvons-nous vous aider aujourd’hui ?", imageTooLarge: "Image trop grande (10 Mo max)", videoTooLarge: "Vidéo trop grande (25 Mo max)", invalidFile: "Type de fichier non pris en charge", sendFailed: "Échec de l’envoi. Touchez pour réessayer", loadFailed: "Impossible de charger la discussion. Touchez pour réessayer", video: "Vidéo", tapToPlay: "Touchez pour lire", loading: "Chargement…", image: "Image", back: "Retour", menu: "Menu", attach: "Joindre", send: "Envoyer", loginRequired: "Connectez-vous d’abord pour utiliser l’assistance" },
-    es: { name: "Soporte FXMT", online: "En línea", offline: "Desconectado", typing: "Escribiendo", today: "Hoy", yesterday: "Ayer", placeholder: "Escribe un mensaje…", chooseImage: "Elegir imagen", attachVideo: "Adjuntar video", closeChat: "Cerrar chat", greeting: "Hola, bienvenido al soporte de FXMT. ¿En qué podemos ayudarte hoy?", imageTooLarge: "La imagen es demasiado grande (máx. 10 MB)", videoTooLarge: "El video es demasiado grande (máx. 25 MB)", invalidFile: "Tipo de archivo no compatible", sendFailed: "No se pudo enviar. Toca para reintentar", loadFailed: "No se pudo cargar el chat. Toca para reintentar", video: "Video", tapToPlay: "Toca para reproducir", loading: "Cargando…", image: "Imagen", back: "Atrás", menu: "Menú", attach: "Adjuntar", send: "Enviar", loginRequired: "Inicia sesión primero para usar el soporte" },
-    de: { name: "FXMT Support", online: "Online", offline: "Offline", typing: "Schreibt", today: "Heute", yesterday: "Gestern", placeholder: "Nachricht schreiben…", chooseImage: "Bild auswählen", attachVideo: "Video anhängen", closeChat: "Chat schließen", greeting: "Hallo und willkommen beim FXMT Support. Wie können wir dir heute helfen?", imageTooLarge: "Bild zu groß (max. 10 MB)", videoTooLarge: "Video zu groß (max. 25 MB)", invalidFile: "Dateityp nicht unterstützt", sendFailed: "Senden fehlgeschlagen. Tippen zum Wiederholen", loadFailed: "Chat konnte nicht geladen werden. Tippen zum Wiederholen", video: "Video", tapToPlay: "Tippen zum Abspielen", loading: "Laden…", image: "Bild", back: "Zurück", menu: "Menü", attach: "Anhängen", send: "Senden", loginRequired: "Bitte melde dich zuerst an, um den Support zu nutzen" },
-    tr: { name: "FXMT Destek", online: "Çevrimiçi", offline: "Çevrimdışı", typing: "Yazıyor", today: "Bugün", yesterday: "Dün", placeholder: "Mesaj yazın…", chooseImage: "Resim seç", attachVideo: "Video ekle", closeChat: "Sohbeti kapat", greeting: "Merhaba, FXMT Desteğe hoş geldiniz. Bugün size nasıl yardımcı olabiliriz?", imageTooLarge: "Resim çok büyük (en fazla 10 MB)", videoTooLarge: "Video çok büyük (en fazla 25 MB)", invalidFile: "Desteklenmeyen dosya türü", sendFailed: "Gönderilemedi. Tekrar denemek için dokunun", loadFailed: "Sohbet yüklenemedi. Tekrar denemek için dokunun", video: "Video", tapToPlay: "Oynatmak için dokunun", loading: "Yükleniyor…", image: "Resim", back: "Geri", menu: "Menü", attach: "Ekle", send: "Gönder", loginRequired: "Desteği kullanmak için önce giriş yapın" },
-    pt: { name: "Suporte FXMT", online: "Online", offline: "Offline", typing: "Digitando", today: "Hoje", yesterday: "Ontem", placeholder: "Escreva uma mensagem…", chooseImage: "Escolher imagem", attachVideo: "Anexar vídeo", closeChat: "Fechar conversa", greeting: "Olá, bem-vindo ao suporte da FXMT. Como podemos ajudar hoje?", imageTooLarge: "A imagem é muito grande (máx. 10 MB)", videoTooLarge: "O vídeo é muito grande (máx. 25 MB)", invalidFile: "Tipo de arquivo não suportado", sendFailed: "Falha ao enviar. Toque para tentar novamente", loadFailed: "Não foi possível carregar a conversa. Toque para tentar novamente", video: "Vídeo", tapToPlay: "Toque para reproduzir", loading: "Carregando…", image: "Imagem", back: "Voltar", menu: "Menu", attach: "Anexar", send: "Enviar", loginRequired: "Faça login primeiro para usar o suporte" },
-    ru: { name: "Поддержка FXMT", online: "В сети", offline: "Не в сети", typing: "Печатает", today: "Сегодня", yesterday: "Вчера", placeholder: "Напишите сообщение…", chooseImage: "Выбрать изображение", attachVideo: "Прикрепить видео", closeChat: "Закрыть чат", greeting: "Здравствуйте! Добро пожаловать в поддержку FXMT. Чем мы можем помочь сегодня?", imageTooLarge: "Изображение слишком большое (макс. 10 МБ)", videoTooLarge: "Видео слишком большое (макс. 25 МБ)", invalidFile: "Неподдерживаемый тип файла", sendFailed: "Не удалось отправить. Нажмите, чтобы повторить", loadFailed: "Не удалось загрузить чат. Нажмите, чтобы повторить", video: "Видео", tapToPlay: "Нажмите для воспроизведения", loading: "Загрузка…", image: "Изображение", back: "Назад", menu: "Меню", attach: "Прикрепить", send: "Отправить", loginRequired: "Сначала войдите, чтобы воспользоваться поддержкой" },
-    zh: { name: "FXMT 支持", online: "在线", offline: "离线", typing: "正在输入", today: "今天", yesterday: "昨天", placeholder: "输入消息…", chooseImage: "选择图片", attachVideo: "附加视频", closeChat: "关闭聊天", greeting: "您好，欢迎来到 FXMT 支持。我们今天能为您做些什么？", imageTooLarge: "图片过大（最大 10MB）", videoTooLarge: "视频过大（最大 25MB）", invalidFile: "不支持的文件类型", sendFailed: "发送失败，点击重试", loadFailed: "无法加载聊天，点击重试", video: "视频", tapToPlay: "点击播放", loading: "加载中…", image: "图片", back: "返回", menu: "菜单", attach: "附加", send: "发送", loginRequired: "请先登录后再使用支持" },
-    ja: { name: "FXMT サポート", online: "オンライン", offline: "オフライン", typing: "入力中", today: "今日", yesterday: "昨日", placeholder: "メッセージを入力…", chooseImage: "画像を選択", attachVideo: "動画を添付", closeChat: "チャットを閉じる", greeting: "こんにちは。FXMT サポートへようこそ。本日はどのようなご用件でしょうか？", imageTooLarge: "画像が大きすぎます（最大10MB）", videoTooLarge: "動画が大きすぎます（最大25MB）", invalidFile: "対応していないファイル形式です", sendFailed: "送信に失敗しました。タップして再試行", loadFailed: "チャットを読み込めませんでした。タップして再試行", video: "動画", tapToPlay: "タップして再生", loading: "読み込み中…", image: "画像", back: "戻る", menu: "メニュー", attach: "添付", send: "送信", loginRequired: "サポートを利用するには先にログインしてください" },
-    hi: { name: "FXMT सहायता", online: "ऑनलाइन", offline: "ऑफ़लाइन", typing: "टाइप कर रहे हैं", today: "आज", yesterday: "कल", placeholder: "संदेश लिखें…", chooseImage: "छवि चुनें", attachVideo: "वीडियो संलग्न करें", closeChat: "चैट बंद करें", greeting: "नमस्ते, FXMT सहायता में आपका स्वागत है। आज हम आपकी कैसे मदद कर सकते हैं?", imageTooLarge: "छवि बहुत बड़ी है (अधिकतम 10MB)", videoTooLarge: "वीडियो बहुत बड़ा है (अधिकतम 25MB)", invalidFile: "असमर्थित फ़ाइल प्रकार", sendFailed: "भेजना विफल रहा। पुनः प्रयास के लिए टैप करें", loadFailed: "चैट लोड नहीं हो सकी। पुनः प्रयास के लिए टैप करें", video: "वीडियो", tapToPlay: "चलाने के लिए टैप करें", loading: "लोड हो रहा है…", image: "छवि", back: "वापस", menu: "मेनू", attach: "संलग्न करें", send: "भेजें", loginRequired: "सहायता का उपयोग करने के लिए पहले लॉग इन करें" }
+    ar: { name: "دعم FXMT", online: "متصل الآن", offline: "غير متصل حالياً", typing: "الدعم يكتب الآن", today: "اليوم", yesterday: "أمس", placeholder: "اكتب رسالتك", chooseImage: "اختيار صورة", attachVideo: "إرفاق فيديو", closeChat: "إغلاق المحادثة", greeting: "مرحباً بك في دعم FXMT، كيف يمكننا مساعدتك اليوم؟", imageTooLarge: "حجم الصورة كبير جداً (الحد الأقصى 10MB)", videoTooLarge: "حجم الفيديو كبير جداً (الحد الأقصى 25MB)", invalidFile: "نوع الملف غير مدعوم", sendFailed: "تعذّر الإرسال، اضغط لإعادة المحاولة", loadFailed: "تعذّر تحميل المحادثة، اضغط لإعادة المحاولة", video: "فيديو", tapToPlay: "اضغط للتشغيل", loading: "جارٍ التحميل…", image: "صورة", back: "رجوع", menu: "القائمة", attach: "إرفاق", send: "إرسال", loginRequired: "سجّل الدخول أولاً لاستخدام الدعم", entryTitle: "التواصل مع الدعم", entrySub: "محادثة مباشرة مع فريق الدعم" },
+    en: { name: "FXMT Support", online: "Online", offline: "Offline", typing: "Typing", today: "Today", yesterday: "Yesterday", placeholder: "Type a message…", chooseImage: "Choose image", attachVideo: "Attach video", closeChat: "Close chat", greeting: "Hello and welcome to FXMT Support. How can we help you today?", imageTooLarge: "Image is too large (max 10MB)", videoTooLarge: "Video is too large (max 25MB)", invalidFile: "Unsupported file type", sendFailed: "Failed to send. Tap to retry", loadFailed: "Couldn't load the chat. Tap to retry", video: "Video", tapToPlay: "Tap to play", loading: "Loading…", image: "Image", back: "Back", menu: "Menu", attach: "Attach", send: "Send", loginRequired: "Please log in first to use support", entryTitle: "Contact support", entrySub: "Live chat with the support team" },
+    fr: { name: "Assistance FXMT", online: "En ligne", offline: "Hors ligne", typing: "Écrit", today: "Aujourd’hui", yesterday: "Hier", placeholder: "Écrivez un message…", chooseImage: "Choisir une image", attachVideo: "Joindre une vidéo", closeChat: "Fermer la discussion", greeting: "Bonjour et bienvenue à l’assistance FXMT. Comment pouvons-nous vous aider aujourd’hui ?", imageTooLarge: "Image trop grande (10 Mo max)", videoTooLarge: "Vidéo trop grande (25 Mo max)", invalidFile: "Type de fichier non pris en charge", sendFailed: "Échec de l’envoi. Touchez pour réessayer", loadFailed: "Impossible de charger la discussion. Touchez pour réessayer", video: "Vidéo", tapToPlay: "Touchez pour lire", loading: "Chargement…", image: "Image", back: "Retour", menu: "Menu", attach: "Joindre", send: "Envoyer", loginRequired: "Connectez-vous d’abord pour utiliser l’assistance", entryTitle: "Contacter l’assistance", entrySub: "Discussion directe avec l’équipe d’assistance" },
+    es: { name: "Soporte FXMT", online: "En línea", offline: "Desconectado", typing: "Escribiendo", today: "Hoy", yesterday: "Ayer", placeholder: "Escribe un mensaje…", chooseImage: "Elegir imagen", attachVideo: "Adjuntar video", closeChat: "Cerrar chat", greeting: "Hola, bienvenido al soporte de FXMT. ¿En qué podemos ayudarte hoy?", imageTooLarge: "La imagen es demasiado grande (máx. 10 MB)", videoTooLarge: "El video es demasiado grande (máx. 25 MB)", invalidFile: "Tipo de archivo no compatible", sendFailed: "No se pudo enviar. Toca para reintentar", loadFailed: "No se pudo cargar el chat. Toca para reintentar", video: "Video", tapToPlay: "Toca para reproducir", loading: "Cargando…", image: "Imagen", back: "Atrás", menu: "Menú", attach: "Adjuntar", send: "Enviar", loginRequired: "Inicia sesión primero para usar el soporte", entryTitle: "Contactar con soporte", entrySub: "Chat directo con el equipo de soporte" },
+    de: { name: "FXMT Support", online: "Online", offline: "Offline", typing: "Schreibt", today: "Heute", yesterday: "Gestern", placeholder: "Nachricht schreiben…", chooseImage: "Bild auswählen", attachVideo: "Video anhängen", closeChat: "Chat schließen", greeting: "Hallo und willkommen beim FXMT Support. Wie können wir dir heute helfen?", imageTooLarge: "Bild zu groß (max. 10 MB)", videoTooLarge: "Video zu groß (max. 25 MB)", invalidFile: "Dateityp nicht unterstützt", sendFailed: "Senden fehlgeschlagen. Tippen zum Wiederholen", loadFailed: "Chat konnte nicht geladen werden. Tippen zum Wiederholen", video: "Video", tapToPlay: "Tippen zum Abspielen", loading: "Laden…", image: "Bild", back: "Zurück", menu: "Menü", attach: "Anhängen", send: "Senden", loginRequired: "Bitte melde dich zuerst an, um den Support zu nutzen", entryTitle: "Support kontaktieren", entrySub: "Live-Chat mit dem Support-Team" },
+    tr: { name: "FXMT Destek", online: "Çevrimiçi", offline: "Çevrimdışı", typing: "Yazıyor", today: "Bugün", yesterday: "Dün", placeholder: "Mesaj yazın…", chooseImage: "Resim seç", attachVideo: "Video ekle", closeChat: "Sohbeti kapat", greeting: "Merhaba, FXMT Desteğe hoş geldiniz. Bugün size nasıl yardımcı olabiliriz?", imageTooLarge: "Resim çok büyük (en fazla 10 MB)", videoTooLarge: "Video çok büyük (en fazla 25 MB)", invalidFile: "Desteklenmeyen dosya türü", sendFailed: "Gönderilemedi. Tekrar denemek için dokunun", loadFailed: "Sohbet yüklenemedi. Tekrar denemek için dokunun", video: "Video", tapToPlay: "Oynatmak için dokunun", loading: "Yükleniyor…", image: "Resim", back: "Geri", menu: "Menü", attach: "Ekle", send: "Gönder", loginRequired: "Desteği kullanmak için önce giriş yapın", entryTitle: "Destekle iletişime geçin", entrySub: "Destek ekibiyle canlı sohbet" },
+    pt: { name: "Suporte FXMT", online: "Online", offline: "Offline", typing: "Digitando", today: "Hoje", yesterday: "Ontem", placeholder: "Escreva uma mensagem…", chooseImage: "Escolher imagem", attachVideo: "Anexar vídeo", closeChat: "Fechar conversa", greeting: "Olá, bem-vindo ao suporte da FXMT. Como podemos ajudar hoje?", imageTooLarge: "A imagem é muito grande (máx. 10 MB)", videoTooLarge: "O vídeo é muito grande (máx. 25 MB)", invalidFile: "Tipo de arquivo não suportado", sendFailed: "Falha ao enviar. Toque para tentar novamente", loadFailed: "Não foi possível carregar a conversa. Toque para tentar novamente", video: "Vídeo", tapToPlay: "Toque para reproduzir", loading: "Carregando…", image: "Imagem", back: "Voltar", menu: "Menu", attach: "Anexar", send: "Enviar", loginRequired: "Faça login primeiro para usar o suporte", entryTitle: "Fale com o suporte", entrySub: "Chat direto com a equipe de suporte" },
+    ru: { name: "Поддержка FXMT", online: "В сети", offline: "Не в сети", typing: "Печатает", today: "Сегодня", yesterday: "Вчера", placeholder: "Напишите сообщение…", chooseImage: "Выбрать изображение", attachVideo: "Прикрепить видео", closeChat: "Закрыть чат", greeting: "Здравствуйте! Добро пожаловать в поддержку FXMT. Чем мы можем помочь сегодня?", imageTooLarge: "Изображение слишком большое (макс. 10 МБ)", videoTooLarge: "Видео слишком большое (макс. 25 МБ)", invalidFile: "Неподдерживаемый тип файла", sendFailed: "Не удалось отправить. Нажмите, чтобы повторить", loadFailed: "Не удалось загрузить чат. Нажмите, чтобы повторить", video: "Видео", tapToPlay: "Нажмите для воспроизведения", loading: "Загрузка…", image: "Изображение", back: "Назад", menu: "Меню", attach: "Прикрепить", send: "Отправить", loginRequired: "Сначала войдите, чтобы воспользоваться поддержкой", entryTitle: "Связаться с поддержкой", entrySub: "Прямой чат с командой поддержки" },
+    zh: { name: "FXMT 支持", online: "在线", offline: "离线", typing: "正在输入", today: "今天", yesterday: "昨天", placeholder: "输入消息…", chooseImage: "选择图片", attachVideo: "附加视频", closeChat: "关闭聊天", greeting: "您好，欢迎来到 FXMT 支持。我们今天能为您做些什么？", imageTooLarge: "图片过大（最大 10MB）", videoTooLarge: "视频过大（最大 25MB）", invalidFile: "不支持的文件类型", sendFailed: "发送失败，点击重试", loadFailed: "无法加载聊天，点击重试", video: "视频", tapToPlay: "点击播放", loading: "加载中…", image: "图片", back: "返回", menu: "菜单", attach: "附加", send: "发送", loginRequired: "请先登录后再使用支持", entryTitle: "联系支持", entrySub: "与支持团队实时聊天" },
+    ja: { name: "FXMT サポート", online: "オンライン", offline: "オフライン", typing: "入力中", today: "今日", yesterday: "昨日", placeholder: "メッセージを入力…", chooseImage: "画像を選択", attachVideo: "動画を添付", closeChat: "チャットを閉じる", greeting: "こんにちは。FXMT サポートへようこそ。本日はどのようなご用件でしょうか？", imageTooLarge: "画像が大きすぎます（最大10MB）", videoTooLarge: "動画が大きすぎます（最大25MB）", invalidFile: "対応していないファイル形式です", sendFailed: "送信に失敗しました。タップして再試行", loadFailed: "チャットを読み込めませんでした。タップして再試行", video: "動画", tapToPlay: "タップして再生", loading: "読み込み中…", image: "画像", back: "戻る", menu: "メニュー", attach: "添付", send: "送信", loginRequired: "サポートを利用するには先にログインしてください", entryTitle: "サポートに連絡", entrySub: "サポートチームとライブチャット" },
+    hi: { name: "FXMT सहायता", online: "ऑनलाइन", offline: "ऑफ़लाइन", typing: "टाइप कर रहे हैं", today: "आज", yesterday: "कल", placeholder: "संदेश लिखें…", chooseImage: "छवि चुनें", attachVideo: "वीडियो संलग्न करें", closeChat: "चैट बंद करें", greeting: "नमस्ते, FXMT सहायता में आपका स्वागत है। आज हम आपकी कैसे मदद कर सकते हैं?", imageTooLarge: "छवि बहुत बड़ी है (अधिकतम 10MB)", videoTooLarge: "वीडियो बहुत बड़ा है (अधिकतम 25MB)", invalidFile: "असमर्थित फ़ाइल प्रकार", sendFailed: "भेजना विफल रहा। पुनः प्रयास के लिए टैप करें", loadFailed: "चैट लोड नहीं हो सकी। पुनः प्रयास के लिए टैप करें", video: "वीडियो", tapToPlay: "चलाने के लिए टैप करें", loading: "लोड हो रहा है…", image: "छवि", back: "वापस", menu: "मेनू", attach: "संलग्न करें", send: "भेजें", loginRequired: "सहायता का उपयोग करने के लिए पहले लॉग इन करें", entryTitle: "सहायता से संपर्क करें", entrySub: "सहायता टीम के साथ लाइव चैट" }
   };
 
   var overlay = document.getElementById("fxmt-support-chat");
@@ -47588,6 +47618,7 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
   var attachmentInFlight = {}; // messageId -> true
   var openTimer = null;
   var headsetBtn = null, headsetBadge = null, headsetDot = null;
+  var homeBtn = null, homeBadge = null, homeDot = null;
 
   function t(key) {
     var table = STRINGS[state.lang] || STRINGS.en;
@@ -47885,13 +47916,22 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
     }
   }
   function updateHeadset() {
-    if (!headsetBtn) return;
     var count = state.unread;
-    headsetBadge.hidden = !(count > 0);
-    headsetBadge.textContent = count > 99 ? "99+" : String(count);
-    headsetDot.hidden = !state.adminOnline;
-    headsetBtn.setAttribute("aria-label", count > 0 ? t("name") + " (" + count + ")" : t("name"));
-    headsetBtn.setAttribute("title", t("name"));
+    var label = count > 0 ? t("entryTitle") + " (" + count + ")" : t("entryTitle");
+    if (headsetBtn) {
+      headsetBadge.hidden = !(count > 0);
+      headsetBadge.textContent = count > 99 ? "99+" : String(count);
+      headsetDot.hidden = !state.adminOnline;
+      headsetBtn.setAttribute("aria-label", label);
+      headsetBtn.setAttribute("title", t("entryTitle"));
+    }
+    if (homeBtn) {
+      homeBadge.hidden = !(count > 0);
+      homeBadge.textContent = count > 99 ? "99+" : String(count);
+      homeDot.hidden = !state.adminOnline;
+      homeBtn.setAttribute("aria-label", label);
+      homeBtn.setAttribute("title", t("entryTitle"));
+    }
   }
   function showError(text, action) {
     els.error.textContent = text;
@@ -48215,34 +48255,84 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
     closedPoll(true);
   }
 
-  /* ---------- headset entry in the account drawer ---------- */
+  /* ---------- contact-support row in the account list ---------- */
   function ensureHeadset() {
-    if (headsetBtn && headsetBtn.isConnected) return true;
-    var scroll = document.querySelector("#accountDrawer .account-stationary-scroll");
-    if (!scroll) return false;
-    var summary = scroll.querySelector(".account-summary");
-    var row = document.createElement("div");
-    row.className = "fxsc-headset-row";
-    row.innerHTML =
-      '<button class="fxsc-headset-btn" id="fxsc-headset-btn" type="button">' +
-      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<path d="M4 12V11a8 8 0 0 1 16 0v1"/>' +
-      '<rect x="3" y="11" width="4" height="7" rx="2"/>' +
-      '<rect x="17" y="11" width="4" height="7" rx="2"/>' +
-      '<path d="M20 18v.5a2.5 2.5 0 0 1-2.5 2.5H14"/>' +
-      '<circle cx="12.4" cy="21" r="1.1" fill="currentColor" stroke="none"/>' +
+    var homeOk = ensureHomeHeadset();
+    if (headsetBtn && headsetBtn.isConnected) return homeOk;
+    var anchor = document.querySelector("#accountDrawer a.account-menu-item--support");
+    if (!anchor || !anchor.parentNode) return false;
+    var btn = document.createElement("button");
+    btn.className = "account-menu-item fxsc-entry";
+    btn.id = "fxsc-entry-btn";
+    btn.type = "button";
+    btn.innerHTML =
+      '<span class="account-menu-icon fxsc-entry-icon">' +
+      '<i class="fa-solid fa-headset" aria-hidden="true"></i>' +
+      '<svg class="account-menu-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M4 13v-2a8 8 0 0 1 16 0v2"/>' +
+      '<rect x="3" y="12" width="4" height="7" rx="2"/>' +
+      '<rect x="17" y="12" width="4" height="7" rx="2"/>' +
+      '<path d="M17 19a4 4 0 0 1-4 3h-1"/>' +
       "</svg>" +
-      '<span class="fxsc-headset-badge" id="fxsc-headset-badge" hidden></span>' +
-      '<span class="fxsc-headset-dot" id="fxsc-headset-dot" hidden></span>' +
-      "</button>";
-    if (summary) scroll.insertBefore(row, summary);
-    else scroll.insertBefore(row, scroll.firstChild);
-    headsetBtn = row.querySelector(".fxsc-headset-btn");
-    headsetBadge = row.querySelector(".fxsc-headset-badge");
-    headsetDot = row.querySelector(".fxsc-headset-dot");
+      '<span class="fxsc-entry-badge" id="fxsc-entry-badge" hidden></span>' +
+      '<span class="fxsc-entry-dot" id="fxsc-entry-dot" hidden></span>' +
+      "</span>" +
+      '<span class="account-menu-copy">' +
+      '<strong id="fxsc-entry-title"></strong>' +
+      '<small id="fxsc-entry-sub"></small>' +
+      "</span>" +
+      '<i class="account-menu-arrow fa-solid fa-chevron-left" aria-hidden="true"></i>';
+    anchor.parentNode.insertBefore(btn, anchor);
+    headsetBtn = btn;
+    headsetBadge = btn.querySelector("#fxsc-entry-badge");
+    headsetDot = btn.querySelector("#fxsc-entry-dot");
     headsetBtn.addEventListener("click", openChat);
+    applyEntryLanguage();
+    updateHeadset();
+    return homeOk;
+  }
+  /* Headset-only button on Home, visually right of the bell in Arabic
+     (inward beside it; the bell keeps its original place/shape/size). */
+  function ensureHomeHeadset() {
+    if (homeBtn && homeBtn.isConnected) return true;
+    var bell = document.getElementById("notificationButton");
+    if (!bell || !bell.parentNode) return false;
+    var wrap = bell.parentNode;
+    if (!wrap.classList || !wrap.classList.contains("fxsc-home-wrap")) {
+      wrap = document.createElement("span");
+      wrap.className = "fxsc-home-wrap";
+      bell.parentNode.insertBefore(wrap, bell);
+      wrap.appendChild(bell);
+    }
+    var btn = document.createElement("button");
+    btn.className = "fxsc-home-btn";
+    btn.id = "fxsc-home-btn";
+    btn.type = "button";
+    btn.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M4.5 13v-1.2a7.5 7.5 0 0 1 15 0V13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>' +
+      '<rect x="2.6" y="12" width="4.6" height="7.2" rx="2.1" fill="currentColor"/>' +
+      '<rect x="16.8" y="12" width="4.6" height="7.2" rx="2.1" fill="currentColor"/>' +
+      "</svg>" +
+      '<span class="fxsc-home-badge" id="fxsc-home-badge" hidden></span>' +
+      '<span class="fxsc-home-dot" id="fxsc-home-dot" hidden></span>';
+    // Arabic (RTL): bell sits at the left edge, support goes right of it.
+    // Other languages (LTR): bell at the right edge, support inward (left).
+    if (document.documentElement.lang === "ar" || document.dir === "rtl") wrap.appendChild(btn);
+    else wrap.insertBefore(btn, bell);
+    homeBtn = btn;
+    homeBadge = btn.querySelector("#fxsc-home-badge");
+    homeDot = btn.querySelector("#fxsc-home-dot");
+    homeBtn.addEventListener("click", openChat);
     updateHeadset();
     return true;
+  }
+  function applyEntryLanguage() {
+    if (!headsetBtn) return;
+    var title = headsetBtn.querySelector("#fxsc-entry-title");
+    var sub = headsetBtn.querySelector("#fxsc-entry-sub");
+    if (title) title.textContent = t("entryTitle");
+    if (sub) sub.textContent = t("entrySub");
   }
 
   /* ---------- language ---------- */
@@ -48261,6 +48351,14 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
     els.input.setAttribute("placeholder", t("placeholder"));
     els.send.setAttribute("aria-label", t("send"));
     renderStatus();
+    applyEntryLanguage();
+    if (homeBtn && homeBtn.isConnected) {
+      var bellEl = document.getElementById("notificationButton");
+      if (bellEl && bellEl.parentNode === homeBtn.parentNode) {
+        if (state.lang === "ar") homeBtn.parentNode.appendChild(homeBtn);
+        else homeBtn.parentNode.insertBefore(homeBtn, bellEl);
+      }
+    }
     updateHeadset();
     state.lastSignature = "";
     if (state.open) renderMessages(false);
