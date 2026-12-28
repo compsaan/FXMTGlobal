@@ -813,12 +813,20 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
   }
   function checkUpdate(manual){
     var finalApp = isFinalVersion(CURRENT);
+    // Cache-bust every metadata source with a fresh timestamp so a stale
+    // CDN or mirror copy can never hide a newer forced release: each
+    // check (open, foreground return, 30s stale retry, 60s periodic)
+    // asks for a URL no cache has seen before. The highest valid
+    // version across sources still wins below, the card stays forced
+    // (update now only), and offline or all sources failing simply
+    // opens normally with no card.
+    var bust = '?t=' + Date.now();
     var sources = finalApp ? [
-      'https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json',
-      'https://compsaan.github.io/FXMTGlobal/app-download.json',
-      'https://raw.githubusercontent.com/compsaan/FXMTGlobal/main/app-download.json'
+      'https://cdn.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json' + bust,
+      'https://compsaan.github.io/FXMTGlobal/app-download.json' + bust,
+      'https://raw.githubusercontent.com/compsaan/FXMTGlobal/main/app-download.json' + bust
     ] : [
-      'https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json'
+      'https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json' + bust
     ];
     function validInfo(j){
       if (!j || !/^\\d+\\.\\d+\\.\\d+$/.test(String(j.version || ''))) return false;
@@ -852,7 +860,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
         var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 20000) : null;
         var opts = { cache: 'no-store' };
         if (ctrl) opts.signal = ctrl.signal;
-        fetch(u + '?t=' + Date.now(), opts)
+        fetch(u, opts)
           .then(function(r){ return r.ok ? r.json() : null; })
           .catch(function(){ return null; })
           .then(function(j){
@@ -2719,6 +2727,9 @@ html = injectFxmtNativeGoogleBridge(html);
   if (html.includes('id="fxmt-platform-build-version-loader"')) throw new Error("Updater gate: remote version loader present in platform.html");
   if (!html.includes('id="platformBuildVersionValue" dir="ltr">v' + appVersion + '<')) throw new Error("Updater gate: displayed version is not pinned to installed build");
   if (!html.includes("setTimeout(runUpdateCheck, 30000)")) throw new Error("Updater gate: stale-source update retry missing");
+  if (!html.includes("var bust = '?t=' + Date.now();")) throw new Error("Updater gate: metadata cache-bust timestamp missing");
+  const bustCount = html.split("app-download.json' + bust").length - 1;
+  if (bustCount < 3) throw new Error("Updater gate: expected cache-bust on all 3 app-download.json sources, found " + bustCount);
   if (html.includes("versionedApkUrl")) throw new Error("Updater gate: undefined versionedApkUrl present in platform.html");
   // Tap simulation (v2.5.6): extract the real updater functions from the
   // FINAL html, run startDownload with mock plugins, and assert the
