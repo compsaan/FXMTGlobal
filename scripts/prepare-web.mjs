@@ -855,8 +855,9 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
   }
   setTimeout(checkPendingDownload, 900);
   var fgUpdateCheckBusy = false;
-  document.addEventListener('visibilitychange', function(){
+  function runUpdateCheck(){
     if (document.hidden) return;
+    if (document.getElementById('fxmt-update') || document.getElementById('fxmt-dl')) return;
     checkPendingDownload();
     if (fgUpdateCheckBusy) return;
     fgUpdateCheckBusy = true;
@@ -864,7 +865,14 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
       function(){ fgUpdateCheckBusy = false; },
       function(){ fgUpdateCheckBusy = false; }
     );
-  });
+  }
+  document.addEventListener('visibilitychange', runUpdateCheck);
+  window.addEventListener('online', runUpdateCheck);
+  // Periodic recheck while the app stays open in the foreground: a
+  // lagging mirror (stale jsDelivr metadata) or a release published
+  // after opening must still surface the forced card without needing
+  // the user to close and reopen the app.
+  setInterval(runUpdateCheck, 60000);
   checkUpdate(false);
   // Inside the app, download/install entry points must never open the
   // PWA install modal: intercept in capture phase and check for an
@@ -2692,6 +2700,7 @@ html = injectFxmtNativeGoogleBridge(html);
   }
   if (!html.includes("function checkUpdate(manual)")) throw new Error("Updater gate: checkUpdate missing from platform.html");
   if (!html.includes("fgUpdateCheckBusy")) throw new Error("Updater gate: foreground update recheck missing from platform.html");
+  if (!html.includes("setInterval(runUpdateCheck, 60000)")) throw new Error("Updater gate: periodic update recheck missing from platform.html");
   if (html.includes("versionedApkUrl")) throw new Error("Updater gate: undefined versionedApkUrl present in platform.html");
   // Tap simulation (v2.5.6): extract the real updater functions from the
   // FINAL html, run startDownload with mock plugins, and assert the
