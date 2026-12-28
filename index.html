@@ -29647,7 +29647,7 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
         if (record?.read ||
             readIds.has(accountNotificationRecordKey(record)) ||
             Boolean(record?.dedupeLocalKey && readIds.has(record.dedupeLocalKey))) return true;
-        if (record?.source === "server") {
+        if (record) {
           const cutoff = accountNotificationMarkAllCutoff(accountNotificationIdentity());
           const created = new Date(record.createdAt).getTime();
           if (cutoff && Number.isFinite(created) && created <= cutoff) return true;
@@ -29798,19 +29798,21 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
           /* D: rows created at/before a mark-all-read click are read even
              if this fetch is the first time they are seen; persist their
              keys locally and send their ids so the server agrees. */
-          const markAllCutoff = accountNotificationMarkAllCutoff(identity);
-          if (markAllCutoff) {
-            const preCutoff = accountNotificationServerRecords.filter((record) =>
-              !record.read && new Date(record.createdAt).getTime() <= markAllCutoff);
-            if (preCutoff.length) {
-              preCutoff.forEach((record) => { record.read = true; });
-              accountNotificationPersistReadKeys(preCutoff.map((record) =>
-                accountNotificationRecordKey(record)));
-              apiRequest({
-                action: "markNotificationsRead",
-                ids: preCutoff.map((record) => record.serverId)
-              }).catch(() => {});
-            }
+          /* fxmt-bell-read-all-persist: rows local state (read keys or
+             the mark-all cutoff) calls read must stay read even if an
+             earlier markNotificationsRead request failed; re-send their
+             ids on every fetch until the server agrees. */
+          const localReadIds = accountNotificationReadIds(identity);
+          const needsServerMark = accountNotificationServerRecords.filter((record) =>
+            !record.read && accountNotificationIsRead(record, localReadIds));
+          if (needsServerMark.length) {
+            needsServerMark.forEach((record) => { record.read = true; });
+            accountNotificationPersistReadKeys(needsServerMark.map((record) =>
+              accountNotificationRecordKey(record)));
+            apiRequest({
+              action: "markNotificationsRead",
+              ids: needsServerMark.map((record) => record.serverId)
+            }).catch(() => {});
           }
           accountNotificationServerIdentity = identity;
           accountNotificationServerSession = sessionToken;
@@ -29880,6 +29882,8 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
         const records = getAccountNotificationRecords();
         accountNotificationPersistReadKeys(records.flatMap((record) =>
           [accountNotificationRecordKey(record), record.dedupeLocalKey]));
+        accountBrowserBackupWrite(identity);
+        if (typeof pushAccountDataToServer === "function") pushAccountDataToServer();
         const unreadServerIds = records
           .filter((record) => record.source === "server" && record.serverId && !record.read)
           .map((record) => record.serverId);
@@ -30119,6 +30123,7 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
       window.__fxmtOpenActiveDevices = (trigger, options) => openActiveDevices(trigger, options);
       notificationReadAll.addEventListener("click", () => {
         markAllAccountNotificationsRead();
+        notificationReadAll.blur();
       });
       window.addEventListener("storage", (event) => {
         if (event.key === authSessionStorageKey) {
@@ -34341,6 +34346,7 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
           keys.push(`fxmt-sync-simulation-v2:${encodeURIComponent(alias)}`);
         });
         keys.push(`fxmt-account-notifications-read-v1:${normalized}`);
+        keys.push(`fxmt-account-notifications-read-all-v1:${encodeURIComponent(normalized)}`);
         keys.push(`fxmt-identity-verification-notification-state-v1:${encodeURIComponent(normalized)}`);
         return [...new Set(keys)];
       }
@@ -34403,7 +34409,7 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
           return false;
         }
       }
-      function accountBrowserMergeSimpleList(localRaw, backupRaw) {
+      function accountBrowserMergeSimpleList(localRaw, backupRaw, keepLast) {
         let local = [], saved = [];
         try { local = JSON.parse(localRaw || "[]"); } catch (e) {}
         try { saved = JSON.parse(backupRaw || "[]"); } catch (e) {}
@@ -34420,7 +34426,7 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
             merged.push(item);
           }
         });
-        return JSON.stringify(merged.slice(0, 100));
+        return JSON.stringify(keepLast ? merged.slice(-300) : merged.slice(0, 100));
       }
       function accountBrowserBackupRestore(username) {
         const normalized = String(username || "").trim().toLowerCase();
@@ -34443,11 +34449,14 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
                 nextRaw = String(Math.max(Number(localRaw) || 0, Number(savedRaw) || 0));
               } else if (ACCOUNT_SYNC_KEYS.includes(key)) {
                 nextRaw = accountSyncMergeList(localRaw, savedRaw);
+              } else if (key.indexOf("fxmt-account-notifications-read-all-v1:") === 0) {
+                nextRaw = String(Math.max(Number(localRaw) || 0, Number(savedRaw) || 0));
               } else if (
                 key.indexOf("fxmt-account-notification-events-v1:") === 0 ||
                 key.indexOf("fxmt-account-notifications-read-v1:") === 0
               ) {
-                nextRaw = accountBrowserMergeSimpleList(localRaw, savedRaw);
+                nextRaw = accountBrowserMergeSimpleList(localRaw, savedRaw,
+                  key.indexOf("fxmt-account-notifications-read-v1:") === 0);
               } else {
                 nextRaw = localRaw;
               }
@@ -34782,11 +34791,19 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
                 changed = true;
               }
               if (merged !== remoteRaw) localDataNeedsUpload = true;
+            } else if (key.indexOf("fxmt-account-notifications-read-all-v1:") === 0) {
+              const merged = String(Math.max(Number(localRaw) || 0, Number(remoteRaw) || 0));
+              if (merged !== (localRaw || "")) {
+                localStorage.setItem(key, merged);
+                changed = true;
+              }
+              if (merged !== String(remoteRaw)) localDataNeedsUpload = true;
             } else if (
               key.indexOf("fxmt-account-notification-events-v1:") === 0 ||
               key.indexOf("fxmt-account-notifications-read-v1:") === 0
             ) {
-              const merged = accountBrowserMergeSimpleList(localRaw, remoteRaw);
+              const merged = accountBrowserMergeSimpleList(localRaw, remoteRaw,
+                key.indexOf("fxmt-account-notifications-read-v1:") === 0);
               if (merged !== (localRaw || "[]")) {
                 localStorage.setItem(key, merged);
                 changed = true;
@@ -46798,6 +46815,9 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
   html[data-assets-theme="light"] #notificationPopover .notification-popover{background:#fff!important;background-image:none!important;color:#111!important}
   html[data-assets-theme="light"] #notificationPopover .notification-popover-heading h2{color:#111!important}
   html[data-assets-theme="light"] #notificationPopover .notification-read-all{color:#0147ff!important}
+  /* fxmt-bell-read-all-noshadow */
+  #notificationPopover .notification-read-all,#notificationPopover .notification-read-all:hover,#notificationPopover .notification-read-all:focus,#notificationPopover .notification-read-all:focus-visible,#notificationPopover .notification-read-all:active{background:transparent!important;border:0!important;box-shadow:none!important;text-shadow:none!important;outline:none!important;-webkit-tap-highlight-color:transparent!important;user-select:none!important;-webkit-user-select:none!important}
+  #notificationPopover .notification-read-all::selection{background:transparent!important}
   html[data-assets-theme="light"] #notificationPopover .notification-close{background:#f2f4f3!important;color:#333!important}
   html[data-assets-theme="light"] #notificationPopover .notification-filters{border-bottom-color:#e3e5e8}
   html[data-assets-theme="light"] #notificationPopover .notification-filter{color:#777}
