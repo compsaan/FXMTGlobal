@@ -47027,6 +47027,1400 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
   } catch (error) {}
 })();
 </script>
+<!-- ============================================================
+  FXMT Global — customer support chat client snippet.
+  Insert this whole block immediately before </body> in the main
+  index.html. Self-contained: style + markup + script, no other
+  edits needed. The script inserts the headset button at the top
+  of the account drawer (above .account-summary) and strips the
+  home bell (#notificationButton) of background/border/shadow
+  via CSS only — its shape, size and place are untouched.
+  Server actions used (POST text/plain JSON, sessionToken from
+  localStorage "fxmt-auth-session-v1"):
+    supportGet {markRead} / supportSend {text, clientId,
+    attachment:{dataUrl,mimeType,fileName}} /
+    supportTyping {typing} / supportGetAttachment {messageId}
+  ============================================================ -->
+<style id="fxmt-support-chat-style">
+  /* ---- home bell: original shape/size/place, no chrome ---- */
+  #notificationButton,
+  #notificationButton:hover,
+  #notificationButton:active,
+  #notificationButton.is-active,
+  html[data-assets-theme="light"] main.app-shell #notificationButton.notification,
+  html[data-assets-theme="light"] main.app-shell #notificationButton.notification:hover,
+  html[data-assets-theme="light"] main.app-shell #notificationButton.notification:active,
+  html[data-assets-theme="light"] main.app-shell #notificationButton.notification.is-active {
+    background: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* ---- headset entry at the top of the account drawer ---- */
+  .fxsc-headset-row {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 10px;
+  }
+  .fxsc-headset-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #e9dcff;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html[data-assets-theme="light"] .fxsc-headset-btn { color: #3b2a63; }
+  .fxsc-headset-btn svg { width: 24px; height: 24px; display: block; }
+  .fxsc-headset-btn:active { transform: scale(.94); }
+  .fxsc-headset-badge {
+    position: absolute;
+    top: -2px;
+    inset-inline-end: -4px;
+    display: grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #e53935;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .fxsc-headset-badge[hidden] { display: none !important; }
+  .fxsc-headset-dot {
+    position: absolute;
+    bottom: 3px;
+    inset-inline-end: 3px;
+    width: 9px;
+    height: 9px;
+    border: 2px solid #1d1033;
+    border-radius: 50%;
+    background: #22c55e;
+  }
+  html[data-assets-theme="light"] .fxsc-headset-dot { border-color: #fff; }
+  .fxsc-headset-dot[hidden] { display: none !important; }
+
+  /* ---- full-screen chat overlay ---- */
+  #fxmt-support-chat {
+    --fxsc-bg: #160b28;
+    --fxsc-bar: #1d1033;
+    --fxsc-surface: #241540;
+    --fxsc-theirs: #2b1a4d;
+    --fxsc-text: #fff7ff;
+    --fxsc-muted: #c6aed8;
+    --fxsc-line: rgba(218, 139, 255, .22);
+    --fxsc-hover: rgba(255, 255, 255, .07);
+    --fxsc-shadow: 0 18px 44px rgba(0, 0, 0, .45);
+    position: fixed;
+    inset: 0;
+    z-index: 100650;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    background:
+      radial-gradient(90% 42% at 50% 0%, rgba(124, 58, 237, .20), transparent 62%),
+      var(--fxsc-bg);
+    color: var(--fxsc-text);
+    font: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html[data-assets-theme="light"] #fxmt-support-chat {
+    --fxsc-bg: #eef1f6;
+    --fxsc-bar: #ffffff;
+    --fxsc-surface: #ffffff;
+    --fxsc-theirs: #ffffff;
+    --fxsc-text: #171221;
+    --fxsc-muted: #6f6a7d;
+    --fxsc-line: #e3e7ee;
+    --fxsc-hover: rgba(23, 18, 33, .05);
+    --fxsc-shadow: 0 18px 44px rgba(23, 18, 33, .18);
+    background: var(--fxsc-bg);
+  }
+  #fxmt-support-chat[hidden] { display: none !important; }
+  #fxmt-support-chat *, #fxmt-support-chat *::before, #fxmt-support-chat *::after {
+    box-sizing: border-box;
+  }
+  #fxmt-support-chat button {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* narrow full-width top bar, square edges */
+  .fxsc-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: calc(56px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 8px 0;
+    border-bottom: 1px solid var(--fxsc-line);
+    border-radius: 0;
+    background: var(--fxsc-bar);
+  }
+  .fxsc-icon-btn {
+    flex: 0 0 38px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 50%;
+    color: var(--fxsc-text);
+  }
+  .fxsc-icon-btn:active { background: var(--fxsc-hover); }
+  .fxsc-icon-btn svg { width: 22px; height: 22px; display: block; }
+  #fxmt-support-chat[dir="rtl"] .fxsc-back svg { transform: scaleX(-1); }
+  .fxsc-avatar-wrap { position: relative; flex: 0 0 40px; width: 40px; height: 40px; }
+  .fxsc-avatar {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2f6bff, #7c3aed);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  .fxsc-avatar-dot {
+    position: absolute;
+    bottom: 0;
+    inset-inline-end: 0;
+    width: 11px;
+    height: 11px;
+    border: 2px solid var(--fxsc-bar);
+    border-radius: 50%;
+    background: #22c55e;
+  }
+  .fxsc-avatar-dot[hidden] { display: none !important; }
+  .fxsc-head-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .fxsc-name {
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fxsc-status {
+    overflow: hidden;
+    color: var(--fxsc-muted);
+    font-size: 12px;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fxsc-status.is-online { color: #22c55e; }
+  .fxsc-status.is-typing { color: #8b5cf6; }
+  html[data-assets-theme="light"] #fxmt-support-chat .fxsc-status.is-typing { color: #7c3aed; }
+
+  /* ••• menu + attach menu (text-only rows) */
+  .fxsc-menu {
+    position: absolute;
+    z-index: 6;
+    min-width: 190px;
+    padding: 6px;
+    border: 1px solid var(--fxsc-line);
+    border-radius: 16px;
+    background: var(--fxsc-surface);
+    box-shadow: var(--fxsc-shadow);
+  }
+  .fxsc-menu[hidden] { display: none !important; }
+  .fxsc-menu button {
+    display: block;
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 11px;
+    color: var(--fxsc-text);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: start;
+  }
+  .fxsc-menu button:active { background: var(--fxsc-hover); }
+  #fxsc-menu {
+    top: calc(60px + env(safe-area-inset-top, 0px));
+    inset-inline-end: 10px;
+  }
+
+  /* messages */
+  .fxsc-messages {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 14px 12px 18px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .fxsc-messages::-webkit-scrollbar { display: none; }
+  .fxsc-day {
+    align-self: center;
+    margin: 2px 0 6px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--fxsc-surface);
+    color: var(--fxsc-muted);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .fxsc-msg {
+    max-width: 78%;
+    padding: 9px 12px 7px;
+    border-radius: 18px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .fxsc-msg.is-theirs {
+    align-self: flex-start;
+    border-end-start-radius: 6px;
+    background: var(--fxsc-theirs);
+    color: var(--fxsc-text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+  }
+  .fxsc-msg.is-mine {
+    align-self: flex-end;
+    border-end-end-radius: 6px;
+    background: linear-gradient(135deg, #2f6bff, #7c3aed);
+    color: #fff;
+  }
+  .fxsc-msg.is-pending { opacity: .82; }
+  .fxsc-msg.is-failed { cursor: pointer; }
+  .fxsc-msg-text { white-space: pre-wrap; }
+  .fxsc-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 3px;
+    font-size: 10.5px;
+    line-height: 1;
+    opacity: .75;
+    direction: ltr;
+  }
+  .fxsc-msg.is-theirs .fxsc-meta { color: var(--fxsc-muted); opacity: 1; }
+  .fxsc-ticks { font-size: 11px; letter-spacing: -2.5px; }
+  .fxsc-ticks.is-read { color: #7dd3fc; opacity: 1; }
+  .fxsc-failed-note {
+    display: block;
+    margin-top: 5px;
+    color: #fecaca;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .fxsc-msg.has-media { padding: 5px 5px 7px; }
+  .fxsc-msg.has-media .fxsc-msg-text { padding: 5px 7px 0; }
+  .fxsc-msg.has-media .fxsc-meta { padding-inline-end: 7px; }
+  .fxsc-media-img {
+    display: block;
+    width: min(260px, 68vw);
+    max-height: 340px;
+    border-radius: 13px;
+    object-fit: cover;
+    cursor: pointer;
+  }
+  .fxsc-media-video {
+    display: block;
+    width: min(260px, 68vw);
+    max-height: 340px;
+    border-radius: 13px;
+    background: #000;
+  }
+  .fxsc-media-placeholder {
+    display: grid;
+    place-items: center;
+    gap: 8px;
+    width: min(260px, 68vw);
+    aspect-ratio: 16 / 10;
+    padding: 14px;
+    border-radius: 13px;
+    background: linear-gradient(145deg, rgba(47, 107, 255, .35), rgba(124, 58, 237, .35)), #1b1030;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+  }
+  .fxsc-play {
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .92);
+    color: #2563eb;
+  }
+  .fxsc-play svg { width: 24px; height: 24px; margin-inline-start: 3px; }
+  .fxsc-typing-dots { display: inline-flex; gap: 3px; margin-inline-start: 5px; vertical-align: middle; }
+  .fxsc-typing-dots i {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: currentColor; opacity: .35;
+    animation: fxsc-typing-blink 1.2s infinite;
+  }
+  .fxsc-typing-dots i:nth-child(2) { animation-delay: .18s; }
+  .fxsc-typing-dots i:nth-child(3) { animation-delay: .36s; }
+  @keyframes fxsc-typing-blink {
+    0%, 60%, 100% { opacity: .3; }
+    30% { opacity: 1; }
+  }
+
+  /* composer: one unified pill */
+  .fxsc-composer-wrap {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .fxsc-error {
+    margin: 0 2px 8px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: rgba(229, 57, 53, .14);
+    color: #fca5a5;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  html[data-assets-theme="light"] #fxmt-support-chat .fxsc-error { color: #b91c1c; }
+  .fxsc-error[hidden] { display: none !important; }
+  #fxsc-attach-menu {
+    bottom: calc(100% + 2px);
+    inset-inline-start: 14px;
+  }
+  .fxsc-composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    padding: 5px;
+    border: 1px solid var(--fxsc-line);
+    border-radius: 26px;
+    background: var(--fxsc-surface);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .16);
+  }
+  .fxsc-plus {
+    flex: 0 0 38px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 50%;
+    color: var(--fxsc-muted);
+    transition: transform 180ms ease;
+  }
+  .fxsc-plus svg { width: 22px; height: 22px; display: block; }
+  .fxsc-plus.is-open { transform: rotate(45deg); }
+  .fxsc-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 38px;
+    max-height: 120px;
+    margin: 0;
+    padding: 9px 4px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--fxsc-text);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.45;
+    resize: none;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  .fxsc-input::placeholder { color: var(--fxsc-muted); }
+  .fxsc-send {
+    flex: 0 0 38px;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #2f6bff, #1d4ed8);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(37, 99, 235, .4);
+    transition: opacity 160ms ease, transform 160ms ease;
+  }
+  .fxsc-send svg { width: 19px; height: 19px; display: block; }
+  #fxmt-support-chat[dir="rtl"] .fxsc-send svg { transform: scaleX(-1); }
+  .fxsc-send:active { transform: scale(.93); }
+  .fxsc-send:disabled { opacity: .45; box-shadow: none; cursor: default; }
+</style>
+
+<div id="fxmt-support-chat" hidden role="dialog" aria-modal="true" aria-label="FXMT Support">
+  <div class="fxsc-bar">
+    <button class="fxsc-icon-btn fxsc-back" id="fxsc-back" type="button" aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+    </button>
+    <span class="fxsc-avatar-wrap" aria-hidden="true">
+      <span class="fxsc-avatar">F</span>
+      <span class="fxsc-avatar-dot" id="fxsc-avatar-dot" hidden></span>
+    </span>
+    <span class="fxsc-head-copy">
+      <span class="fxsc-name" id="fxsc-name">FXMT Support</span>
+      <span class="fxsc-status" id="fxsc-status"></span>
+    </span>
+    <button class="fxsc-icon-btn" id="fxsc-menu-btn" type="button" aria-label="Menu" aria-haspopup="menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+    </button>
+  </div>
+
+  <div class="fxsc-menu" id="fxsc-menu" role="menu" hidden>
+    <button id="fxsc-close-chat" type="button" role="menuitem">Close chat</button>
+  </div>
+
+  <div class="fxsc-messages" id="fxsc-messages" role="log"></div>
+
+  <div class="fxsc-composer-wrap">
+    <div class="fxsc-error" id="fxsc-error" role="alert" hidden></div>
+    <div class="fxsc-menu" id="fxsc-attach-menu" role="menu" hidden>
+      <button id="fxsc-choose-image" type="button" role="menuitem">Choose image</button>
+      <button id="fxsc-attach-video" type="button" role="menuitem">Attach video</button>
+    </div>
+    <div class="fxsc-composer">
+      <button class="fxsc-plus" id="fxsc-plus" type="button" aria-label="Attach" aria-haspopup="menu" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <textarea class="fxsc-input" id="fxsc-input" rows="1" maxlength="4000" placeholder="Type a message…"></textarea>
+      <button class="fxsc-send" id="fxsc-send" type="button" aria-label="Send" disabled>
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <input id="fxsc-image-input" type="file" accept="image/*" hidden>
+  <input id="fxsc-video-input" type="file" accept="video/*" hidden>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  if (window.__fxmtSupportChat) return;
+
+  var API_URL = "https://script.google.com/macros/s/AKfycbwghouvy96CpKDUxUNIlDSYFFOacteOSxblynfEBnx-phH3aUu8pc2oKAtKBd0dIjseig/exec";
+  var SESSION_KEY = "fxmt-auth-session-v1";
+  var IMAGE_MAX = 10 * 1024 * 1024;
+  var VIDEO_MAX = 25 * 1024 * 1024;
+  var IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+  var VIDEO_MIMES = ["video/mp4", "video/webm", "video/quicktime"];
+
+  var STRINGS = {
+    ar: { name: "دعم FXMT", online: "متصل الآن", offline: "غير متصل حالياً", typing: "الدعم يكتب الآن", today: "اليوم", yesterday: "أمس", placeholder: "اكتب رسالتك", chooseImage: "اختيار صورة", attachVideo: "إرفاق فيديو", closeChat: "إغلاق المحادثة", greeting: "مرحباً بك في دعم FXMT، كيف يمكننا مساعدتك اليوم؟", imageTooLarge: "حجم الصورة كبير جداً (الحد الأقصى 10MB)", videoTooLarge: "حجم الفيديو كبير جداً (الحد الأقصى 25MB)", invalidFile: "نوع الملف غير مدعوم", sendFailed: "تعذّر الإرسال، اضغط لإعادة المحاولة", loadFailed: "تعذّر تحميل المحادثة، اضغط لإعادة المحاولة", video: "فيديو", tapToPlay: "اضغط للتشغيل", loading: "جارٍ التحميل…", image: "صورة", back: "رجوع", menu: "القائمة", attach: "إرفاق", send: "إرسال", loginRequired: "سجّل الدخول أولاً لاستخدام الدعم" },
+    en: { name: "FXMT Support", online: "Online", offline: "Offline", typing: "Typing", today: "Today", yesterday: "Yesterday", placeholder: "Type a message…", chooseImage: "Choose image", attachVideo: "Attach video", closeChat: "Close chat", greeting: "Hello and welcome to FXMT Support. How can we help you today?", imageTooLarge: "Image is too large (max 10MB)", videoTooLarge: "Video is too large (max 25MB)", invalidFile: "Unsupported file type", sendFailed: "Failed to send. Tap to retry", loadFailed: "Couldn't load the chat. Tap to retry", video: "Video", tapToPlay: "Tap to play", loading: "Loading…", image: "Image", back: "Back", menu: "Menu", attach: "Attach", send: "Send", loginRequired: "Please log in first to use support" },
+    fr: { name: "Assistance FXMT", online: "En ligne", offline: "Hors ligne", typing: "Écrit", today: "Aujourd’hui", yesterday: "Hier", placeholder: "Écrivez un message…", chooseImage: "Choisir une image", attachVideo: "Joindre une vidéo", closeChat: "Fermer la discussion", greeting: "Bonjour et bienvenue à l’assistance FXMT. Comment pouvons-nous vous aider aujourd’hui ?", imageTooLarge: "Image trop grande (10 Mo max)", videoTooLarge: "Vidéo trop grande (25 Mo max)", invalidFile: "Type de fichier non pris en charge", sendFailed: "Échec de l’envoi. Touchez pour réessayer", loadFailed: "Impossible de charger la discussion. Touchez pour réessayer", video: "Vidéo", tapToPlay: "Touchez pour lire", loading: "Chargement…", image: "Image", back: "Retour", menu: "Menu", attach: "Joindre", send: "Envoyer", loginRequired: "Connectez-vous d’abord pour utiliser l’assistance" },
+    es: { name: "Soporte FXMT", online: "En línea", offline: "Desconectado", typing: "Escribiendo", today: "Hoy", yesterday: "Ayer", placeholder: "Escribe un mensaje…", chooseImage: "Elegir imagen", attachVideo: "Adjuntar video", closeChat: "Cerrar chat", greeting: "Hola, bienvenido al soporte de FXMT. ¿En qué podemos ayudarte hoy?", imageTooLarge: "La imagen es demasiado grande (máx. 10 MB)", videoTooLarge: "El video es demasiado grande (máx. 25 MB)", invalidFile: "Tipo de archivo no compatible", sendFailed: "No se pudo enviar. Toca para reintentar", loadFailed: "No se pudo cargar el chat. Toca para reintentar", video: "Video", tapToPlay: "Toca para reproducir", loading: "Cargando…", image: "Imagen", back: "Atrás", menu: "Menú", attach: "Adjuntar", send: "Enviar", loginRequired: "Inicia sesión primero para usar el soporte" },
+    de: { name: "FXMT Support", online: "Online", offline: "Offline", typing: "Schreibt", today: "Heute", yesterday: "Gestern", placeholder: "Nachricht schreiben…", chooseImage: "Bild auswählen", attachVideo: "Video anhängen", closeChat: "Chat schließen", greeting: "Hallo und willkommen beim FXMT Support. Wie können wir dir heute helfen?", imageTooLarge: "Bild zu groß (max. 10 MB)", videoTooLarge: "Video zu groß (max. 25 MB)", invalidFile: "Dateityp nicht unterstützt", sendFailed: "Senden fehlgeschlagen. Tippen zum Wiederholen", loadFailed: "Chat konnte nicht geladen werden. Tippen zum Wiederholen", video: "Video", tapToPlay: "Tippen zum Abspielen", loading: "Laden…", image: "Bild", back: "Zurück", menu: "Menü", attach: "Anhängen", send: "Senden", loginRequired: "Bitte melde dich zuerst an, um den Support zu nutzen" },
+    tr: { name: "FXMT Destek", online: "Çevrimiçi", offline: "Çevrimdışı", typing: "Yazıyor", today: "Bugün", yesterday: "Dün", placeholder: "Mesaj yazın…", chooseImage: "Resim seç", attachVideo: "Video ekle", closeChat: "Sohbeti kapat", greeting: "Merhaba, FXMT Desteğe hoş geldiniz. Bugün size nasıl yardımcı olabiliriz?", imageTooLarge: "Resim çok büyük (en fazla 10 MB)", videoTooLarge: "Video çok büyük (en fazla 25 MB)", invalidFile: "Desteklenmeyen dosya türü", sendFailed: "Gönderilemedi. Tekrar denemek için dokunun", loadFailed: "Sohbet yüklenemedi. Tekrar denemek için dokunun", video: "Video", tapToPlay: "Oynatmak için dokunun", loading: "Yükleniyor…", image: "Resim", back: "Geri", menu: "Menü", attach: "Ekle", send: "Gönder", loginRequired: "Desteği kullanmak için önce giriş yapın" },
+    pt: { name: "Suporte FXMT", online: "Online", offline: "Offline", typing: "Digitando", today: "Hoje", yesterday: "Ontem", placeholder: "Escreva uma mensagem…", chooseImage: "Escolher imagem", attachVideo: "Anexar vídeo", closeChat: "Fechar conversa", greeting: "Olá, bem-vindo ao suporte da FXMT. Como podemos ajudar hoje?", imageTooLarge: "A imagem é muito grande (máx. 10 MB)", videoTooLarge: "O vídeo é muito grande (máx. 25 MB)", invalidFile: "Tipo de arquivo não suportado", sendFailed: "Falha ao enviar. Toque para tentar novamente", loadFailed: "Não foi possível carregar a conversa. Toque para tentar novamente", video: "Vídeo", tapToPlay: "Toque para reproduzir", loading: "Carregando…", image: "Imagem", back: "Voltar", menu: "Menu", attach: "Anexar", send: "Enviar", loginRequired: "Faça login primeiro para usar o suporte" },
+    ru: { name: "Поддержка FXMT", online: "В сети", offline: "Не в сети", typing: "Печатает", today: "Сегодня", yesterday: "Вчера", placeholder: "Напишите сообщение…", chooseImage: "Выбрать изображение", attachVideo: "Прикрепить видео", closeChat: "Закрыть чат", greeting: "Здравствуйте! Добро пожаловать в поддержку FXMT. Чем мы можем помочь сегодня?", imageTooLarge: "Изображение слишком большое (макс. 10 МБ)", videoTooLarge: "Видео слишком большое (макс. 25 МБ)", invalidFile: "Неподдерживаемый тип файла", sendFailed: "Не удалось отправить. Нажмите, чтобы повторить", loadFailed: "Не удалось загрузить чат. Нажмите, чтобы повторить", video: "Видео", tapToPlay: "Нажмите для воспроизведения", loading: "Загрузка…", image: "Изображение", back: "Назад", menu: "Меню", attach: "Прикрепить", send: "Отправить", loginRequired: "Сначала войдите, чтобы воспользоваться поддержкой" },
+    zh: { name: "FXMT 支持", online: "在线", offline: "离线", typing: "正在输入", today: "今天", yesterday: "昨天", placeholder: "输入消息…", chooseImage: "选择图片", attachVideo: "附加视频", closeChat: "关闭聊天", greeting: "您好，欢迎来到 FXMT 支持。我们今天能为您做些什么？", imageTooLarge: "图片过大（最大 10MB）", videoTooLarge: "视频过大（最大 25MB）", invalidFile: "不支持的文件类型", sendFailed: "发送失败，点击重试", loadFailed: "无法加载聊天，点击重试", video: "视频", tapToPlay: "点击播放", loading: "加载中…", image: "图片", back: "返回", menu: "菜单", attach: "附加", send: "发送", loginRequired: "请先登录后再使用支持" },
+    ja: { name: "FXMT サポート", online: "オンライン", offline: "オフライン", typing: "入力中", today: "今日", yesterday: "昨日", placeholder: "メッセージを入力…", chooseImage: "画像を選択", attachVideo: "動画を添付", closeChat: "チャットを閉じる", greeting: "こんにちは。FXMT サポートへようこそ。本日はどのようなご用件でしょうか？", imageTooLarge: "画像が大きすぎます（最大10MB）", videoTooLarge: "動画が大きすぎます（最大25MB）", invalidFile: "対応していないファイル形式です", sendFailed: "送信に失敗しました。タップして再試行", loadFailed: "チャットを読み込めませんでした。タップして再試行", video: "動画", tapToPlay: "タップして再生", loading: "読み込み中…", image: "画像", back: "戻る", menu: "メニュー", attach: "添付", send: "送信", loginRequired: "サポートを利用するには先にログインしてください" },
+    hi: { name: "FXMT सहायता", online: "ऑनलाइन", offline: "ऑफ़लाइन", typing: "टाइप कर रहे हैं", today: "आज", yesterday: "कल", placeholder: "संदेश लिखें…", chooseImage: "छवि चुनें", attachVideo: "वीडियो संलग्न करें", closeChat: "चैट बंद करें", greeting: "नमस्ते, FXMT सहायता में आपका स्वागत है। आज हम आपकी कैसे मदद कर सकते हैं?", imageTooLarge: "छवि बहुत बड़ी है (अधिकतम 10MB)", videoTooLarge: "वीडियो बहुत बड़ा है (अधिकतम 25MB)", invalidFile: "असमर्थित फ़ाइल प्रकार", sendFailed: "भेजना विफल रहा। पुनः प्रयास के लिए टैप करें", loadFailed: "चैट लोड नहीं हो सकी। पुनः प्रयास के लिए टैप करें", video: "वीडियो", tapToPlay: "चलाने के लिए टैप करें", loading: "लोड हो रहा है…", image: "छवि", back: "वापस", menu: "मेनू", attach: "संलग्न करें", send: "भेजें", loginRequired: "सहायता का उपयोग करने के लिए पहले लॉग इन करें" }
+  };
+
+  var overlay = document.getElementById("fxmt-support-chat");
+  if (!overlay) return;
+  var els = {
+    back: document.getElementById("fxsc-back"),
+    avatarDot: document.getElementById("fxsc-avatar-dot"),
+    name: document.getElementById("fxsc-name"),
+    status: document.getElementById("fxsc-status"),
+    menuBtn: document.getElementById("fxsc-menu-btn"),
+    menu: document.getElementById("fxsc-menu"),
+    closeChat: document.getElementById("fxsc-close-chat"),
+    messages: document.getElementById("fxsc-messages"),
+    error: document.getElementById("fxsc-error"),
+    attachMenu: document.getElementById("fxsc-attach-menu"),
+    chooseImage: document.getElementById("fxsc-choose-image"),
+    attachVideo: document.getElementById("fxsc-attach-video"),
+    plus: document.getElementById("fxsc-plus"),
+    input: document.getElementById("fxsc-input"),
+    send: document.getElementById("fxsc-send"),
+    imageInput: document.getElementById("fxsc-image-input"),
+    videoInput: document.getElementById("fxsc-video-input")
+  };
+
+  var state = {
+    open: false,
+    lang: "en",
+    messages: [],
+    adminOnline: false,
+    adminTyping: false,
+    unread: 0,
+    hasLoaded: false,
+    loadFailed: false,
+    fetching: false,
+    lastClosedFetch: 0,
+    lastToken: null,
+    stickBottom: true,
+    renderDeferred: false,
+    lastSignature: "",
+    typingSentAt: 0,
+    typingActive: false,
+    typingIdleTimer: null,
+    errorTimer: null,
+    errorAction: null
+  };
+  var attachmentCache = {};   // messageId -> dataUrl
+  var attachmentInFlight = {}; // messageId -> true
+  var openTimer = null;
+  var headsetBtn = null, headsetBadge = null, headsetDot = null;
+
+  function t(key) {
+    var table = STRINGS[state.lang] || STRINGS.en;
+    return table[key] || STRINGS.en[key] || key;
+  }
+  function currentLang() {
+    var raw = String(document.documentElement.lang || "en").toLowerCase().split("-")[0];
+    return STRINGS[raw] ? raw : "en";
+  }
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function sessionToken() {
+    try {
+      var raw = localStorage.getItem(SESSION_KEY) || "";
+      raw = String(raw).trim();
+      if (!raw) return "";
+      if (raw.charAt(0) === "{") {
+        var parsed = JSON.parse(raw);
+        return String(parsed.sessionToken || parsed.token || "");
+      }
+      return raw;
+    } catch (e) { return ""; }
+  }
+  // Account switch / logout: drop the previous account's chat state.
+  function checkTokenChange() {
+    var token = sessionToken();
+    if (state.lastToken === null) { state.lastToken = token; return token; }
+    if (token !== state.lastToken) {
+      state.lastToken = token;
+      state.messages = [];
+      state.unread = 0;
+      state.adminOnline = false;
+      state.adminTyping = false;
+      state.hasLoaded = false;
+      state.loadFailed = false;
+      state.lastSignature = "";
+      attachmentCache = {};
+      attachmentInFlight = {};
+      updateHeadset();
+      renderStatus();
+      if (state.open) renderMessages(true);
+      if (!token && state.open) closeChat();
+    }
+    return token;
+  }
+  function api(action, payload, timeoutMs) {
+    var body = { action: action, sessionToken: sessionToken() };
+    if (payload) {
+      for (var k in payload) {
+        if (Object.prototype.hasOwnProperty.call(payload, k)) body[k] = payload[k];
+      }
+    }
+    var controller = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = controller ? window.setTimeout(function () { controller.abort(); }, timeoutMs || 25000) : null;
+    return fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=UTF-8" },
+      body: JSON.stringify(body),
+      signal: controller ? controller.signal : undefined
+    }).then(function (response) {
+      return response.text().then(function (text) {
+        var result = null;
+        try { result = JSON.parse(text); } catch (e) {}
+        if (!response.ok || !result || result.success === false || result.ok === false || result.status === "error") {
+          var error = new Error((result && (result.message || result.error)) || "request_failed");
+          error.code = (result && (result.error || result.code)) || "";
+          throw error;
+        }
+        return result;
+      });
+    }).then(function (result) {
+      if (timer) window.clearTimeout(timer);
+      return result;
+    }, function (error) {
+      if (timer) window.clearTimeout(timer);
+      throw error;
+    });
+  }
+  function newClientId() {
+    return "fxsc-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  }
+  function parseTs(raw) {
+    if (typeof raw.createdAtMs === "number" && raw.createdAtMs > 0) return raw.createdAtMs;
+    var value = raw.createdAt || raw.timestamp || raw.ts || raw.time || "";
+    if (typeof value === "number" && value > 0) return value < 1e12 ? value * 1000 : value;
+    var parsed = Date.parse(String(value || ""));
+    return isNaN(parsed) ? 0 : parsed;
+  }
+  function normalizeMessage(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var sender = String(raw.sender || raw.from || raw.role || "").toLowerCase();
+    var mime = String(raw.mimeType || (raw.attachment && raw.attachment.mimeType) || "");
+    var type = String(raw.type || raw.kind || "").toLowerCase();
+    if (type !== "image" && type !== "video") {
+      if (mime.indexOf("image/") === 0) type = "image";
+      else if (mime.indexOf("video/") === 0) type = "video";
+      else type = "text";
+    }
+    return {
+      id: String(raw.id || raw.messageId || ""),
+      clientId: String(raw.clientId || ""),
+      mine: sender !== "admin",
+      type: type,
+      text: String(raw.text != null ? raw.text : (raw.body != null ? raw.body : "")),
+      mimeType: mime,
+      fileName: String(raw.fileName || (raw.attachment && raw.attachment.fileName) || ""),
+      hasAttachment: !!(raw.hasAttachment || raw.attachmentId || type === "image" || type === "video"),
+      ts: parseTs(raw),
+      readByAdmin: !!(raw.readByAdminAt || raw.readByAdmin),
+      readByUser: !!(raw.readByUserAt || raw.readByUser),
+      status: "sent",
+      localDataUrl: ""
+    };
+  }
+  function applyPresence(data) {
+    if (!data || typeof data !== "object") return;
+    var presence = data.adminPresence || data.presence || data.otherPresence || null;
+    if (presence && typeof presence === "object") {
+      if (typeof presence.online === "boolean") state.adminOnline = presence.online;
+      if (typeof presence.typing === "boolean") state.adminTyping = presence.typing;
+    }
+    if (typeof data.adminOnline === "boolean") state.adminOnline = data.adminOnline;
+    if (typeof data.adminTyping === "boolean") state.adminTyping = data.adminTyping;
+    if (state.adminTyping) state.adminOnline = true;
+  }
+  function applyUnread(data, markRead) {
+    if (markRead) { state.unread = 0; return; }
+    var count = null;
+    if (typeof data.unreadCount === "number") count = data.unreadCount;
+    else if (typeof data.unread === "number") count = data.unread;
+    if (count !== null && isFinite(count)) state.unread = Math.max(0, Math.floor(count));
+  }
+  function mergeServerMessages(list) {
+    var server = [];
+    var serverClientIds = {}, serverIds = {};
+    (list || []).forEach(function (raw) {
+      var msg = normalizeMessage(raw);
+      if (!msg) return;
+      server.push(msg);
+      if (msg.clientId) serverClientIds[msg.clientId] = true;
+      if (msg.id) serverIds[msg.id] = true;
+    });
+    // Keep optimistic bubbles the server has not echoed back yet.
+    var locals = state.messages.filter(function (msg) {
+      if (msg.status === "sent") return false;
+      if (msg.clientId && serverClientIds[msg.clientId]) return false;
+      if (msg.id && serverIds[msg.id]) return false;
+      return true;
+    });
+    // Carry local previews over to their stored copies.
+    state.messages.forEach(function (msg) {
+      if (!msg.localDataUrl) return;
+      server.forEach(function (stored) {
+        if (stored.id && msg.clientId && stored.clientId === msg.clientId) {
+          attachmentCache[stored.id] = msg.localDataUrl;
+        }
+      });
+    });
+    state.messages = server.concat(locals).sort(function (a, b) { return a.ts - b.ts; });
+  }
+
+  /* ---------- rendering ---------- */
+  function localeTag() { return state.lang + "-u-nu-latn"; }
+  function formatTime(ts) {
+    if (!ts) return "";
+    try {
+      return new Intl.DateTimeFormat(localeTag(), { hour: "numeric", minute: "2-digit" }).format(new Date(ts));
+    } catch (e) { return ""; }
+  }
+  function dayLabel(ts) {
+    var date = new Date(ts || Date.now());
+    var today = new Date();
+    var yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+    var sameDay = function (a, b) {
+      return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    };
+    if (sameDay(date, today)) return t("today");
+    if (sameDay(date, yesterday)) return t("yesterday");
+    try {
+      return new Intl.DateTimeFormat(localeTag(), { day: "numeric", month: "long", year: "numeric" }).format(date);
+    } catch (e) { return date.toDateString(); }
+  }
+  function safeMediaUrl(url, kind) {
+    var value = String(url || "");
+    if (value.indexOf("data:" + kind + "/") === 0) return value;
+    if (value.indexOf("blob:") === 0) return value;
+    return "";
+  }
+  function mediaHtml(msg) {
+    var cached = msg.localDataUrl || (msg.id ? attachmentCache[msg.id] : "") || "";
+    if (msg.type === "image") {
+      var imgUrl = safeMediaUrl(cached, "image");
+      if (imgUrl) {
+        return '<img class="fxsc-media-img" src="' + imgUrl + '" alt="' + escapeHtml(t("image")) + '">';
+      }
+      return '<button type="button" class="fxsc-media-placeholder" data-fxsc-att="' + escapeHtml(msg.id) + '" data-fxsc-kind="image"><span>' + escapeHtml(t("loading")) + "</span></button>";
+    }
+    if (msg.type === "video") {
+      var videoUrl = safeMediaUrl(cached, "video");
+      if (msg.localDataUrl && videoUrl) {
+        return '<video class="fxsc-media-video" src="' + videoUrl + '" controls playsinline preload="metadata"></video>';
+      }
+      return '<button type="button" class="fxsc-media-placeholder" data-fxsc-att="' + escapeHtml(msg.id) + '" data-fxsc-kind="video">' +
+        '<span class="fxsc-play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5Z"/></svg></span>' +
+        "<span>" + escapeHtml(t("video")) + " · " + escapeHtml(t("tapToPlay")) + "</span></button>";
+    }
+    return "";
+  }
+  function messageHtml(msg) {
+    var classes = "fxsc-msg " + (msg.mine ? "is-mine" : "is-theirs");
+    if (msg.type === "image" || msg.type === "video") classes += " has-media";
+    if (msg.status === "pending") classes += " is-pending";
+    if (msg.status === "failed") classes += " is-failed";
+    var html = '<div class="' + classes + '" data-fxsc-client="' + escapeHtml(msg.clientId) + '">';
+    html += mediaHtml(msg);
+    if (msg.text) html += '<div class="fxsc-msg-text">' + escapeHtml(msg.text) + "</div>";
+    if (msg.status === "failed") {
+      html += '<span class="fxsc-failed-note">' + escapeHtml(t("sendFailed")) + "</span>";
+    }
+    html += '<div class="fxsc-meta"><span>' + escapeHtml(formatTime(msg.ts)) + "</span>";
+    if (msg.mine && msg.status !== "failed") {
+      if (msg.readByAdmin) html += '<span class="fxsc-ticks is-read">✓✓</span>';
+      else html += '<span class="fxsc-ticks">✓</span>';
+    }
+    html += "</div></div>";
+    return html;
+  }
+  function messagesSignature() {
+    var parts = [state.lang, state.adminTyping ? "typing" : "", state.hasLoaded ? "loaded" : "", state.loadFailed ? "failed" : ""];
+    state.messages.forEach(function (msg) {
+      parts.push([msg.id, msg.clientId, msg.mine ? 1 : 0, msg.type, msg.text, msg.ts,
+        msg.readByAdmin ? 1 : 0, msg.status,
+        msg.localDataUrl ? "local" : (msg.id && attachmentCache[msg.id] ? "cached" : "")].join("|"));
+    });
+    return parts.join("§");
+  }
+  function scrollToBottom() {
+    els.messages.scrollTop = els.messages.scrollHeight;
+    state.stickBottom = true;
+  }
+  function renderMessages(forceBottom) {
+    // Never rebuild under a playing video; flush on pause/end.
+    var playing = els.messages.querySelectorAll("video");
+    for (var i = 0; i < playing.length; i += 1) {
+      if (!playing[i].paused && !playing[i].ended) { state.renderDeferred = true; return; }
+    }
+    var signature = messagesSignature();
+    if (!forceBottom && signature === state.lastSignature) return;
+    state.lastSignature = signature;
+    state.renderDeferred = false;
+    var wasNearBottom = state.stickBottom ||
+      (els.messages.scrollHeight - els.messages.scrollTop - els.messages.clientHeight < 90);
+
+    var html = "";
+    var lastDay = "";
+    var pushDay = function (ts) {
+      var label = dayLabel(ts);
+      if (label !== lastDay) {
+        lastDay = label;
+        html += '<div class="fxsc-day">' + escapeHtml(label) + "</div>";
+      }
+    };
+    if (!state.messages.length && (state.hasLoaded || state.loadFailed)) {
+      // Local-only greeting bubble; never stored on the server.
+      pushDay(Date.now());
+      html += '<div class="fxsc-msg is-theirs"><div class="fxsc-msg-text">' +
+        escapeHtml(t("greeting")) + "</div></div>";
+    }
+    state.messages.forEach(function (msg) {
+      pushDay(msg.ts || Date.now());
+      html += messageHtml(msg);
+    });
+    if (state.adminTyping && state.open) {
+      html += '<div class="fxsc-msg is-theirs"><div class="fxsc-msg-text">' + escapeHtml(t("typing")) +
+        '<span class="fxsc-typing-dots"><i></i><i></i><i></i></span></div></div>';
+    }
+    els.messages.innerHTML = html;
+    if (forceBottom || wasNearBottom) scrollToBottom();
+    loadVisibleImages();
+  }
+  function renderStatus() {
+    els.avatarDot.hidden = !state.adminOnline;
+    if (state.adminTyping) {
+      els.status.textContent = t("typing") + "…";
+      els.status.className = "fxsc-status is-typing";
+    } else if (state.adminOnline) {
+      els.status.textContent = t("online");
+      els.status.className = "fxsc-status is-online";
+    } else {
+      els.status.textContent = t("offline");
+      els.status.className = "fxsc-status";
+    }
+  }
+  function updateHeadset() {
+    if (!headsetBtn) return;
+    var count = state.unread;
+    headsetBadge.hidden = !(count > 0);
+    headsetBadge.textContent = count > 99 ? "99+" : String(count);
+    headsetDot.hidden = !state.adminOnline;
+    headsetBtn.setAttribute("aria-label", count > 0 ? t("name") + " (" + count + ")" : t("name"));
+    headsetBtn.setAttribute("title", t("name"));
+  }
+  function showError(text, action) {
+    els.error.textContent = text;
+    els.error.hidden = false;
+    state.errorAction = typeof action === "function" ? action : null;
+    if (state.errorTimer) window.clearTimeout(state.errorTimer);
+    state.errorTimer = window.setTimeout(hideError, 6000);
+  }
+  function hideError() {
+    els.error.hidden = true;
+    state.errorAction = null;
+    if (state.errorTimer) { window.clearTimeout(state.errorTimer); state.errorTimer = null; }
+  }
+
+  /* ---------- attachments ---------- */
+  function fetchAttachment(messageId) {
+    if (!messageId) return Promise.reject(new Error("missing_message_id"));
+    if (attachmentCache[messageId]) return Promise.resolve(attachmentCache[messageId]);
+    if (attachmentInFlight[messageId]) return attachmentInFlight[messageId];
+    var promise = api("supportGetAttachment", { messageId: messageId, id: messageId }, 180000)
+      .then(function (data) {
+        var dataUrl = String(data.dataUrl || (data.attachment && data.attachment.dataUrl) || "");
+        if (!dataUrl && data.base64) {
+          dataUrl = "data:" + String(data.mimeType || "application/octet-stream") + ";base64," + data.base64;
+        }
+        if (!dataUrl) throw new Error("attachment_unavailable");
+        attachmentCache[messageId] = dataUrl;
+        return dataUrl;
+      });
+    attachmentInFlight[messageId] = promise;
+    var clear = function () { delete attachmentInFlight[messageId]; };
+    promise.then(clear, clear);
+    return promise;
+  }
+  function loadVisibleImages() {
+    var nodes = els.messages.querySelectorAll('[data-fxsc-kind="image"]');
+    Array.prototype.forEach.call(nodes, function (node) {
+      var messageId = node.getAttribute("data-fxsc-att");
+      if (!messageId) return;
+      fetchAttachment(messageId).then(function (dataUrl) {
+        var url = safeMediaUrl(dataUrl, "image");
+        if (!url || !node.isConnected) return;
+        var img = document.createElement("img");
+        img.className = "fxsc-media-img";
+        img.alt = t("image");
+        img.onload = function () { if (state.stickBottom) scrollToBottom(); };
+        img.src = url;
+        node.replaceWith(img);
+        state.lastSignature = "";
+      }).catch(function () {
+        if (node.isConnected) {
+          node.innerHTML = "<span>" + escapeHtml(t("image")) + " · " + escapeHtml(t("loadFailed")) + "</span>";
+        }
+      });
+    });
+  }
+  function playVideoPlaceholder(node) {
+    var messageId = node.getAttribute("data-fxsc-att");
+    if (!messageId || node.getAttribute("data-fxsc-loading")) return;
+    node.setAttribute("data-fxsc-loading", "1");
+    var label = node.querySelector("span:last-child");
+    if (label) label.textContent = t("loading");
+    fetchAttachment(messageId).then(function (dataUrl) {
+      var url = safeMediaUrl(dataUrl, "video");
+      if (!url) throw new Error("attachment_unavailable");
+      if (!node.isConnected) return;
+      var video = document.createElement("video");
+      video.className = "fxsc-media-video";
+      video.src = url;
+      video.controls = true;
+      video.playsInline = true;
+      video.setAttribute("playsinline", "");
+      video.addEventListener("pause", flushDeferredRender);
+      video.addEventListener("ended", flushDeferredRender);
+      node.replaceWith(video);
+      state.lastSignature = "";
+      var played = video.play();
+      if (played && played.catch) played.catch(function () {});
+    }).catch(function () {
+      node.removeAttribute("data-fxsc-loading");
+      if (label) label.textContent = t("video") + " · " + t("tapToPlay");
+      showError(t("loadFailed"));
+    });
+  }
+  function flushDeferredRender() {
+    if (state.renderDeferred) renderMessages(false);
+  }
+  function openImageFull(img) {
+    var src = img.getAttribute("src") || "";
+    if (src.indexOf("data:image/") !== 0) return;
+    try {
+      var comma = src.indexOf(",");
+      var mime = src.slice(5, src.indexOf(";"));
+      var binary = atob(src.slice(comma + 1));
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      var url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      window.open(url, "_blank");
+      window.setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+    } catch (e) {}
+  }
+
+  /* ---------- fetch / polling ---------- */
+  function fetchConversation(markRead) {
+    var token = checkTokenChange();
+    if (!token || state.fetching) return Promise.resolve(false);
+    state.fetching = true;
+    if (!markRead) state.lastClosedFetch = Date.now();
+    return api("supportGet", { markRead: markRead !== false }, 25000).then(function (data) {
+      state.fetching = false;
+      if (sessionToken() !== token) return false;
+      state.hasLoaded = true;
+      state.loadFailed = false;
+      mergeServerMessages(Array.isArray(data.messages) ? data.messages : []);
+      applyPresence(data);
+      applyUnread(data, markRead !== false);
+      updateHeadset();
+      renderStatus();
+      if (state.open) renderMessages(false);
+      return true;
+    }).catch(function () {
+      state.fetching = false;
+      if (sessionToken() !== token) return false;
+      if (state.open && markRead !== false && !state.hasLoaded) {
+        state.loadFailed = true;
+        renderMessages(false);
+        showError(t("loadFailed"), function () { fetchConversation(true); });
+      }
+      return false;
+    });
+  }
+  function closedPoll(force) {
+    if (state.open) return;
+    if (!checkTokenChange()) { updateHeadset(); return; }
+    if (!force && Date.now() - state.lastClosedFetch < 10000) return;
+    fetchConversation(false);
+  }
+
+  /* ---------- sending ---------- */
+  function sendMessage(msg) {
+    msg.status = "pending";
+    state.lastSignature = "";
+    renderMessages(true);
+    var payload = { text: msg.text || "", clientId: msg.clientId };
+    var timeout = 30000;
+    if (msg.type === "image" || msg.type === "video") {
+      payload.attachment = {
+        dataUrl: msg.localDataUrl,
+        mimeType: msg.mimeType,
+        fileName: msg.fileName
+      };
+      timeout = 180000;
+    }
+    return api("supportSend", payload, timeout).then(function (data) {
+      var stored = data.message ? normalizeMessage(data.message) : null;
+      var index = state.messages.indexOf(msg);
+      if (stored) {
+        if (stored.id && msg.localDataUrl) attachmentCache[stored.id] = msg.localDataUrl;
+        if (index >= 0) state.messages[index] = stored;
+        else state.messages.push(stored);
+      } else {
+        msg.status = "sent";
+      }
+      applyUnread(data, state.open);
+      updateHeadset();
+      state.lastSignature = "";
+      renderMessages(true);
+    }).catch(function () {
+      msg.status = "failed";
+      state.lastSignature = "";
+      renderMessages(false);
+    });
+  }
+  function queueOutgoing(fields) {
+    var msg = {
+      id: "",
+      clientId: newClientId(),
+      mine: true,
+      type: fields.type || "text",
+      text: fields.text || "",
+      mimeType: fields.mimeType || "",
+      fileName: fields.fileName || "",
+      hasAttachment: fields.type === "image" || fields.type === "video",
+      ts: Date.now(),
+      readByAdmin: false,
+      readByUser: true,
+      status: "pending",
+      localDataUrl: fields.localDataUrl || ""
+    };
+    state.messages.push(msg);
+    hideError();
+    sendMessage(msg);
+    return msg;
+  }
+  function sendText() {
+    var text = els.input.value.trim();
+    if (!text) return;
+    if (!sessionToken()) { showError(t("loginRequired")); return; }
+    els.input.value = "";
+    autoGrow();
+    updateSendButton();
+    stopTyping();
+    queueOutgoing({ type: "text", text: text.slice(0, 4000) });
+  }
+  function effectiveMime(file, kind) {
+    var mime = String(file.type || "").toLowerCase();
+    var allowed = kind === "image" ? IMAGE_MIMES : VIDEO_MIMES;
+    if (allowed.indexOf(mime) >= 0) return mime;
+    var ext = String(file.name || "").toLowerCase().split(".").pop();
+    var byExt = {
+      jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png",
+      webp: "image/webp", gif: "image/gif",
+      mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime"
+    };
+    var guessed = byExt[ext] || "";
+    return allowed.indexOf(guessed) >= 0 ? guessed : "";
+  }
+  function handlePickedFile(file, kind) {
+    if (!file) return;
+    if (!sessionToken()) { showError(t("loginRequired")); return; }
+    var max = kind === "image" ? IMAGE_MAX : VIDEO_MAX;
+    if (file.size > max) {
+      showError(kind === "image" ? t("imageTooLarge") : t("videoTooLarge"));
+      return;
+    }
+    var mime = effectiveMime(file, kind);
+    if (!mime) { showError(t("invalidFile")); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var dataUrl = String(reader.result || "");
+      // Some pickers report an empty/octet-stream type; restamp it.
+      dataUrl = dataUrl.replace(/^data:[^;,]*/, "data:" + mime);
+      queueOutgoing({
+        type: kind,
+        mimeType: mime,
+        fileName: String(file.name || ""),
+        localDataUrl: dataUrl
+      });
+    };
+    reader.onerror = function () { showError(t("invalidFile")); };
+    reader.readAsDataURL(file);
+  }
+
+  /* ---------- typing ---------- */
+  function postTyping(typing) {
+    if (!sessionToken()) return;
+    api("supportTyping", { typing: !!typing }, 15000).then(function (data) {
+      applyPresence(data);
+      renderStatus();
+      updateHeadset();
+      if (state.open) renderMessages(false);
+    }).catch(function () {});
+  }
+  function noteTyping() {
+    if (!state.open) return;
+    var now = Date.now();
+    if (!state.typingActive || now - state.typingSentAt > 3000) {
+      state.typingActive = true;
+      state.typingSentAt = now;
+      postTyping(true);
+    }
+    if (state.typingIdleTimer) window.clearTimeout(state.typingIdleTimer);
+    state.typingIdleTimer = window.setTimeout(stopTyping, 3500);
+  }
+  function stopTyping() {
+    if (state.typingIdleTimer) { window.clearTimeout(state.typingIdleTimer); state.typingIdleTimer = null; }
+    if (!state.typingActive) return;
+    state.typingActive = false;
+    postTyping(false);
+  }
+
+  /* ---------- open / close / menus ---------- */
+  function hideMenus() {
+    els.menu.hidden = true;
+    els.attachMenu.hidden = true;
+    els.menuBtn.setAttribute("aria-expanded", "false");
+    els.plus.setAttribute("aria-expanded", "false");
+    els.plus.classList.remove("is-open");
+  }
+  function openChat() {
+    if (state.open) return;
+    checkTokenChange();
+    state.open = true;
+    overlay.hidden = false;
+    autoGrow();
+    updateSendButton();
+    hideMenus();
+    hideError();
+    state.unread = 0;
+    updateHeadset();
+    renderStatus();
+    state.lastSignature = "";
+    renderMessages(true);
+    if (window.__fxmtBackStack && typeof window.__fxmtBackStack.push === "function") {
+      window.__fxmtBackStack.push("fxmt-support-chat", closeChat, function () { return state.open; });
+    }
+    if (!sessionToken()) {
+      state.loadFailed = true;
+      renderMessages(false);
+      showError(t("loginRequired"));
+    } else {
+      fetchConversation(true);
+    }
+    if (openTimer) window.clearInterval(openTimer);
+    openTimer = window.setInterval(function () {
+      if (state.open && document.visibilityState === "visible") fetchConversation(true);
+    }, 4000);
+  }
+  function closeChat() {
+    if (!state.open) return;
+    state.open = false;
+    overlay.hidden = true;
+    hideMenus();
+    hideError();
+    stopTyping();
+    if (openTimer) { window.clearInterval(openTimer); openTimer = null; }
+    if (window.__fxmtBackStack && typeof window.__fxmtBackStack.remove === "function") {
+      window.__fxmtBackStack.remove("fxmt-support-chat");
+    }
+    if (headsetBtn) { try { headsetBtn.focus({ preventScroll: true }); } catch (e) {} }
+    closedPoll(true);
+  }
+
+  /* ---------- headset entry in the account drawer ---------- */
+  function ensureHeadset() {
+    if (headsetBtn && headsetBtn.isConnected) return true;
+    var scroll = document.querySelector("#accountDrawer .account-stationary-scroll");
+    if (!scroll) return false;
+    var summary = scroll.querySelector(".account-summary");
+    var row = document.createElement("div");
+    row.className = "fxsc-headset-row";
+    row.innerHTML =
+      '<button class="fxsc-headset-btn" id="fxsc-headset-btn" type="button">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M4 12V11a8 8 0 0 1 16 0v1"/>' +
+      '<rect x="3" y="11" width="4" height="7" rx="2"/>' +
+      '<rect x="17" y="11" width="4" height="7" rx="2"/>' +
+      '<path d="M20 18v.5a2.5 2.5 0 0 1-2.5 2.5H14"/>' +
+      '<circle cx="12.4" cy="21" r="1.1" fill="currentColor" stroke="none"/>' +
+      "</svg>" +
+      '<span class="fxsc-headset-badge" id="fxsc-headset-badge" hidden></span>' +
+      '<span class="fxsc-headset-dot" id="fxsc-headset-dot" hidden></span>' +
+      "</button>";
+    if (summary) scroll.insertBefore(row, summary);
+    else scroll.insertBefore(row, scroll.firstChild);
+    headsetBtn = row.querySelector(".fxsc-headset-btn");
+    headsetBadge = row.querySelector(".fxsc-headset-badge");
+    headsetDot = row.querySelector(".fxsc-headset-dot");
+    headsetBtn.addEventListener("click", openChat);
+    updateHeadset();
+    return true;
+  }
+
+  /* ---------- language ---------- */
+  function applyLanguage() {
+    state.lang = currentLang();
+    overlay.setAttribute("dir", state.lang === "ar" ? "rtl" : "ltr");
+    overlay.setAttribute("lang", state.lang);
+    overlay.setAttribute("aria-label", t("name"));
+    els.name.textContent = t("name");
+    els.back.setAttribute("aria-label", t("back"));
+    els.menuBtn.setAttribute("aria-label", t("menu"));
+    els.closeChat.textContent = t("closeChat");
+    els.chooseImage.textContent = t("chooseImage");
+    els.attachVideo.textContent = t("attachVideo");
+    els.plus.setAttribute("aria-label", t("attach"));
+    els.input.setAttribute("placeholder", t("placeholder"));
+    els.send.setAttribute("aria-label", t("send"));
+    renderStatus();
+    updateHeadset();
+    state.lastSignature = "";
+    if (state.open) renderMessages(false);
+  }
+
+  /* ---------- composer helpers ---------- */
+  function autoGrow() {
+    els.input.style.height = "auto";
+    els.input.style.height = Math.min(els.input.scrollHeight, 120) + "px";
+  }
+  function updateSendButton() {
+    els.send.disabled = !els.input.value.trim();
+  }
+
+  /* ---------- events ---------- */
+  els.back.addEventListener("click", closeChat);
+  els.menuBtn.addEventListener("click", function (event) {
+    event.stopPropagation();
+    var willOpen = els.menu.hidden;
+    hideMenus();
+    els.menu.hidden = !willOpen;
+    els.menuBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+  });
+  els.closeChat.addEventListener("click", closeChat);
+  els.plus.addEventListener("click", function (event) {
+    event.stopPropagation();
+    var willOpen = els.attachMenu.hidden;
+    hideMenus();
+    els.attachMenu.hidden = !willOpen;
+    els.plus.setAttribute("aria-expanded", willOpen ? "true" : "false");
+    els.plus.classList.toggle("is-open", willOpen);
+  });
+  els.chooseImage.addEventListener("click", function () {
+    hideMenus();
+    els.imageInput.click();
+  });
+  els.attachVideo.addEventListener("click", function () {
+    hideMenus();
+    els.videoInput.click();
+  });
+  els.imageInput.addEventListener("change", function () {
+    var file = els.imageInput.files && els.imageInput.files[0];
+    els.imageInput.value = "";
+    handlePickedFile(file, "image");
+  });
+  els.videoInput.addEventListener("change", function () {
+    var file = els.videoInput.files && els.videoInput.files[0];
+    els.videoInput.value = "";
+    handlePickedFile(file, "video");
+  });
+  els.send.addEventListener("click", sendText);
+  els.input.addEventListener("input", function () {
+    autoGrow();
+    updateSendButton();
+    if (els.input.value.trim()) noteTyping();
+    else stopTyping();
+  });
+  els.input.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      sendText();
+    }
+  });
+  els.error.addEventListener("click", function () {
+    var action = state.errorAction;
+    hideError();
+    if (action) action();
+  });
+  els.messages.addEventListener("scroll", function () {
+    state.stickBottom =
+      els.messages.scrollHeight - els.messages.scrollTop - els.messages.clientHeight < 90;
+  });
+  els.messages.addEventListener("click", function (event) {
+    var placeholder = event.target.closest ? event.target.closest("[data-fxsc-att]") : null;
+    if (placeholder) {
+      var kind = placeholder.getAttribute("data-fxsc-kind");
+      if (kind === "video") { playVideoPlaceholder(placeholder); return; }
+      if (kind === "image") {
+        placeholder.innerHTML = "<span>" + escapeHtml(t("loading")) + "</span>";
+        state.lastSignature = "";
+        loadVisibleImages();
+        return;
+      }
+    }
+    var failed = event.target.closest ? event.target.closest(".fxsc-msg.is-failed") : null;
+    if (!failed) {
+      var img = event.target.closest ? event.target.closest(".fxsc-media-img") : null;
+      if (img) { openImageFull(img); return; }
+    }
+    if (failed) {
+      var clientId = failed.getAttribute("data-fxsc-client");
+      var msg = null;
+      state.messages.forEach(function (item) { if (item.clientId === clientId) msg = item; });
+      if (msg && msg.status === "failed") sendMessage(msg);
+    }
+  });
+  document.addEventListener("click", function (event) {
+    if (!state.open) return;
+    if (!els.menu.hidden && !els.menu.contains(event.target) && event.target !== els.menuBtn) hideMenus();
+    if (!els.attachMenu.hidden && !els.attachMenu.contains(event.target) && event.target !== els.plus) hideMenus();
+  });
+  document.addEventListener("keydown", function (event) {
+    if (!state.open || event.key !== "Escape") return;
+    if (!els.menu.hidden || !els.attachMenu.hidden) hideMenus();
+    else closeChat();
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible") return;
+    if (state.open) fetchConversation(true);
+    else closedPoll(false);
+  });
+  window.addEventListener("focus", function () { if (!state.open) closedPoll(false); });
+  window.addEventListener("storage", function (event) {
+    if (event.key === SESSION_KEY) {
+      checkTokenChange();
+      closedPoll(true);
+    }
+  });
+
+  /* ---------- init ---------- */
+  applyLanguage();
+  autoGrow();
+  updateSendButton();
+  if (!ensureHeadset()) {
+    var headsetObserver = new MutationObserver(function () {
+      if (ensureHeadset()) headsetObserver.disconnect();
+    });
+    headsetObserver.observe(document.body, { childList: true, subtree: true });
+    window.setTimeout(function () { headsetObserver.disconnect(); }, 30000);
+  }
+  // If the drawer content is ever re-rendered, put the headset back;
+  // opening the drawer also refreshes badge/presence (throttled).
+  var drawer = document.getElementById("accountDrawer");
+  if (drawer && typeof MutationObserver === "function") {
+    new MutationObserver(function () {
+      ensureHeadset();
+      if (drawer.getAttribute("aria-hidden") === "false") closedPoll(false);
+    }).observe(drawer, { attributes: true, attributeFilter: ["aria-hidden", "class"], childList: true, subtree: true });
+  }
+  try {
+    new MutationObserver(applyLanguage).observe(document.documentElement, {
+      attributes: true, attributeFilter: ["lang"]
+    });
+  } catch (e) {}
+  // Presence + unread badge while the chat is closed. markRead:false
+  // so polling never marks admin messages read.
+  window.setInterval(function () {
+    if (!state.open && document.visibilityState === "visible") closedPoll(true);
+  }, 30000);
+  window.setTimeout(function () { closedPoll(true); }, 800);
+
+  window.__fxmtSupportChat = {
+    open: openChat,
+    close: closeChat,
+    refresh: function () { return state.open ? fetchConversation(true) : fetchConversation(false); },
+    isOpen: function () { return state.open; }
+  };
+})();
+</script>
+
 </body>
 </html>
 
