@@ -15943,6 +15943,7 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
                 </div>
               </div>
             </div>
+            <span class="fxsc-home-wrap">
             <button class="notification" id="notificationButton" type="button" aria-label="Open notifications" data-i18n-aria="notifications" aria-expanded="false" aria-controls="notificationPopover">
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M6.3 10.5a5.7 5.7 0 0 1 11.4 0c0 6.1 2.3 6.1 2.3 7.3H4c0-1.2 2.3-1.2 2.3-7.3Z" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" />
@@ -15950,6 +15951,8 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
               </svg>
               <span class="notification-badge" id="notificationBadge" aria-hidden="true" hidden></span>
             </button>
+            <button class="fxsc-home-btn" id="fxsc-home-btn" type="button" aria-label="التواصل مع الدعم" title="التواصل مع الدعم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 13v-1.2a7.5 7.5 0 0 1 15 0V13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><rect x="2.6" y="12" width="4.6" height="7.2" rx="2.1" fill="currentColor"/><rect x="16.8" y="12" width="4.6" height="7.2" rx="2.1" fill="currentColor"/></svg><span class="fxsc-home-badge" id="fxsc-home-badge" hidden></span><span class="fxsc-home-dot" id="fxsc-home-dot" hidden></span></button>
+            </span>
             <div class="notification-modal-layer" id="notificationPopover" hidden>
               <section class="notification-popover" role="dialog" aria-modal="true" aria-labelledby="accountNotificationsHeading">
                 <header class="notification-popover-header">
@@ -16270,6 +16273,15 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
               <small>بدّل بين الوضعين الفاتح والداكن</small>
             </span>
             <span class="assets-theme-switch" aria-hidden="true"><span></span></span>
+          </button>
+
+          <button class="account-menu-item fxsc-entry" id="fxsc-entry-btn" type="button">
+            <span class="account-menu-icon fxsc-entry-icon"><i class="fa-solid fa-headset" aria-hidden="true"></i><svg class="account-menu-line-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/><path d="M17 19a4 4 0 0 1-4 3h-1"/></svg><span class="fxsc-entry-badge" id="fxsc-entry-badge" hidden></span><span class="fxsc-entry-dot" id="fxsc-entry-dot" hidden></span></span>
+            <span class="account-menu-copy">
+              <strong id="fxsc-entry-title">التواصل مع الدعم</strong>
+              <small id="fxsc-entry-sub">محادثة مباشرة مع فريق الدعم</small>
+            </span>
+            <i class="account-menu-arrow fa-solid fa-chevron-left" aria-hidden="true"></i>
           </button>
 
           <a class="account-menu-item account-menu-item--support" href="https://t.me/+VKXLgtXdfqs1NzY0" target="_blank" rel="noopener noreferrer">
@@ -47918,14 +47930,14 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
   function updateHeadset() {
     var count = state.unread;
     var label = count > 0 ? t("entryTitle") + " (" + count + ")" : t("entryTitle");
-    if (headsetBtn) {
+    if (headsetBtn && headsetBadge && headsetDot) {
       headsetBadge.hidden = !(count > 0);
       headsetBadge.textContent = count > 99 ? "99+" : String(count);
       headsetDot.hidden = !state.adminOnline;
       headsetBtn.setAttribute("aria-label", label);
       headsetBtn.setAttribute("title", t("entryTitle"));
     }
-    if (homeBtn) {
+    if (homeBtn && homeBadge && homeDot) {
       homeBadge.hidden = !(count > 0);
       homeBadge.textContent = count > 99 ? "99+" : String(count);
       homeDot.hidden = !state.adminOnline;
@@ -48257,8 +48269,22 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
 
   /* ---------- contact-support row in the account list ---------- */
   function ensureHeadset() {
-    var homeOk = ensureHomeHeadset();
+    var homeOk = false;
+    try { homeOk = ensureHomeHeadset(); } catch (e) { homeOk = false; }
     if (headsetBtn && headsetBtn.isConnected) return homeOk;
+    var existing = document.getElementById("fxsc-entry-btn");
+    if (existing) {
+      headsetBtn = existing;
+      headsetBadge = existing.querySelector("#fxsc-entry-badge");
+      headsetDot = existing.querySelector("#fxsc-entry-dot");
+      if (!existing.__fxscBound) {
+        existing.__fxscBound = true;
+        existing.addEventListener("click", openChat);
+      }
+      applyEntryLanguage();
+      updateHeadset();
+      return homeOk;
+    }
     var anchor = document.querySelector("#accountDrawer a.account-menu-item--support");
     if (!anchor || !anchor.parentNode) return false;
     var btn = document.createElement("button");
@@ -48296,6 +48322,20 @@ html:not([data-assets-theme="light"]) #fxmt-offline-bar{background:rgba(31,36,48
   function ensureHomeHeadset() {
     if (homeBtn && homeBtn.isConnected) return true;
     var bell = document.getElementById("notificationButton");
+    var existingHome = document.getElementById("fxsc-home-btn");
+    if (existingHome && bell && existingHome.parentNode === bell.parentNode) {
+      homeBtn = existingHome;
+      homeBadge = existingHome.querySelector("#fxsc-home-badge");
+      homeDot = existingHome.querySelector("#fxsc-home-dot");
+      if (!existingHome.__fxscBound) {
+        existingHome.__fxscBound = true;
+        existingHome.addEventListener("click", openChat);
+      }
+      if (document.documentElement.lang === "ar" || document.dir === "rtl") bell.parentNode.appendChild(existingHome);
+      else bell.parentNode.insertBefore(existingHome, bell);
+      updateHeadset();
+      return true;
+    }
     if (!bell || !bell.parentNode) return false;
     var wrap = bell.parentNode;
     if (!wrap.classList || !wrap.classList.contains("fxsc-home-wrap")) {
