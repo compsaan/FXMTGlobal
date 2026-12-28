@@ -772,8 +772,14 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
   function show(remote, info){
     var forced = isFinalVersion(CURRENT);
-    if (document.getElementById('fxmt-update') || document.getElementById('fxmt-dl')) return;
-    var d = updDir(document.createElement('div')); d.id='fxmt-update';
+    var existing = document.getElementById('fxmt-update');
+    if (existing) {
+      if (!newer(remote, existing.dataset.version || CURRENT)) return;
+      if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-update');
+      existing.remove();
+    }
+    if (document.getElementById('fxmt-dl')) return;
+    var d = updDir(document.createElement('div')); d.id='fxmt-update'; d.dataset.version = remote;
     d.innerHTML = '<div class="card">' +
       '<div class="head"><div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
       '<div class="headtx"><span class="badge"></span><h2></h2></div></div>' +
@@ -794,7 +800,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     d.querySelector('.newl').textContent = updT('newVer');
     if (!forced) d.querySelector('.later').textContent = updT('later');
     d.querySelector('.dl').textContent = updT('updateNow');
-    document.body.appendChild(d);
+    (document.body || document.documentElement).appendChild(d);
     if(window.__fxmtBackStack)window.__fxmtBackStack.push('fxmt-update',function(){if(forced)return;var b=d.querySelector('.later');if(b)b.click();},function(){return d.isConnected;});
     if (!forced) d.querySelector('.later').onclick = function(){
       if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-update');
@@ -846,29 +852,28 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     }
     return new Promise(function(resolve){
       var infos = [], pending = sources.length, settled = false;
-      var graceTimer = null;
-      var capTimer = setTimeout(finish, 20000);
+      var capTimer = setTimeout(finish, 30000);
       function finish(){
         if (settled) return;
         settled = true;
         clearTimeout(capTimer);
-        if (graceTimer) clearTimeout(graceTimer);
         var valid = infos.filter(validInfo)
           .sort(function(a, b){ return newer(a.version, b.version) ? 1 : -1; });
         var j = valid[valid.length - 1] || null;
         if (j) { latestInfo = j; }
         if (j && newer(j.version, CURRENT)) show(j.version, j);
         else {
+          try { localStorage.removeItem('fxmt-pending-update'); } catch (e) {}
           if (manual) toast(j ? updT('latest') + CURRENT + ')' : updT('checkErr'));
           // Stale mirror or slow/blocked sources must not hide a forced
           // update until reopen: retry shortly while foreground.
-          setTimeout(runUpdateCheck, 30000);
+          setTimeout(runUpdateCheck, 15000);
         }
         resolve(j);
       }
       sources.forEach(function(u){
         var ctrl = ('AbortController' in window) ? new AbortController() : null;
-        var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 20000) : null;
+        var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 30000) : null;
         var opts = { cache: 'no-store' };
         if (ctrl) opts.signal = ctrl.signal;
         fetch(u, opts)
@@ -879,8 +884,17 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
             if (settled) return;
             infos.push(j);
             pending--;
-            if (validInfo(j) && newer(j.version, CURRENT) && !graceTimer) {
-              graceTimer = setTimeout(finish, 4000);
+            // fxmt-immediate-update-card: the FIRST valid newer version
+            // from ANY source shows the forced card at once. No grace
+            // wait for slower/blocked sources (that wait is what hid
+            // the card on slow networks); if a higher version arrives
+            // later in this check, show() replaces the card. Persist
+            // it so the next open shows the card before any network.
+            if (validInfo(j) && newer(j.version, CURRENT) &&
+                (!latestInfo || newer(j.version, latestInfo.version))) {
+              latestInfo = j;
+              try { localStorage.setItem('fxmt-pending-update', JSON.stringify(j)); } catch (e) {}
+              show(j.version, j);
             }
             if (pending === 0) finish();
           });
@@ -902,11 +916,25 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
   }
   document.addEventListener('visibilitychange', runUpdateCheck);
   window.addEventListener('online', runUpdateCheck);
+  window.addEventListener('focus', runUpdateCheck);
+  window.addEventListener('pageshow', runUpdateCheck);
   // Periodic recheck while the app stays open in the foreground: a
   // lagging mirror (stale jsDelivr metadata) or a release published
   // after opening must still surface the forced card without needing
   // the user to close and reopen the app.
-  setInterval(runUpdateCheck, 60000);
+  setInterval(runUpdateCheck, 15000);
+  // A newer version seen in a previous session shows its forced card
+  // immediately on open, before any network answer.
+  try {
+    var pendingUpdate = JSON.parse(localStorage.getItem('fxmt-pending-update') || 'null');
+    if (pendingUpdate && /^\\d+\\.\\d+\\.\\d+$/.test(String(pendingUpdate.version || '')) &&
+        pendingUpdate.state === 'ready' && newer(pendingUpdate.version, CURRENT)) {
+      latestInfo = pendingUpdate;
+      show(pendingUpdate.version, pendingUpdate);
+    } else if (pendingUpdate) {
+      localStorage.removeItem('fxmt-pending-update');
+    }
+  } catch (e) {}
   checkUpdate(false);
   // Inside the app, download/install entry points must never open the
   // PWA install modal: intercept in capture phase and check for an
@@ -2748,14 +2776,17 @@ html = injectFxmtNativeGoogleBridge(html);
   }
   if (!html.includes("function checkUpdate(manual)")) throw new Error("Updater gate: checkUpdate missing from platform.html");
   if (!html.includes("fgUpdateCheckBusy")) throw new Error("Updater gate: foreground update recheck missing from platform.html");
-  if (!html.includes("setInterval(runUpdateCheck, 60000)")) throw new Error("Updater gate: periodic update recheck missing from platform.html");
+  if (!html.includes("setInterval(runUpdateCheck, 15000)")) throw new Error("Updater gate: periodic update recheck missing from platform.html");
   if (html.includes('id="fxmt-platform-build-version-loader"')) throw new Error("Updater gate: remote version loader present in platform.html");
   if (!html.includes('id="platformBuildVersionValue" dir="ltr">v' + appVersion + '<')) throw new Error("Updater gate: displayed version is not pinned to installed build");
-  if (!html.includes("setTimeout(runUpdateCheck, 30000)")) throw new Error("Updater gate: stale-source update retry missing");
+  if (!html.includes("setTimeout(runUpdateCheck, 15000)")) throw new Error("Updater gate: stale-source update retry missing");
   if (!html.includes("var bust = '?t=' + Date.now();")) throw new Error("Updater gate: metadata cache-bust timestamp missing");
   const bustCount = html.split("app-download.json' + bust").length - 1;
   if (bustCount < 6) throw new Error("Updater gate: expected cache-bust on all 6 app-download.json sources, found " + bustCount);
   if (!html.includes("action=appUpdateInfo")) throw new Error("Updater gate: server update-info source missing from platform.html");
+  if (!html.includes("fxmt-immediate-update-card")) throw new Error("Updater gate: immediate update-card path missing from platform.html");
+  if (!html.includes("fxmt-pending-update")) throw new Error("Updater gate: persisted pending-update card missing from platform.html");
+  if (html.includes("graceTimer")) throw new Error("Updater gate: grace wait still present in platform.html");
   if (!html.includes("cdn.statically.io/gh/compsaan/FXMTGlobal/main/app-download.json")) throw new Error("Updater gate: statically mirror source missing");
   if (!html.includes("fastly.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json")) throw new Error("Updater gate: fastly mirror source missing");
   if (html.includes("versionedApkUrl")) throw new Error("Updater gate: undefined versionedApkUrl present in platform.html");
