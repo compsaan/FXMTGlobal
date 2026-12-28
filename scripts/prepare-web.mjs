@@ -361,6 +361,135 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
   var Cap = window.Capacitor;
   if (!Cap || !Cap.isNativePlatform || !Cap.isNativePlatform()) return;
   var CURRENT = ${JSON.stringify(appVersion)};
+
+  // fxmt-upd-diag-panel: visible on-device updater diagnostic (v2.5.31).
+  // Temporary: shows, on the phone itself, every update source answer
+  // (version/state/http/ms/error) and the card decision, so a missing
+  // card is diagnosed from the device screenshot instead of guessed.
+  // Recording only: it never changes the update decision. All wrapped
+  // in try/catch so a diagnostic fault can never break the updater.
+  var DIAG = { checkNo: 0, last: null, skip: '', note: '', prev: '' };
+  try {
+    var _prevDiag = JSON.parse(localStorage.getItem('fxmt-upd-diag') || 'null');
+    if (_prevDiag && _prevDiag.startedAt) {
+      DIAG.prev = 'prev ' + _prevDiag.startedAt + ' ' + (_prevDiag.trigger || '') +
+        ' decision=' + (_prevDiag.decision || '-') +
+        ' sources=' + (_prevDiag.sources || []).map(function(x){
+          return x.name + ':' + (x.version || x.error || x.status || '?');
+        }).join(' ');
+    }
+  } catch (e) {}
+  function diagTime(){ try { return new Date().toTimeString().slice(0, 8); } catch (e) { return ''; } }
+  function diagSave(){
+    try { if (DIAG.last) localStorage.setItem('fxmt-upd-diag', JSON.stringify(DIAG.last)); } catch (e) {}
+  }
+  function diagLines(){
+    var L = [];
+    L.push('installed v' + CURRENT + ' online=' + (navigator.onLine ? 'yes' : 'no') +
+      ' hidden=' + (document.hidden ? 'yes' : 'no'));
+    if (DIAG.prev) L.push(DIAG.prev);
+    if (DIAG.note) L.push('note: ' + DIAG.note);
+    if (DIAG.skip) L.push('skip: ' + DIAG.skip);
+    var c = DIAG.last;
+    if (!c) { L.push('check: not started yet'); return L; }
+    L.push('check #' + c.n + ' ' + c.startedAt + ' trigger=' + c.trigger +
+      ' pending=' + (c.pending || '-'));
+    c.sources.forEach(function(x){
+      var line = x.name + ': ' + x.status;
+      if (x.version) line += ' v' + x.version;
+      if (x.state) line += ' ' + x.state;
+      if (x.http) line += ' http' + x.http;
+      if (typeof x.ms === 'number') line += ' ' + x.ms + 'ms';
+      if (x.error) line += ' err=' + x.error;
+      L.push(line);
+    });
+    L.push('decision: ' + (c.decision || 'waiting'));
+    return L;
+  }
+  function diagRender(){
+    try {
+      if (!document.body) return;
+      var el = document.getElementById('fxmt-upd-diag-panel');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'fxmt-upd-diag-panel';
+        el.setAttribute('dir', 'ltr');
+        el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:2147483647;' +
+          'background:rgba(10,6,20,.94);color:#e8dcf5;border:1px solid rgba(183,92,255,.6);' +
+          'border-radius:12px;padding:8px 10px;font-family:monospace;font-size:10.5px;' +
+          'line-height:1.5;text-align:left;box-shadow:0 8px 28px rgba(0,0,0,.5)';
+        el.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+          '<b style="font-family:inherit">تشخيص التحديث</b>' +
+          '<span><button id="fxmt-upd-diag-copy" style="border:0;border-radius:8px;padding:3px 10px;background:#b75cff;color:#fff;font-weight:700">نسخ</button> ' +
+          '<button id="fxmt-upd-diag-toggle" style="border:0;border-radius:8px;padding:3px 10px;background:rgba(255,255,255,.14);color:#fff;font-weight:700">إخفاء</button></span></div>' +
+          '<pre id="fxmt-upd-diag-body" style="margin:6px 0 0;white-space:pre-wrap;word-break:break-word;font-family:monospace;font-size:10.5px;max-height:34vh;overflow:auto"></pre>';
+        document.body.appendChild(el);
+        var collapsed = false;
+        try { collapsed = localStorage.getItem('fxmt-upd-diag-collapsed') === '1'; } catch (e) {}
+        var bodyEl = el.querySelector('#fxmt-upd-diag-body');
+        var toggleEl = el.querySelector('#fxmt-upd-diag-toggle');
+        function applyCollapsed(){
+          bodyEl.style.display = collapsed ? 'none' : 'block';
+          toggleEl.textContent = collapsed ? 'إظهار' : 'إخفاء';
+        }
+        applyCollapsed();
+        toggleEl.onclick = function(){
+          collapsed = !collapsed;
+          try { localStorage.setItem('fxmt-upd-diag-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+          applyCollapsed();
+        };
+        el.querySelector('#fxmt-upd-diag-copy').onclick = function(){
+          var txt = 'FXMT updater diagnostic\\n' + diagLines().join('\\n');
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt);
+          } catch (e) {}
+        };
+      }
+      var pre = el.querySelector('#fxmt-upd-diag-body');
+      if (pre) pre.textContent = diagLines().join('\\n');
+      // Keep the panel above the forced-card overlay for screenshots.
+      if (el.parentNode) el.parentNode.appendChild(el);
+    } catch (e) {}
+  }
+  function diagStart(trigger, names){
+    try {
+      DIAG.checkNo++;
+      var pending = '-';
+      try {
+        var pv = JSON.parse(localStorage.getItem('fxmt-pending-update') || 'null');
+        if (pv && pv.version) pending = pv.version;
+      } catch (e) {}
+      DIAG.last = {
+        n: DIAG.checkNo, startedAt: diagTime(), trigger: trigger || 'check',
+        pending: pending, decision: '',
+        sources: names.map(function(name){ return { name: name, status: 'pending' }; })
+      };
+      diagRender(); diagSave();
+    } catch (e) {}
+    return DIAG.last;
+  }
+  function diagSource(rec, i, fields){
+    try {
+      if (!rec || !rec.sources[i]) return;
+      var x = rec.sources[i];
+      for (var k in fields) x[k] = fields[k];
+      diagRender(); diagSave();
+    } catch (e) {}
+  }
+  function diagDecision(text){
+    try {
+      if (DIAG.last) DIAG.last.decision = text;
+      diagRender(); diagSave();
+    } catch (e) {}
+  }
+  function diagNote(text){
+    try { DIAG.note = text + ' ' + diagTime(); diagRender(); } catch (e) {}
+  }
+  function diagSkip(reason){
+    try { DIAG.skip = reason + ' ' + diagTime(); diagRender(); } catch (e) {}
+  }
+  document.addEventListener('DOMContentLoaded', diagRender);
+  diagRender();
   // Update/download/ready cards render directly in the chosen language
   // (same fxmtLang mechanism as the notification center). Rendering Arabic
   // and letting text-node translators race the platform dictionary mangled
@@ -774,11 +903,11 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     var forced = isFinalVersion(CURRENT);
     var existing = document.getElementById('fxmt-update');
     if (existing) {
-      if (!newer(remote, existing.dataset.version || CURRENT)) return;
+      if (!newer(remote, existing.dataset.version || CURRENT)) { diagNote('card-exists v' + (existing.dataset.version || CURRENT)); return; }
       if(window.__fxmtBackStack)window.__fxmtBackStack.remove('fxmt-update');
       existing.remove();
     }
-    if (document.getElementById('fxmt-dl')) return;
+    if (document.getElementById('fxmt-dl')) { diagNote('card-blocked-by-download v' + remote); return; }
     var d = updDir(document.createElement('div')); d.id='fxmt-update'; d.dataset.version = remote;
     d.innerHTML = '<div class="card">' +
       '<div class="head"><div class="iconwrap"><img src="fxmt-512.png" alt="FXMT Global"></div>' +
@@ -817,7 +946,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     t.classList.add('show');
     setTimeout(function(){ t.classList.remove('show'); }, 2600);
   }
-  function checkUpdate(manual){
+  function checkUpdate(manual, trigger){
     var finalApp = isFinalVersion(CURRENT);
     // Cache-bust every metadata source with a fresh timestamp so a stale
     // CDN or mirror copy can never hide a newer forced release: each
@@ -845,6 +974,10 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     ] : [
       'https://raw.githubusercontent.com/compsaan/FXMTGlobal/android-app/app-version.json' + bust
     ];
+    var sourceNames = finalApp
+      ? ['server', 'statically', 'fastly', 'gcore', 'jsdelivr', 'pages', 'raw']
+      : ['legacy-raw'];
+    var diagRec = diagStart(trigger || (manual ? 'manual' : 'check'), sourceNames);
     function validInfo(j){
       if (!j || !/^\\d+\\.\\d+\\.\\d+$/.test(String(j.version || ''))) return false;
       if (finalApp) return j.state === 'ready' && isFinalVersion(j.version);
@@ -861,26 +994,46 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
           .sort(function(a, b){ return newer(a.version, b.version) ? 1 : -1; });
         var j = valid[valid.length - 1] || null;
         if (j) { latestInfo = j; }
-        if (j && newer(j.version, CURRENT)) show(j.version, j);
+        if (j && newer(j.version, CURRENT)) { if (!diagRec || !diagRec.decision) diagDecision('card v' + j.version); show(j.version, j); }
         else {
+          diagDecision('no-newer best=' + (j ? 'v' + j.version : 'none'));
           try { localStorage.removeItem('fxmt-pending-update'); } catch (e) {}
           if (manual) toast(j ? updT('latest') + CURRENT + ')' : updT('checkErr'));
           // Stale mirror or slow/blocked sources must not hide a forced
           // update until reopen: retry shortly while foreground.
-          setTimeout(runUpdateCheck, 15000);
+          setTimeout(function(){ runUpdateCheck('retry'); }, 15000);
         }
         resolve(j);
       }
-      sources.forEach(function(u){
+      sources.forEach(function(u, srcIdx){
         var ctrl = ('AbortController' in window) ? new AbortController() : null;
         var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 30000) : null;
         var opts = { cache: 'no-store' };
         if (ctrl) opts.signal = ctrl.signal;
+        var srcStarted = Date.now();
         fetch(u, opts)
-          .then(function(r){ return r.ok ? r.json() : null; })
-          .catch(function(){ return null; })
+          .then(function(r){
+            diagSource(diagRec, srcIdx, { http: r.status });
+            if (!r.ok) return null;
+            return r.json().catch(function(e){
+              diagSource(diagRec, srcIdx, { error: 'json:' + String(e && e.message || e).slice(0, 60) });
+              return null;
+            });
+          })
+          .catch(function(e){
+            diagSource(diagRec, srcIdx, {
+              error: String((e && e.name) || 'fetch') + ':' + String((e && e.message) || e).slice(0, 60)
+            });
+            return null;
+          })
           .then(function(j){
             if (timer) clearTimeout(timer);
+            diagSource(diagRec, srcIdx, {
+              status: j ? 'answered' : 'failed',
+              version: (j && j.version) || '',
+              state: (j && j.state) || '',
+              ms: Date.now() - srcStarted
+            });
             if (settled) return;
             infos.push(j);
             pending--;
@@ -894,6 +1047,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
                 (!latestInfo || newer(j.version, latestInfo.version))) {
               latestInfo = j;
               try { localStorage.setItem('fxmt-pending-update', JSON.stringify(j)); } catch (e) {}
+              diagDecision('card-immediate v' + j.version + ' via ' + sourceNames[srcIdx]);
               show(j.version, j);
             }
             if (pending === 0) finish();
@@ -903,13 +1057,14 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
   }
   setTimeout(checkPendingDownload, 900);
   var fgUpdateCheckBusy = false;
-  function runUpdateCheck(){
-    if (document.hidden) return;
-    if (document.getElementById('fxmt-update') || document.getElementById('fxmt-dl')) return;
+  function runUpdateCheck(trigger){
+    if (typeof trigger !== 'string') trigger = 'event';
+    if (document.hidden) { diagSkip('hidden/' + trigger); return; }
+    if (document.getElementById('fxmt-update') || document.getElementById('fxmt-dl')) { diagSkip('card-open/' + trigger); return; }
     checkPendingDownload();
-    if (fgUpdateCheckBusy) return;
+    if (fgUpdateCheckBusy) { diagSkip('busy/' + trigger); return; }
     fgUpdateCheckBusy = true;
-    checkUpdate(false).then(
+    checkUpdate(false, trigger).then(
       function(){ fgUpdateCheckBusy = false; },
       function(){ fgUpdateCheckBusy = false; }
     );
@@ -922,7 +1077,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
   // lagging mirror (stale jsDelivr metadata) or a release published
   // after opening must still surface the forced card without needing
   // the user to close and reopen the app.
-  setInterval(runUpdateCheck, 15000);
+  setInterval(function(){ runUpdateCheck('periodic'); }, 15000);
   // A newer version seen in a previous session shows its forced card
   // immediately on open, before any network answer.
   try {
@@ -930,12 +1085,13 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     if (pendingUpdate && /^\\d+\\.\\d+\\.\\d+$/.test(String(pendingUpdate.version || '')) &&
         pendingUpdate.state === 'ready' && newer(pendingUpdate.version, CURRENT)) {
       latestInfo = pendingUpdate;
+      diagNote('pending-card v' + pendingUpdate.version);
       show(pendingUpdate.version, pendingUpdate);
     } else if (pendingUpdate) {
       localStorage.removeItem('fxmt-pending-update');
     }
   } catch (e) {}
-  checkUpdate(false);
+  checkUpdate(false, 'open');
   // Inside the app, download/install entry points must never open the
   // PWA install modal: intercept in capture phase and check for an
   // update instead (the bundled index.html predates Capacitor detection).
@@ -943,7 +1099,7 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     var el = e.target && e.target.closest && e.target.closest("#downloadAppButton, [data-account-action='download']");
     if (!el) return;
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-    checkUpdate(true);
+    checkUpdate(true, 'manual');
   }, true);
 })();
 </script>
@@ -2774,17 +2930,21 @@ html = injectFxmtNativeGoogleBridge(html);
   for (const v of ["", "2.5", "v2.5.4", "2.5.x", "ddd"]) {
     if (re.test(v)) throw new Error(`Updater gate: validInfo accepts invalid version ${JSON.stringify(v)}`);
   }
-  if (!html.includes("function checkUpdate(manual)")) throw new Error("Updater gate: checkUpdate missing from platform.html");
+  if (!html.includes("function checkUpdate(manual, trigger)")) throw new Error("Updater gate: checkUpdate missing from platform.html");
   if (!html.includes("fgUpdateCheckBusy")) throw new Error("Updater gate: foreground update recheck missing from platform.html");
-  if (!html.includes("setInterval(runUpdateCheck, 15000)")) throw new Error("Updater gate: periodic update recheck missing from platform.html");
+  if (!html.includes("runUpdateCheck('periodic')")) throw new Error("Updater gate: periodic update recheck missing from platform.html");
   if (html.includes('id="fxmt-platform-build-version-loader"')) throw new Error("Updater gate: remote version loader present in platform.html");
   if (!html.includes('id="platformBuildVersionValue" dir="ltr">v' + appVersion + '<')) throw new Error("Updater gate: displayed version is not pinned to installed build");
-  if (!html.includes("setTimeout(runUpdateCheck, 15000)")) throw new Error("Updater gate: stale-source update retry missing");
+  if (!html.includes("runUpdateCheck('retry')")) throw new Error("Updater gate: stale-source update retry missing");
   if (!html.includes("var bust = '?t=' + Date.now();")) throw new Error("Updater gate: metadata cache-bust timestamp missing");
   const bustCount = html.split("app-download.json' + bust").length - 1;
   if (bustCount < 6) throw new Error("Updater gate: expected cache-bust on all 6 app-download.json sources, found " + bustCount);
   if (!html.includes("action=appUpdateInfo")) throw new Error("Updater gate: server update-info source missing from platform.html");
   if (!html.includes("fxmt-immediate-update-card")) throw new Error("Updater gate: immediate update-card path missing from platform.html");
+  if (!html.includes("fxmt-upd-diag-panel")) throw new Error("Updater gate: on-device diagnostic panel missing from platform.html");
+  if (!html.includes("diagStart(trigger")) throw new Error("Updater gate: diagnostic check recording missing from platform.html");
+  if (!html.includes("'server', 'statically', 'fastly', 'gcore', 'jsdelivr', 'pages', 'raw'")) throw new Error("Updater gate: diagnostic source names missing from platform.html");
+  if (!html.includes("card-immediate v")) throw new Error("Updater gate: diagnostic immediate-decision recording missing");
   if (!html.includes("fxmt-pending-update")) throw new Error("Updater gate: persisted pending-update card missing from platform.html");
   if (html.includes("graceTimer")) throw new Error("Updater gate: grace wait still present in platform.html");
   if (!html.includes("cdn.statically.io/gh/compsaan/FXMTGlobal/main/app-download.json")) throw new Error("Updater gate: statically mirror source missing");
