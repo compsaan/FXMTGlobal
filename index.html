@@ -10772,17 +10772,15 @@ html[data-assets-theme="light"] .network-mark svg{filter:drop-shadow(0 2px 5px r
   #fxmtAppLockOverlay[hidden] { display: none !important; }
   #fxmtAppLockOverlay:not([hidden]) {
     display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 30px; visibility: visible !important;
+    justify-content: center; gap: 26px; visibility: visible !important;
   }
   #fxmtAppLockOverlay .fxmt-app-lock-logo {
     width: 112px; height: 112px; border-radius: 26px; display: block;
     object-fit: cover; pointer-events: none; user-select: none;
   }
-  #fxmtAppLockOverlay .fxmt-app-lock-fingerprint {
-    font-size: 36px; line-height: 1; color: #b75cff; pointer-events: none;
-  }
-  #fxmtAppLockOverlay.fxmt-app-lock-prompting .fxmt-app-lock-fingerprint {
-    visibility: hidden;
+  #fxmtAppLockOverlay .fxmt-app-lock-name {
+    font: 700 27px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: #ffffff; pointer-events: none; user-select: none;
   }
   html.fxmt-app-lock-pending body > :not(#fxmtAppLockOverlay) {
     visibility: hidden !important; pointer-events: none !important;
@@ -15069,7 +15067,7 @@ html:not([data-assets-theme="light"]) #fxmt-startup .fxmt-startup-dots span:nth-
 
     <div class="fxmt-app-lock-overlay" id="fxmtAppLockOverlay" hidden aria-hidden="true">
       <img class="fxmt-app-lock-logo" src="fxmt-512.png" alt="" aria-hidden="true">
-      <i class="fa-solid fa-fingerprint fxmt-app-lock-fingerprint" aria-hidden="true"></i>
+      <div class="fxmt-app-lock-name" aria-hidden="true">FXMT Global</div>
     </div>
     <script>
       if (document.documentElement.classList.contains("fxmt-app-lock-pending")) {
