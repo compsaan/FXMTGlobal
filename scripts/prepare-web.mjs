@@ -2875,6 +2875,16 @@ html = injectFxmtNativeGoogleBridge(html);
   if (!html.includes("fxmt-device-auth-money-gate:withdraw")) throw new Error("App-lock gate: withdrawal device-auth gate missing from platform.html");
   if (!html.includes("fxmt-device-auth-money-gate:transfer")) throw new Error("App-lock gate: transfer device-auth gate missing from platform.html");
   if (!html.includes("fxmtDeviceAuthGateForMoney")) throw new Error("App-lock gate: money device-auth helper missing from platform.html");
+  if (!html.includes("fxmt-app-lock-opaque-cover")) throw new Error("App-lock gate: opaque prompt cover missing from platform.html");
+  if (!html.includes("background: #070913 !important; opacity: 1 !important")) throw new Error("App-lock gate: overlay is not fully opaque in platform.html");
+  if (!html.includes("z-index: 2147483647")) throw new Error("App-lock gate: overlay z-index missing from platform.html");
+  if (!html.includes("html.fxmt-app-lock-pending body > :not(#fxmtAppLockOverlay)")) throw new Error("App-lock gate: pending cover does not hide platform content in platform.html");
+  {
+    const ov = html.indexOf('id="fxmtAppLockOverlay"');
+    const ovEnd = html.indexOf("</div>", ov);
+    const ovMarkup = ov >= 0 && ovEnd > ov ? html.slice(ov, ovEnd) : "";
+    if (!ovMarkup || ovMarkup.includes("fa-fingerprint")) throw new Error("App-lock gate: duplicate fingerprint icon inside lock overlay markup");
+  }
   if (!html.includes("cdn.statically.io/gh/compsaan/FXMTGlobal/main/app-download.json")) throw new Error("Updater gate: statically mirror source missing");
   if (!html.includes("fastly.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json")) throw new Error("Updater gate: fastly mirror source missing");
   if (html.includes("versionedApkUrl")) throw new Error("Updater gate: undefined versionedApkUrl present in platform.html");
