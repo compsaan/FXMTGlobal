@@ -2883,7 +2883,9 @@ html = injectFxmtNativeGoogleBridge(html);
     const ov = html.indexOf('id="fxmtAppLockOverlay"');
     const ovEnd = html.indexOf("</div>", ov);
     const ovMarkup = ov >= 0 && ovEnd > ov ? html.slice(ov, ovEnd) : "";
-    if (!ovMarkup || ovMarkup.includes("fa-fingerprint")) throw new Error("App-lock gate: duplicate fingerprint icon inside lock overlay markup");
+    if (!ovMarkup || (ovMarkup.split("fa-fingerprint").length - 1) !== 1) throw new Error("App-lock gate: lock overlay must carry exactly one fingerprint icon");
+    if (!ovMarkup.includes("fxmt-app-lock-logo")) throw new Error("App-lock gate: lock overlay logo missing");
+    if (ovMarkup.includes("fxmtAppLockError")) throw new Error("App-lock gate: lock overlay must show no error text");
   }
   if (!html.includes("cdn.statically.io/gh/compsaan/FXMTGlobal/main/app-download.json")) throw new Error("Updater gate: statically mirror source missing");
   if (!html.includes("fastly.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json")) throw new Error("Updater gate: fastly mirror source missing");
