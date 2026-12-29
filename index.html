@@ -10763,6 +10763,8 @@ html:not([data-assets-theme="light"]){--muted:#b5bdd8;--muted-2:#9ca8c9;--line:r
 html[data-assets-theme="light"] .network-mark svg{filter:drop-shadow(0 2px 5px rgba(0,0,0,.12))}
 </style>
 <style id="fxmt-app-lock-bootstrap-style">
+  .account-security-panel--app-lock { display: none !important; }
+  html.fxmt-native-app .account-security-panel--app-lock { display: block !important; }
   #fxmtAppLockOverlay {
     position: fixed; inset: 0; z-index: 2147483647; display: block;
     background: #070913; touch-action: none;
@@ -10783,6 +10785,10 @@ html[data-assets-theme="light"] .network-mark svg{filter:drop-shadow(0 2px 5px r
 <script>
   (function () {
     try {
+      if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" &&
+          window.Capacitor.isNativePlatform()) {
+        document.documentElement.classList.add("fxmt-native-app");
+      }
       var cached = JSON.parse(localStorage.getItem("fxmt-current-user-v1") || "null");
       var identity = String(cached && (cached.username || cached.email || cached.uid || cached.serverId || cached.id) || "")
         .trim().toLowerCase();
@@ -28187,6 +28193,10 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
         setAccountAppLockMessage(!supported ? "appLockUnavailable" : messageOverride || (enabled ? "appLockReady" : ""));
       }
 
+      if (window.Capacitor && typeof window.Capacitor.isNativePlatform === "function" &&
+          window.Capacitor.isNativePlatform()) {
+        document.documentElement.classList.add("fxmt-native-app");
+      }
       function getNativeBiometricPlugin() {
         try {
           const cap = window.Capacitor;
