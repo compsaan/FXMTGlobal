@@ -505,6 +505,111 @@ public class FxmtUpdatePlugin extends Plugin {
     }
 }
 ''')
+
+# App-lock relock signal (v2.5.36): JS cannot tell backgrounding from
+# the device screen locking. This plugin persists a relock flag on
+# ACTION_SCREEN_OFF (and on explicit exit / activity destroy), which
+# the platform reads on return: background/switch-app returns keep the
+# unlocked session, screen-lock or exit returns prompt exactly once.
+(_java_dir / "FxmtScreenLockPlugin.java").write_text('''package com.compsaan.fxmtglobal;
+
+import android.app.KeyguardManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+
+@CapacitorPlugin(name = "FxmtScreenLock")
+public class FxmtScreenLockPlugin extends Plugin {
+
+    private static final String PREFS = "fxmt_screen_lock";
+    private static final String KEY_RELOCK = "relockPending";
+
+    private BroadcastReceiver receiver;
+    private boolean registered = false;
+
+    public static void markRelockPending(Context context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_RELOCK, true).commit();
+    }
+
+    private boolean relockPending() {
+        SharedPreferences prefs =
+            getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return prefs.getBoolean(KEY_RELOCK, false);
+    }
+
+    @Override
+    public void load() {
+        receiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                    markRelockPending(context);
+                    notifyListeners("relockPending", new JSObject());
+                } else if (Intent.ACTION_USER_PRESENT.equals(intent.getAction())) {
+                    notifyListeners("userPresent", new JSObject());
+                }
+            }
+        };
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_SCREEN_OFF);
+        filter.addAction(Intent.ACTION_USER_PRESENT);
+        getContext().registerReceiver(receiver, filter);
+        registered = true;
+    }
+
+    @Override
+    protected void handleOnResume() {
+        if (relockPending()) {
+            notifyListeners("relockPending", new JSObject());
+        }
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (registered && receiver != null) {
+            try { getContext().unregisterReceiver(receiver); } catch (Exception e) {}
+            registered = false;
+        }
+    }
+
+    @PluginMethod
+    public void getState(PluginCall call) {
+        KeyguardManager km = (KeyguardManager)
+            getContext().getSystemService(Context.KEYGUARD_SERVICE);
+        JSObject ret = new JSObject();
+        ret.put("relockPending", relockPending());
+        ret.put("deviceLocked", km != null && km.isDeviceLocked());
+        ret.put("keyguardLocked", km != null && km.isKeyguardLocked());
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void clearRelock(PluginCall call) {
+        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_RELOCK, false).commit();
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void markExited(PluginCall call) {
+        markRelockPending(getContext());
+        call.resolve();
+    }
+}
+
+''')
+
+print("FxmtScreenLock screen-off relock plugin applied")
+
 (_java_dir / "MainActivity.java").write_text('''package com.compsaan.fxmtglobal;
 
 import android.graphics.Color;
@@ -517,12 +622,21 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(FxmtUpdatePlugin.class);
+        registerPlugin(FxmtScreenLockPlugin.class);
         super.onCreate(savedInstanceState);
         WebView.setWebContentsDebuggingEnabled(false);
         getWindow().getDecorView().setBackgroundColor(Color.WHITE);
         if (getBridge() != null && getBridge().getWebView() != null) {
             getBridge().getWebView().setBackgroundColor(Color.WHITE);
         }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (!isChangingConfigurations()) {
+            FxmtScreenLockPlugin.markRelockPending(this);
+        }
+        super.onDestroy();
     }
 }
 ''')

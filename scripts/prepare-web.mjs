@@ -1280,7 +1280,17 @@ window.__fxmtBackStack=window.__fxmtBackStack||(function(){
     }
     // Root (welcome or Home): exit only on a second press within 2s.
     var now = Date.now();
-    if (now - lastRootPress < 2000) { App.exitApp(); }
+    if (now - lastRootPress < 2000) {
+      // Explicit exit: next entry must ask app-lock authentication once,
+      // even if the process/WebView survives the exit.
+      try { if (window.__fxmtMarkAppLockExited) window.__fxmtMarkAppLockExited(); } catch (e) {}
+      try { localStorage.setItem('fxmt-app-lock-exited-v1', '1'); } catch (e) {}
+      try {
+        var sl = Cap.Plugins && Cap.Plugins.FxmtScreenLock;
+        if (sl && sl.markExited) sl.markExited();
+      } catch (e) {}
+      App.exitApp();
+    }
     else { lastRootPress = now; toast(); }
   });
 })();
@@ -2849,6 +2859,22 @@ html = injectFxmtNativeGoogleBridge(html);
   if (!html.includes("allowDeviceCredential: true")) throw new Error("App-lock gate: device PIN/pattern fallback missing from platform.html");
   if (!html.includes("verifyDeviceAppLock")) throw new Error("App-lock gate: verifyDeviceAppLock missing from platform.html");
   if (!html.includes("html.fxmt-native-app .account-security-panel--app-lock")) throw new Error("App-lock gate: app-only visibility rule missing from platform.html");
+  // App-lock strict gate (v2.5.36): single description line, no boxed
+  // ready message, unlock once per entry, relock only on screen lock
+  // or explicit exit, single in-flight prompt, and device auth always
+  // required before withdrawal and internal transfer.
+  if (html.includes("androidSubtitle")) throw new Error("App-lock gate: duplicate native prompt subtitle present in platform.html");
+  if (html.includes("appLockReady")) throw new Error("App-lock gate: boxed ready message still present in platform.html");
+  if (!html.includes("FxmtScreenLock")) throw new Error("App-lock gate: screen-lock plugin path missing from platform.html");
+  if (!html.includes("appLockUnlockedSession")) throw new Error("App-lock gate: unlocked-session flag missing from platform.html");
+  if (!html.includes("appLockUnlockPromise")) throw new Error("App-lock gate: single in-flight unlock guard missing from platform.html");
+  if (!html.includes("requestAppLockVerificationOnce")) throw new Error("App-lock gate: single in-flight verification guard missing from platform.html");
+  if (!html.includes("checkAppLockRelock")) throw new Error("App-lock gate: relock check missing from platform.html");
+  if (!html.includes("__fxmtMarkAppLockExited")) throw new Error("App-lock gate: explicit-exit marker missing from platform.html");
+  if (html.includes("appLockLastUnlockAt")) throw new Error("App-lock gate: old background-return relock timing still present in platform.html");
+  if (!html.includes("fxmt-device-auth-money-gate:withdraw")) throw new Error("App-lock gate: withdrawal device-auth gate missing from platform.html");
+  if (!html.includes("fxmt-device-auth-money-gate:transfer")) throw new Error("App-lock gate: transfer device-auth gate missing from platform.html");
+  if (!html.includes("fxmtDeviceAuthGateForMoney")) throw new Error("App-lock gate: money device-auth helper missing from platform.html");
   if (!html.includes("cdn.statically.io/gh/compsaan/FXMTGlobal/main/app-download.json")) throw new Error("Updater gate: statically mirror source missing");
   if (!html.includes("fastly.jsdelivr.net/gh/compsaan/FXMTGlobal@main/app-download.json")) throw new Error("Updater gate: fastly mirror source missing");
   if (html.includes("versionedApkUrl")) throw new Error("Updater gate: undefined versionedApkUrl present in platform.html");
