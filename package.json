@@ -1,6 +1,6 @@
 {
   "name": "fxmt-global",
-  "version": "2.5.34",
+  "version": "2.5.35",
   "private": true,
   "description": "FXMT Global Android app (Capacitor wrapper around the FXMT platform) v2.5.1",
   "scripts": {
@@ -10,6 +10,7 @@
     "android:init": "npm run prepare:web && cap add android && python3 scripts/customize-android.py && cap sync android"
   },
   "dependencies": {
+    "@aparajita/capacitor-biometric-auth": "^9.0.0",
     "@capacitor-community/file-opener": "^7.0.1",
     "@capacitor/android": "^7.4.0",
     "@capacitor/app": "^7.0.0",
