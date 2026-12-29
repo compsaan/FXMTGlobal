@@ -1,21 +1,34 @@
-import base64, json, os, pathlib, subprocess
+import json
+import os
+import re
 from datetime import datetime, timezone
-idx = pathlib.Path('index.html')
-if 'fxmt-app-lock-opaque-cover' not in idx.read_text(encoding='utf-8'):
-    pathlib.Path('/tmp/fxmt_applock_patch2.py').write_bytes(base64.b64decode(b'aW1wb3J0IHBhdGhsaWIKcCA9IHBhdGhsaWIuUGF0aCgnaW5kZXguaHRtbCcpCnMgPSBwLnJlYWRfdGV4dChlbmNvZGluZz0ndXRmLTgnKQpkZWYgcmVwKG9sZCwgbmV3LCBjb3VudD0xKToKICAgIGdsb2JhbCBzCiAgICBhc3NlcnQgcy5jb3VudChvbGQpID09IGNvdW50LCAocy5jb3VudChvbGQpLCBvbGRbOjE2MF0pCiAgICBzID0gcy5yZXBsYWNlKG9sZCwgbmV3LCBjb3VudCkKCiMgT3BhcXVlIGNvdmVyLCBleHBsaWNpdGx5OiBub3RoaW5nIGJlaGluZCB2aXNpYmxlLCBubyBpY29uIGluIG92ZXJsYXkKIyAodGhlIG5hdGl2ZSBwcm9tcHQgY2FycmllcyB0aGUgc2luZ2xlIGZpbmdlcnByaW50IGljb24pLgpyZXAoIiIiICAgIHBvc2l0aW9uOiBmaXhlZDsgaW5zZXQ6IDA7IHotaW5kZXg6IDIxNDc0ODM2NDc7IGRpc3BsYXk6IGJsb2NrOwogICAgYmFja2dyb3VuZDogIzA3MDkxMzsgdG91Y2gtYWN0aW9uOiBub25lOyIiIiwKIiIiICAgIHBvc2l0aW9uOiBmaXhlZDsgaW5zZXQ6IDA7IHotaW5kZXg6IDIxNDc0ODM2NDc7IGRpc3BsYXk6IGJsb2NrOwogICAgYmFja2dyb3VuZDogIzA3MDkxMyAhaW1wb3J0YW50OyBvcGFjaXR5OiAxICFpbXBvcnRhbnQ7IHRvdWNoLWFjdGlvbjogbm9uZTsiIiIpCgpyZXAoIiIiICAgICAgLy8gU2luZ2xlIGluLWZsaWdodCBkZXZpY2UtYXV0aCBwcm9tcHQgZm9yIGV2ZXJ5IGNhbGxlciAodW5sb2NrLAogICAgICAvLyBlbmFibGUsIGRpc2FibGUsIHdpdGhkcmF3LCB0cmFuc2Zlcik6IG5ldmVyIHR3byBwcm9tcHRzLgogICAgICBmdW5jdGlvbiByZXF1ZXN0QXBwTG9ja1ZlcmlmaWNhdGlvbk9uY2UoKSB7CiAgICAgICAgaWYgKGFwcExvY2tWZXJpZnlQcm9taXNlKSByZXR1cm4gYXBwTG9ja1ZlcmlmeVByb21pc2U7CiAgICAgICAgYXBwTG9ja1ZlcmlmeVByb21pc2UgPSAoYXN5bmMgKCkgPT4gewogICAgICAgICAgdHJ5IHsgYXdhaXQgdmVyaWZ5RGV2aWNlQXBwTG9jaygpOyB9CiAgICAgICAgICBmaW5hbGx5IHsgYXBwTG9ja1ZlcmlmeVByb21pc2UgPSBudWxsOyB9CiAgICAgICAgfSkoKTsKICAgICAgICByZXR1cm4gYXBwTG9ja1ZlcmlmeVByb21pc2U7CiAgICAgIH0iIiIsCiIiIiAgICAgIC8vIGZ4bXQtYXBwLWxvY2stb3BhcXVlLWNvdmVyOiBmdWxsLXNjcmVlbiBvcGFxdWUgb3ZlcmxheSBzaG93bgogICAgICAvLyBCRUZPUkUgZXZlcnkgZGV2aWNlLWF1dGggcHJvbXB0ICh1bmxvY2ssIGVuYWJsZSwgZGlzYWJsZSwKICAgICAgLy8gd2l0aGRyYXcsIHRyYW5zZmVyKSwgc28gdGFwcGluZyBvdXRzaWRlIG9yIGNhbmNlbGxpbmcgdGhlCiAgICAgIC8vIG5hdGl2ZSBwcm9tcHQgbmV2ZXIgcmV2ZWFscyBwbGF0Zm9ybSBjb250ZW50IGJlaGluZCBpdCwgYW5kCiAgICAgIC8vIHRoZSBuYXRpdmUgcHJvbXB0J3MgZmluZ2VycHJpbnQgaXMgdGhlIG9ubHkgaWNvbiB2aXNpYmxlCiAgICAgIC8vICh0aGUgb3ZlcmxheSBpdHNlbGYgY2FycmllcyBubyBpY29uKS4gQWZ0ZXIgYW4gdW5sb2NrIGNhbmNlbAogICAgICAvLyB0aGUgY292ZXIgc3RheXMgdW50aWwgc3VjY2Vzc2Z1bCBhdXRoZW50aWNhdGlvbjsgYWZ0ZXIgYW4KICAgICAgLy8gZW5hYmxlL2Rpc2FibGUvbW9uZXkgY2FuY2VsIGl0IGxpZnRzIGJhY2sgdG8gdGhhdCBzY3JlZW4uCiAgICAgIGZ1bmN0aW9uIHNob3dBcHBMb2NrUHJvbXB0Q292ZXIoKSB7CiAgICAgICAgZG9jdW1lbnQuZG9jdW1lbnRFbGVtZW50LmNsYXNzTGlzdC5hZGQoImZ4bXQtYXBwLWxvY2stcGVuZGluZyIpOwogICAgICAgIGlmIChhcHBMb2NrT3ZlcmxheSkgYXBwTG9ja092ZXJsYXkuaGlkZGVuID0gZmFsc2U7CiAgICAgICAgaWYgKGFwcExvY2tFcnJvcikgYXBwTG9ja0Vycm9yLmhpZGRlbiA9IHRydWU7CiAgICAgICAgZnhtdEVuc3VyZUFwcExvY2tFbnRyeSgpOwogICAgICB9CgogICAgICBmdW5jdGlvbiBoaWRlQXBwTG9ja1Byb21wdENvdmVyKCkgewogICAgICAgIGlmIChpc0RldmljZUFwcExvY2tFbmFibGVkKCkgJiYgIWFwcExvY2tVbmxvY2tlZFNlc3Npb24pIHsKICAgICAgICAgIHNob3dEZXZpY2VBcHBMb2NrKCk7CiAgICAgICAgICByZXR1cm47CiAgICAgICAgfQogICAgICAgIGNsZWFyRGV2aWNlQXBwTG9ja092ZXJsYXkoKTsKICAgICAgfQoKICAgICAgLy8gU2luZ2xlIGluLWZsaWdodCBkZXZpY2UtYXV0aCBwcm9tcHQgZm9yIGV2ZXJ5IGNhbGxlciAodW5sb2NrLAogICAgICAvLyBlbmFibGUsIGRpc2FibGUsIHdpdGhkcmF3LCB0cmFuc2Zlcik6IG5ldmVyIHR3byBwcm9tcHRzLgogICAgICBmdW5jdGlvbiByZXF1ZXN0QXBwTG9ja1ZlcmlmaWNhdGlvbk9uY2UoKSB7CiAgICAgICAgaWYgKGFwcExvY2tWZXJpZnlQcm9taXNlKSByZXR1cm4gYXBwTG9ja1ZlcmlmeVByb21pc2U7CiAgICAgICAgc2hvd0FwcExvY2tQcm9tcHRDb3ZlcigpOwogICAgICAgIGFwcExvY2tWZXJpZnlQcm9taXNlID0gKGFzeW5jICgpID0+IHsKICAgICAgICAgIHRyeSB7IGF3YWl0IHZlcmlmeURldmljZUFwcExvY2soKTsgfQogICAgICAgICAgZmluYWxseSB7CiAgICAgICAgICAgIGFwcExvY2tWZXJpZnlQcm9taXNlID0gbnVsbDsKICAgICAgICAgICAgaGlkZUFwcExvY2tQcm9tcHRDb3ZlcigpOwogICAgICAgICAgfQogICAgICAgIH0pKCk7CiAgICAgICAgcmV0dXJuIGFwcExvY2tWZXJpZnlQcm9taXNlOwogICAgICB9IiIiKQpwLndyaXRlX3RleHQocywgZW5jb2Rpbmc9J3V0Zi04JykKcHJpbnQoJ2NvdmVyIHBhdGNoIG9rJykK'))
-    subprocess.check_call(['python3', '/tmp/fxmt_applock_patch2.py'])
-    assert 'fxmt-app-lock-opaque-cover' in idx.read_text(encoding='utf-8')
-version_path = pathlib.Path('platform-version.json')
-data = json.loads(version_path.read_text(encoding='utf-8'))
-major, minor, patch_v = (int(x) for x in data['version'].split('.'))
-data['version'] = f"{major}.{minor}.{patch_v+1}"
-data['updatedAt'] = datetime.now(timezone.utc).strftime('%Y-%m-%d')
-data['sourceCommit'] = os.environ.get('SOURCE_SHA', '')
-version_path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-pathlib.Path('.github/scripts/bump_platform_version.py').write_bytes(base64.b64decode(b'aW1wb3J0IGpzb24KaW1wb3J0IG9zCmltcG9ydCByZQpmcm9tIGRhdGV0aW1lIGltcG9ydCBkYXRldGltZSwgdGltZXpvbmUKZnJvbSBwYXRobGliIGltcG9ydCBQYXRoCgoKdmVyc2lvbl9wYXRoID0gUGF0aCgicGxhdGZvcm0tdmVyc2lvbi5qc29uIikKZGF0YSA9IGpzb24ubG9hZHModmVyc2lvbl9wYXRoLnJlYWRfdGV4dChlbmNvZGluZz0idXRmLTgiKSkKCmN1cnJlbnQgPSBzdHIoZGF0YS5nZXQoInZlcnNpb24iLCAiIikpCm1hdGNoID0gcmUuZnVsbG1hdGNoKHIiKFxkKylcLihcZCspXC4oXGQrKSIsIGN1cnJlbnQpCmlmIG5vdCBtYXRjaDoKICAgIHJhaXNlIFN5c3RlbUV4aXQoZiJJbnZhbGlkIHBsYXRmb3JtIHZlcnNpb246IHtjdXJyZW50IXJ9IikKCmlmIGRhdGEuZ2V0KCJpbml0aWFsaXplZCIpOgogICAgbWFqb3IsIG1pbm9yLCBwYXRjaCA9IChpbnQocGFydCkgZm9yIHBhcnQgaW4gbWF0Y2guZ3JvdXBzKCkpCiAgICBkYXRhWyJ2ZXJzaW9uIl0gPSBmInttYWpvcn0ue21pbm9yfS57cGF0Y2ggKyAxfSIKZWxzZToKICAgICMgS2VlcCB0aGUgaW5pdGlhbCByZWxlYXNlIGF0IDEuMC4wIHdoZW4gdmVyc2lvbiB0cmFja2luZyBpcyBmaXJzdCBlbmFibGVkLgogICAgZGF0YVsiaW5pdGlhbGl6ZWQiXSA9IFRydWUKCnRpbWVzdGFtcCA9IG9zLmVudmlyb24uZ2V0KCJTT1VSQ0VfVElNRVNUQU1QIiwgIiIpCnRyeToKICAgIHVwZGF0ZWRfYXQgPSBkYXRldGltZS5mcm9taXNvZm9ybWF0KHRpbWVzdGFtcC5yZXBsYWNlKCJaIiwgIiswMDowMCIpKS5hc3RpbWV6b25lKHRpbWV6b25lLnV0YykKZXhjZXB0IFZhbHVlRXJyb3I6CiAgICB1cGRhdGVkX2F0ID0gZGF0ZXRpbWUubm93KHRpbWV6b25lLnV0YykKCmRhdGFbInVwZGF0ZWRBdCJdID0gdXBkYXRlZF9hdC5zdHJmdGltZSgiJVktJW0tJWQiKQpkYXRhWyJzb3VyY2VDb21taXQiXSA9IG9zLmVudmlyb24uZ2V0KCJTT1VSQ0VfU0hBIiwgIiIpCnZlcnNpb25fcGF0aC53cml0ZV90ZXh0KAogICAganNvbi5kdW1wcyhkYXRhLCBlbnN1cmVfYXNjaWk9RmFsc2UsIGluZGVudD0yKSArICJcbiIsCiAgICBlbmNvZGluZz0idXRmLTgiLAopCg=='))
-subprocess.check_call(['git', 'config', 'user.name', 'github-actions[bot]'])
-subprocess.check_call(['git', 'config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com'])
-subprocess.check_call(['git', 'add', 'index.html', 'platform-version.json', '.github/scripts/bump_platform_version.py'])
-subprocess.check_call(['git', 'commit', '-m', 'Opaque app-lock cover before device prompt, single fingerprint icon [skip ci]'])
-subprocess.check_call(['git', 'push', 'origin', 'HEAD:main'])
-print('pushed opaque cover patch')
+from pathlib import Path
+
+
+version_path = Path("platform-version.json")
+data = json.loads(version_path.read_text(encoding="utf-8"))
+
+current = str(data.get("version", ""))
+match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)", current)
+if not match:
+    raise SystemExit(f"Invalid platform version: {current!r}")
+
+if data.get("initialized"):
+    major, minor, patch = (int(part) for part in match.groups())
+    data["version"] = f"{major}.{minor}.{patch + 1}"
+else:
+    # Keep the initial release at 1.0.0 when version tracking is first enabled.
+    data["initialized"] = True
+
+timestamp = os.environ.get("SOURCE_TIMESTAMP", "")
+try:
+    updated_at = datetime.fromisoformat(timestamp.replace("Z", "+00:00")).astimezone(timezone.utc)
+except ValueError:
+    updated_at = datetime.now(timezone.utc)
+
+data["updatedAt"] = updated_at.strftime("%Y-%m-%d")
+data["sourceCommit"] = os.environ.get("SOURCE_SHA", "")
+version_path.write_text(
+    json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+    encoding="utf-8",
+)

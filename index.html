@@ -10767,7 +10767,7 @@ html[data-assets-theme="light"] .network-mark svg{filter:drop-shadow(0 2px 5px r
   html.fxmt-native-app .account-security-panel--app-lock { display: block !important; }
   #fxmtAppLockOverlay {
     position: fixed; inset: 0; z-index: 2147483647; display: block;
-    background: #070913; touch-action: none;
+    background: #070913 !important; opacity: 1 !important; touch-action: none;
   }
   #fxmtAppLockOverlay[hidden] { display: none !important; }
   #fxmtAppLockOverlay:not([hidden]) { display: block; visibility: visible !important; }
@@ -28250,13 +28250,40 @@ html[data-assets-theme="light"] #identityVerificationLayer .iv-file-select{borde
         if (plugin && plugin.markExited) plugin.markExited().catch(() => {});
       };
 
+      // fxmt-app-lock-opaque-cover: full-screen opaque overlay shown
+      // BEFORE every device-auth prompt (unlock, enable, disable,
+      // withdraw, transfer), so tapping outside or cancelling the
+      // native prompt never reveals platform content behind it, and
+      // the native prompt's fingerprint is the only icon visible
+      // (the overlay itself carries no icon). After an unlock cancel
+      // the cover stays until successful authentication; after an
+      // enable/disable/money cancel it lifts back to that screen.
+      function showAppLockPromptCover() {
+        document.documentElement.classList.add("fxmt-app-lock-pending");
+        if (appLockOverlay) appLockOverlay.hidden = false;
+        if (appLockError) appLockError.hidden = true;
+        fxmtEnsureAppLockEntry();
+      }
+
+      function hideAppLockPromptCover() {
+        if (isDeviceAppLockEnabled() && !appLockUnlockedSession) {
+          showDeviceAppLock();
+          return;
+        }
+        clearDeviceAppLockOverlay();
+      }
+
       // Single in-flight device-auth prompt for every caller (unlock,
       // enable, disable, withdraw, transfer): never two prompts.
       function requestAppLockVerificationOnce() {
         if (appLockVerifyPromise) return appLockVerifyPromise;
+        showAppLockPromptCover();
         appLockVerifyPromise = (async () => {
           try { await verifyDeviceAppLock(); }
-          finally { appLockVerifyPromise = null; }
+          finally {
+            appLockVerifyPromise = null;
+            hideAppLockPromptCover();
+          }
         })();
         return appLockVerifyPromise;
       }
